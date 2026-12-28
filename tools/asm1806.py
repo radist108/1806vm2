@@ -137,9 +137,9 @@ def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
     if expr == ".":
         return pc
 
-    def repl_caret(m: re.Match[str]) -> str:
-        prefix = m.group(1).upper()
-        val = m.group(2)
+    def repl_caret(match: re.Match[str]) -> str:
+        prefix = match.group(1).upper()
+        val = match.group(2)
         if prefix == "A":
             return str(ord(val[0]))
         if prefix == "O":
@@ -148,13 +148,21 @@ def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
             return str(int(val, 10))
         if prefix == "X":
             return str(int(val, 16))
-        return m.group(0)
+        return match.group(0)
 
     expr = re.sub(r"\^([AODX])([A-Za-z0-9_]+)", repl_caret, expr, flags=re.I)
-expr = re.sub(r"'([^'\\]|\\.)'", lambda m: str(ord(m.group(1).encode("utf-8").decode("unicode_escape")[0]) if m.group(1).startswith("\\") else ord(m.group(1))), expr)
 
-    def repl_tok(m: re.Match[str]) -> str:
-        tok = m.group(0)
+    def repl_quote(match: re.Match[str]) -> str:
+        body = match.group(1)
+        if body.startswith("\\"):
+            ch = body.encode("utf-8").decode("unicode_escape")[0]
+            return str(ord(ch))
+        return str(ord(body))
+
+    expr = re.sub(r"'([^'\\]|\\.)'", repl_quote, expr)
+
+    def repl_tok(match: re.Match[str]) -> str:
+        tok = match.group(0)
         if tok == ".":
             return str(pc)
         up = tok.upper()
@@ -171,7 +179,6 @@ expr = re.sub(r"'([^'\\]|\\.)'", lambda m: str(ord(m.group(1).encode("utf-8").de
     py_expr = re.sub(r"\b[A-Za-z_$][A-Za-z0-9_$]*\.?|\.", repl_tok, expr)
     py_expr = py_expr.replace("!", "|").replace("&", "&")
     return int(eval(py_expr, {"__builtins__": {}}, {}))
-
 
 def parse_macro_params(raw_params: str) -> list[tuple[str, str | None]]:
     result: list[tuple[str, str | None]] = []

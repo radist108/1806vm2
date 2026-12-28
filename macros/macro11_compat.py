@@ -92,6 +92,7 @@ def expand_repeat_and_cond(lines: List[str]) -> List[str]:
                 syms[m_eq.group(1)] = _eval_expr(m_eq.group(2))
             except Exception:
                 pass
+            out.append(raw)
             i += 1
             continue
 
@@ -410,6 +411,13 @@ def preprocess_macro11(source: str) -> str:
 
         masked_code = _mask_angles(code)
         masked_code = normalize_radix_expr(masked_code)
+        str_slots = []
+        def _mask_strs(s):
+            def _repl(m):
+                str_slots.append(m.group(0))
+                return f'__M11_STR_{len(str_slots) - 1}__'
+            return re.sub(r'"(?:\\.|[^"\\])*"', _repl, s)
+        masked_code = _mask_strs(masked_code)
 
         num_consts = {k: v for k, v in consts.items() if v.isdigit()}
         if num_consts and not re.match(r"^\s*[A-Za-z_.$][A-Za-z0-9_.$]*\s*=(?!=)", masked_code):
@@ -428,6 +436,8 @@ def preprocess_macro11(source: str) -> str:
 
         masked_code = _norm_radix_inside(masked_code)
         masked_code = re.sub(r"@([A-Za-z_.$][A-Za-z0-9_.$]*)", _sub_indirect, masked_code)
+        for idx, raw_str in enumerate(str_slots):
+            masked_code = masked_code.replace(f'__M11_STR_{idx}__', raw_str)
         restored = _unmask_angles(masked_code)
         norm_lines.append(restored + (sep + comment if sep else ""))
 

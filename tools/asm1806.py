@@ -150,6 +150,7 @@ def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
             return str(int(val, 16))
         return m.group(0)
 
+    expr = re.sub(r"'([^'\\]|\\.)'", lambda m: str(ord(m.group(1).encode("utf-8").decode("unicode_escape")[0]) if m.group(1).startswith("\\") else ord(m.group(1))), expr)
     expr = re.sub(r"\^([AODX])([A-Za-z0-9_]+)", repl_caret, expr, flags=re.I)
 
     def repl_tok(m: re.Match[str]) -> str:
@@ -227,8 +228,15 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
             i += 1
             continue
 
-        parts = stripped.split(None, 1)
-        head = parts[0].upper()
+        prep_label = ""
+        prep_line = stripped
+        if ":" in stripped and not stripped.lstrip().startswith("."):
+            lbl_p, rest_p = stripped.split(":", 1)
+            if lbl_p.strip() and not any(ch.isspace() for ch in lbl_p.strip()):
+                prep_label = lbl_p.strip() + ":"
+                prep_line = rest_p.strip()
+        parts = prep_line.split(None, 1) if prep_line else []
+        head = parts[0].upper() if parts else ""
         rest = parts[1].strip() if len(parts) > 1 else ""
 
         if head == ".INCLUDE":
@@ -250,6 +258,8 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
         if head == ".REPT":
             count = int(rest, 0) if rest.startswith(("0x", "0o")) else int(rest, 8)
             body, i = collect_block(lines, i + 1, (".REPT", ".IRP", ".IRPC"), ".ENDR")
+            if prep_label:
+                out.append(prep_label)
             for _ in range(max(0, count)):
                 seq += 1
                 out.extend(expand_body(body, {}, seq))
@@ -260,6 +270,8 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
             sym = args[0].strip()
             items = [unwrap_angle(x) for x in args[1:]]
             body, i = collect_block(lines, i + 1, (".REPT", ".IRP", ".IRPC"), ".ENDR")
+            if prep_label:
+                out.append(prep_label)
             for item in items:
                 seq += 1
                 out.extend(expand_body(body, {sym: item}, seq))
@@ -270,6 +282,8 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
             sym = args[0].strip()
             chars = unwrap_angle(args[1])
             body, i = collect_block(lines, i + 1, (".REPT", ".IRP", ".IRPC"), ".ENDR")
+            if prep_label:
+                out.append(prep_label)
             for ch in chars:
                 seq += 1
                 out.extend(expand_body(body, {sym: ch}, seq))
@@ -396,12 +410,24 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             if not clean:
                 continue
 
-            parts = clean.split(None, 1)
-            head = parts[0].upper()
+            cond_scan = clean
+            pending_labels: list[str] = []
+            while ":" in cond_scan and not cond_scan.lstrip().startswith("."):
+                lbl_c, after_c = cond_scan.split(":", 1)
+                if lbl_c.strip() and not any(ch.isspace() for ch in lbl_c.strip()):
+                    pending_labels.append(lbl_c.strip())
+                    cond_scan = after_c.strip()
+                else:
+                    break
+            parts = cond_scan.split(None, 1) if cond_scan else []
+            head = parts[0].upper() if parts else ""
             rest = parts[1].strip() if len(parts) > 1 else ""
 
             # ???????? ???????????
             if head in (".IF", ".IFN", ".IFDEF", ".IFNDEF", ".IFT", ".IFF", ".IFTF", ".ENDC"):
+                if head != ".ENDC" and is_active():
+                    for lbl_c in pending_labels:
+                        symbols[lbl_c] = cur_sec().pc & 0xFFFF
                 if head == ".ENDC":
                     cond_stack.pop()
                     continue
@@ -460,7 +486,8 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             ops = split_operands(rest) if rest else []
 
             if mnem == ".RADIX":
-                radix = int(ops[0], 10)
+                r_tok = ops[0].strip().rstrip(".")
+                radix = int(r_tok, 10)
             elif mnem == ".ASECT":
                 cur_name = ".ASECT"
                 if cur_name not in sections:

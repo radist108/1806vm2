@@ -1,3 +1,4 @@
+from pathlib import Path
 from dataclasses import dataclass
 
 from src.boot.sel import SelRegister
@@ -62,3 +63,20 @@ def run_until_halt(
             break
 
     return stats
+
+def boot_disk_image(image_path, load_addr=0o001000, block_size=512):
+    from src.boot.bootstrap import bootstrap
+    raw = Path(image_path).read_bytes()
+    io = IoBus()
+    io.disk.load_image(raw, block_size=block_size)
+    mem = MemoryBus(io=io)
+    cpu = CpuState()
+    sel = SelRegister()
+    bootstrap(cpu, mem, sel)
+    block = io.disk.read_block(0, block_size=block_size)
+    for off in range(0, len(block), 2):
+        word = block[off] | (block[off + 1] << 8)
+        mem.write_word((load_addr + off) & 0xFFFF, word)
+    cpu.pc = load_addr & 0xFFFF
+    cpu.sp = 0o000500
+    return cpu, mem, sel, io

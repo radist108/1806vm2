@@ -329,6 +329,40 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
         out.append(lines[i])
         i += 1
 
+    # ????????? ?????? ??? ????????? ??????? ???????? (?? 8 ???????)
+    if macros and out:
+        expanded = out
+        for _ in range(8):
+            changed = False
+            nxt: list[str] = []
+            for ln in expanded:
+                s = ln.strip()
+                if not s or s.startswith((".", ";")):
+                    nxt.append(ln)
+                    continue
+                body = s
+                prefix = ""
+                if ":" in body and not body.startswith("."):
+                    lbl, rest = body.split(":", 1)
+                    if lbl.strip() and not any(ch.isspace() for ch in lbl.strip()):
+                        prefix = lbl.strip() + ": "
+                        body = rest.strip()
+                parts = body.split(None, 1) if body else []
+                mname = parts[0].upper() if parts else ""
+                if mname in macros:
+                    args = split_operands(parts[1]) if len(parts) > 1 else []
+                    m_params, m_body = macros[mname]
+                    repl_lines = expand_macro(m_params, m_body, args)
+                    if prefix:
+                        nxt.append(prefix.rstrip())
+                    nxt.extend(repl_lines)
+                    changed = True
+                else:
+                    nxt.append(ln)
+            expanded = nxt
+            if not changed:
+                break
+        return expanded
     return out
 
 
@@ -661,6 +695,8 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             | set(REG_SRC_OP)
             | {"JSR", "RTS", "MARK", "SOB", "EMT", "TRAP"}
         )
+        if mnem.startswith("."):
+            continue
         if mnem not in known:
             errors.append({"line": idx, "flag": "E", "message": f"Unsupported mnemonic: {mnem}"})
             continue
@@ -696,7 +732,9 @@ def classify_asm_error(exc: Exception) -> tuple[str, str]:
     low = msg.lower()
     if isinstance(exc, KeyError) or "unknown symbol" in low:
         return "U", msg
-    if "out of range" in low or "branch" in low:
+    if isinstance(exc, IndexError):
+        return "E", msg
+    if "branch out of range" in low or "displacement out of range" in low:
         return "A", msg
     if "endc" in low or "unclosed" in low or "cond_stack" in low or "pop from empty list" in low:
         return "Z", msg

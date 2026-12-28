@@ -34,8 +34,24 @@ def _get_flag(cpu: CpuState, bit: int) -> bool:
     return bool((cpu.psw >> bit) & 1)
 
 
-def _resolve_read(cpu: CpuState, mem: MemoryBus, op: Operand, byte_op: bool, is_write_target: bool = False) -> tuple[int, int | None]:
-    """Возвращает (значение, адрес_в_памяти_или_None_если_регистр)."""
+def _push_word(cpu: CpuState, mem: MemoryBus, value: int) -> None:
+    cpu.sp = (cpu.sp - 2) & 0xFFFF
+    mem.write_word(cpu.sp, value & 0xFFFF)
+
+
+def _pop_word(cpu: CpuState, mem: MemoryBus) -> int:
+    val = mem.read_word(cpu.sp)
+    cpu.sp = (cpu.sp + 2) & 0xFFFF
+    return val
+
+
+def _resolve_read(
+    cpu: CpuState,
+    mem: MemoryBus,
+    op: Operand,
+    byte_op: bool,
+    is_write_target: bool = False,
+) -> tuple[int, int | None]:
     reg = op.reg
     mode = op.mode
     step_sz = 1 if (byte_op and reg not in (6, 7)) else 2
@@ -59,6 +75,10 @@ def _resolve_read(cpu: CpuState, mem: MemoryBus, op: Operand, byte_op: bool, is_
         return val, addr
 
     if mode == 3:
+        if reg == 7 and op.ext_word is not None:
+            addr = op.ext_word & 0xFFFF
+            val = mem.read_byte(addr) if byte_op else mem.read_word(addr)
+            return val, addr
         ptr = cpu.r[reg]
         addr = mem.read_word(ptr)
         if not is_write_target:
@@ -97,7 +117,48 @@ def _resolve_read(cpu: CpuState, mem: MemoryBus, op: Operand, byte_op: bool, is_
     raise ValueError(f"Unsupported addressing mode: {mode}")
 
 
-def _write_dst(cpu: CpuState, mem: MemoryBus, op: Operand, addr: int | None, value: int, byte_op: bool) -> None:
+def _effective_addr(cpu: CpuState, mem: MemoryBus, op: Operand) -> int:
+    reg = op.reg
+    mode = op.mode
+    if mode == 1:
+        return cpu.r[reg]
+    if mode == 2:
+        if reg == 7 and op.ext_word is not None:
+            return op.ext_word & 0xFFFF
+        addr = cpu.r[reg]
+        cpu.r[reg] = (addr + 2) & 0xFFFF
+        return addr
+    if mode == 3:
+        if reg == 7 and op.ext_word is not None:
+            return op.ext_word & 0xFFFF
+        ptr = cpu.r[reg]
+        addr = mem.read_word(ptr)
+        cpu.r[reg] = (ptr + 2) & 0xFFFF
+        return addr
+    if mode == 4:
+        addr = (cpu.r[reg] - 2) & 0xFFFF
+        cpu.r[reg] = addr
+        return addr
+    if mode == 5:
+        ptr = (cpu.r[reg] - 2) & 0xFFFF
+        cpu.r[reg] = ptr
+        return mem.read_word(ptr)
+    if mode == 6:
+        return (cpu.r[reg] + (op.ext_word or 0)) & 0xFFFF
+    if mode == 7:
+        ptr = (cpu.r[reg] + (op.ext_word or 0)) & 0xFFFF
+        return mem.read_word(ptr)
+    raise ValueError(f"Unsupported addressing mode for EA: {mode}")
+
+
+def _write_dst(
+    cpu: CpuState,
+    mem: MemoryBus,
+    op: Operand,
+    addr: int | None,
+    value: int,
+    byte_op: bool,
+) -> None:
     if op.mode == 0:
         if byte_op:
             cpu.r[op.reg] = (cpu.r[op.reg] & ~0xFF) | (value & 0xFF)
@@ -112,6 +173,25 @@ def _write_dst(cpu: CpuState, mem: MemoryBus, op: Operand, addr: int | None, val
         mem.write_word(addr, value & 0xFFFF)
 
 
+def _finish(cpu: CpuState, inst: DecodedInstruction, cycles: int, halted: bool = False) -> StepResult:
+    cpu.cycles += cycles
+    return StepResult(inst=inst, cycles=cycles, halted=halted)
+
+
+def _trap_vector(cpu: CpuState, mem: MemoryBus, vector: int, cycles: int) -> StepResult:
+    old_pc = cpu.pc
+    old_psw = cpu.psw
+    new_pc = mem.read_word(vector)
+    new_psw = mem.read_word((vector + 2) & 0xFFFF)
+    _push_word(cpu, mem, old_psw)
+    _push_word(cpu, mem, old_pc)
+    cpu.pc = new_pc
+    cpu.psw = new_psw
+    inst = DecodedInstruction(opcode=vector, mnemonic="VECTOR", size=0)
+    cpu.cycles += cycles
+    return StepResult(inst=inst, cycles=cycles, halted=False)
+
+
 def step(cpu: CpuState, mem: MemoryBus, sel: SelRegister) -> StepResult:
     if cpu.halted:
         inst = DecodedInstruction(opcode=0, mnemonic="HALT", size=0)
@@ -121,15 +201,22 @@ def step(cpu: CpuState, mem: MemoryBus, sel: SelRegister) -> StepResult:
     inst = decode_at(mem, pc_start)
     cpu.pc = (pc_start + inst.size) & 0xFFFF
     mnem = inst.mnemonic
+    base_cycles = getattr(inst, "cycles", None)
 
     if mnem == "NOP":
-        return StepResult(inst=inst, cycles=(getattr(inst, "cycles", None) or 12))
+        return _finish(cpu, inst, base_cycles or 12)
 
     if mnem == "HALT":
         cpu.halted = True
-        return StepResult(inst=inst, cycles=0, halted=True)
+        return _finish(cpu, inst, 0, halted=True)
 
-    # Очистка / установка флагов CC
+    if mnem == "WAIT":
+        return _finish(cpu, inst, 0, halted=False)
+
+    if mnem == "RESET":
+        sel.write(0)
+        return _finish(cpu, inst, base_cycles or 526)
+
     flag_ops = {
         "CLC": (0, False),
         "CLV": (1, False),
@@ -144,18 +231,25 @@ def step(cpu: CpuState, mem: MemoryBus, sel: SelRegister) -> StepResult:
         bit, state = flag_ops[mnem]
         mask = 1 << bit
         cpu.psw = (cpu.psw | mask) if state else (cpu.psw & ~mask)
-        return StepResult(inst=inst, cycles=(getattr(inst, "cycles", None) or 12))
+        return _finish(cpu, inst, base_cycles or 12)
 
     if mnem == "CCC":
         cpu.psw &= ~0xF
-        return StepResult(inst=inst, cycles=(getattr(inst, "cycles", None) or 12))
+        return _finish(cpu, inst, base_cycles or 12)
 
     if mnem == "SCC":
         cpu.psw |= 0xF
-        return StepResult(inst=inst, cycles=(getattr(inst, "cycles", None) or 12))
+        return _finish(cpu, inst, base_cycles or 12)
 
-    # Ветвления
-    if inst.branch_offset is not None and mnem != "SOB":
+    if mnem == "SOB":
+        assert inst.src is not None and inst.branch_offset is not None
+        reg = inst.src.reg
+        cpu.r[reg] = (cpu.r[reg] - 1) & 0xFFFF
+        if cpu.r[reg] != 0:
+            cpu.pc = (cpu.pc + inst.branch_offset * 2) & 0xFFFF
+        return _finish(cpu, inst, base_cycles or 8)
+
+    if inst.branch_offset is not None:
         c = _get_flag(cpu, 0)
         v = _get_flag(cpu, 1)
         z = _get_flag(cpu, 2)
@@ -179,17 +273,96 @@ def step(cpu: CpuState, mem: MemoryBus, sel: SelRegister) -> StepResult:
         }.get(mnem, False)
         if cond:
             cpu.pc = (cpu.pc + inst.branch_offset * 2) & 0xFFFF
-        return StepResult(inst=inst, cycles=(getattr(inst, "cycles", None) or 5))
+        return _finish(cpu, inst, base_cycles or 5)
 
-    # Двухоперандные
+    if mnem == "JMP":
+        assert inst.dst is not None
+        cpu.pc = _effective_addr(cpu, mem, inst.dst)
+        return _finish(cpu, inst, base_cycles or 21)
+
+    if mnem == "JSR":
+        assert inst.src is not None and inst.dst is not None
+        reg = inst.src.reg
+        target = _effective_addr(cpu, mem, inst.dst)
+        _push_word(cpu, mem, cpu.r[reg])
+        cpu.r[reg] = cpu.pc
+        cpu.pc = target
+        return _finish(cpu, inst, base_cycles or 33)
+
+    if mnem == "RTS":
+        assert inst.dst is not None
+        reg = inst.dst.reg
+        cpu.pc = cpu.r[reg]
+        cpu.r[reg] = _pop_word(cpu, mem)
+        return _finish(cpu, inst, base_cycles or 26)
+
+    if mnem in ("RTI", "RTT"):
+        cpu.pc = _pop_word(cpu, mem)
+        cpu.psw = _pop_word(cpu, mem)
+        return _finish(cpu, inst, base_cycles or 43)
+
+    if mnem == "EMT":
+        res = _trap_vector(cpu, mem, 0o000030, base_cycles or 67)
+        res.inst = inst
+        return res
+
+    if mnem == "TRAP":
+        res = _trap_vector(cpu, mem, 0o000034, base_cycles or 67)
+        res.inst = inst
+        return res
+
+    if mnem == "IOT":
+        res = _trap_vector(cpu, mem, 0o000020, base_cycles or 67)
+        res.inst = inst
+        return res
+
+    if mnem == "BPT":
+        res = _trap_vector(cpu, mem, 0o000014, base_cycles or 67)
+        res.inst = inst
+        return res
+
+    if mnem == "MFPS":
+        assert inst.dst is not None
+        byte_val = cpu.psw & 0xFF
+        sign_ext = (byte_val - 0x100) & 0xFFFF if (byte_val & 0x80) else byte_val
+        if inst.dst.mode == 0:
+            cpu.r[inst.dst.reg] = sign_ext
+        else:
+            _, dst_addr = _resolve_read(cpu, mem, inst.dst, True, is_write_target=True)
+            _write_dst(cpu, mem, inst.dst, dst_addr, byte_val, True)
+        _set_nz(cpu, byte_val, True)
+        _set_v(cpu, False)
+        return _finish(cpu, inst, base_cycles or 5)
+
+    if mnem == "MTPS":
+        assert inst.dst is not None
+        val, _ = _resolve_read(cpu, mem, inst.dst, True, is_write_target=False)
+        cpu.psw = (cpu.psw & ~0xFF) | (val & 0xFF)
+        return _finish(cpu, inst, base_cycles or 12)
+
+    if mnem == "XOR":
+        assert inst.src is not None and inst.dst is not None
+        r_val = cpu.r[inst.src.reg]
+        d_val, dst_addr = _resolve_read(cpu, mem, inst.dst, False, is_write_target=True)
+        res = (r_val ^ d_val) & 0xFFFF
+        _write_dst(cpu, mem, inst.dst, dst_addr, res, False)
+        _set_nz(cpu, res, False)
+        _set_v(cpu, False)
+        return _finish(cpu, inst, base_cycles or 5)
+
     if mnem in ("MOV", "MOVB"):
         assert inst.src is not None and inst.dst is not None
         src_val, _ = _resolve_read(cpu, mem, inst.src, inst.byte_op, is_write_target=False)
         _, dst_addr = _resolve_read(cpu, mem, inst.dst, inst.byte_op, is_write_target=True)
-        _write_dst(cpu, mem, inst.dst, dst_addr, src_val, inst.byte_op)
-        _set_nz(cpu, src_val, inst.byte_op)
+        if inst.byte_op and inst.dst.mode == 0:
+            val_to_write = (src_val - 0x100) & 0xFFFF if (src_val & 0x80) else (src_val & 0xFF)
+            cpu.r[inst.dst.reg] = val_to_write
+            _set_nz(cpu, val_to_write, False)
+        else:
+            _write_dst(cpu, mem, inst.dst, dst_addr, src_val, inst.byte_op)
+            _set_nz(cpu, src_val, inst.byte_op)
         _set_v(cpu, False)
-        return StepResult(inst=inst, cycles=(getattr(inst, "cycles", None) or 5))
+        return _finish(cpu, inst, base_cycles or 5)
 
     if mnem == "ADD":
         assert inst.src is not None and inst.dst is not None
@@ -201,7 +374,7 @@ def step(cpu: CpuState, mem: MemoryBus, sel: SelRegister) -> StepResult:
         _set_nz(cpu, res, False)
         _set_c(cpu, total > 0xFFFF)
         _set_v(cpu, bool(((s_val ^ res) & (d_val ^ res)) & 0x8000))
-        return StepResult(inst=inst, cycles=(getattr(inst, "cycles", None) or 5))
+        return _finish(cpu, inst, base_cycles or 5)
 
     if mnem == "SUB":
         assert inst.src is not None and inst.dst is not None
@@ -213,7 +386,7 @@ def step(cpu: CpuState, mem: MemoryBus, sel: SelRegister) -> StepResult:
         _set_nz(cpu, res, False)
         _set_c(cpu, diff < 0)
         _set_v(cpu, bool(((d_val ^ s_val) & (d_val ^ res)) & 0x8000))
-        return StepResult(inst=inst, cycles=(getattr(inst, "cycles", None) or 5))
+        return _finish(cpu, inst, base_cycles or 5)
 
     if mnem in ("CMP", "CMPB"):
         assert inst.src is not None and inst.dst is not None
@@ -226,15 +399,42 @@ def step(cpu: CpuState, mem: MemoryBus, sel: SelRegister) -> StepResult:
         _set_nz(cpu, res, inst.byte_op)
         _set_c(cpu, diff < 0)
         _set_v(cpu, bool(((d_val ^ s_val) & (d_val ^ res)) & sign))
-        return StepResult(inst=inst, cycles=(getattr(inst, "cycles", None) or 5))
+        return _finish(cpu, inst, base_cycles or 5)
 
-    # Однооперандные
+    if mnem in ("BIT", "BITB"):
+        assert inst.src is not None and inst.dst is not None
+        s_val, _ = _resolve_read(cpu, mem, inst.src, inst.byte_op, is_write_target=False)
+        d_val, _ = _resolve_read(cpu, mem, inst.dst, inst.byte_op, is_write_target=False)
+        _set_nz(cpu, s_val & d_val, inst.byte_op)
+        _set_v(cpu, False)
+        return _finish(cpu, inst, base_cycles or 5)
+
+    if mnem in ("BIC", "BICB"):
+        assert inst.src is not None and inst.dst is not None
+        s_val, _ = _resolve_read(cpu, mem, inst.src, inst.byte_op, is_write_target=False)
+        d_val, dst_addr = _resolve_read(cpu, mem, inst.dst, inst.byte_op, is_write_target=True)
+        res = d_val & ~s_val
+        _write_dst(cpu, mem, inst.dst, dst_addr, res, inst.byte_op)
+        _set_nz(cpu, res, inst.byte_op)
+        _set_v(cpu, False)
+        return _finish(cpu, inst, base_cycles or 5)
+
+    if mnem in ("BIS", "BISB"):
+        assert inst.src is not None and inst.dst is not None
+        s_val, _ = _resolve_read(cpu, mem, inst.src, inst.byte_op, is_write_target=False)
+        d_val, dst_addr = _resolve_read(cpu, mem, inst.dst, inst.byte_op, is_write_target=True)
+        res = d_val | s_val
+        _write_dst(cpu, mem, inst.dst, dst_addr, res, inst.byte_op)
+        _set_nz(cpu, res, inst.byte_op)
+        _set_v(cpu, False)
+        return _finish(cpu, inst, base_cycles or 5)
+
     if mnem in ("CLR", "CLRB"):
         assert inst.dst is not None
         _, dst_addr = _resolve_read(cpu, mem, inst.dst, inst.byte_op, is_write_target=True)
         _write_dst(cpu, mem, inst.dst, dst_addr, 0, inst.byte_op)
-        cpu.psw = (cpu.psw & ~0xF) | 0b0100  # Z=1
-        return StepResult(inst=inst, cycles=(getattr(inst, "cycles", None) or 5))
+        cpu.psw = (cpu.psw & ~0xF) | 0b0100
+        return _finish(cpu, inst, base_cycles or 5)
 
     if mnem in ("INC", "INCB"):
         assert inst.dst is not None
@@ -245,7 +445,7 @@ def step(cpu: CpuState, mem: MemoryBus, sel: SelRegister) -> StepResult:
         _write_dst(cpu, mem, inst.dst, dst_addr, res, inst.byte_op)
         _set_nz(cpu, res, inst.byte_op)
         _set_v(cpu, val == (sign - 1))
-        return StepResult(inst=inst, cycles=(getattr(inst, "cycles", None) or 5))
+        return _finish(cpu, inst, base_cycles or 5)
 
     if mnem in ("DEC", "DECB"):
         assert inst.dst is not None
@@ -256,19 +456,59 @@ def step(cpu: CpuState, mem: MemoryBus, sel: SelRegister) -> StepResult:
         _write_dst(cpu, mem, inst.dst, dst_addr, res, inst.byte_op)
         _set_nz(cpu, res, inst.byte_op)
         _set_v(cpu, val == sign)
-        return StepResult(inst=inst, cycles=(getattr(inst, "cycles", None) or 5))
+        return _finish(cpu, inst, base_cycles or 5)
 
     if mnem in ("TST", "TSTB"):
         assert inst.dst is not None
         val, _ = _resolve_read(cpu, mem, inst.dst, inst.byte_op, is_write_target=False)
         _set_nz(cpu, val, inst.byte_op)
-        cpu.psw &= ~0b0011  # V=0, C=0
-        return StepResult(inst=inst, cycles=(getattr(inst, "cycles", None) or 5))
+        cpu.psw &= ~0b0011
+        return _finish(cpu, inst, base_cycles or 5)
 
-    # Спецкоманды 1806ВМ2 (базовый хук для трассировки/монитора)
+    if mnem in ("COM", "COMB"):
+        assert inst.dst is not None
+        val, dst_addr = _resolve_read(cpu, mem, inst.dst, inst.byte_op, is_write_target=True)
+        mask = 0xFF if inst.byte_op else 0xFFFF
+        res = (~val) & mask
+        _write_dst(cpu, mem, inst.dst, dst_addr, res, inst.byte_op)
+        _set_nz(cpu, res, inst.byte_op)
+        _set_v(cpu, False)
+        _set_c(cpu, True)
+        return _finish(cpu, inst, base_cycles or 5)
+
+    if mnem in ("NEG", "NEGB"):
+        assert inst.dst is not None
+        val, dst_addr = _resolve_read(cpu, mem, inst.dst, inst.byte_op, is_write_target=True)
+        mask = 0xFF if inst.byte_op else 0xFFFF
+        sign = 0x80 if inst.byte_op else 0x8000
+        res = (-val) & mask
+        _write_dst(cpu, mem, inst.dst, dst_addr, res, inst.byte_op)
+        _set_nz(cpu, res, inst.byte_op)
+        _set_v(cpu, res == sign)
+        _set_c(cpu, res != 0)
+        return _finish(cpu, inst, base_cycles or 5)
+
+    if mnem == "SWAB":
+        assert inst.dst is not None
+        val, dst_addr = _resolve_read(cpu, mem, inst.dst, False, is_write_target=True)
+        res = ((val & 0xFF) << 8) | ((val >> 8) & 0xFF)
+        _write_dst(cpu, mem, inst.dst, dst_addr, res, False)
+        _set_nz(cpu, res & 0xFF, True)
+        _set_v(cpu, False)
+        _set_c(cpu, False)
+        return _finish(cpu, inst, base_cycles or 5)
+
+    if mnem == "SXT":
+        assert inst.dst is not None
+        _, dst_addr = _resolve_read(cpu, mem, inst.dst, False, is_write_target=True)
+        n = _get_flag(cpu, 3)
+        res = 0xFFFF if n else 0x0000
+        _write_dst(cpu, mem, inst.dst, dst_addr, res, False)
+        cpu.psw = (cpu.psw & ~0b1010) | (0b1000 if n else 0)
+        return _finish(cpu, inst, base_cycles or 5)
+
     if mnem in ("ПУСК", "ШАГ", "ЧПТ", "ЧЧП", "ЧКСК", "ЧКСП", "ЗЧП", "ЗКСК", "ЗКСП"):
         sel.write(inst.opcode)
-        return StepResult(inst=inst, cycles=(getattr(inst, "cycles", None) or 12))
+        return _finish(cpu, inst, base_cycles or 12)
 
-    # Накопление тактов можно вынести в обёртку цикла или оставить в вызывающем коде
     raise NotImplementedError(f"Execution not implemented for {mnem} (0o{inst.opcode:o})")

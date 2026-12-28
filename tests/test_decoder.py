@@ -30,14 +30,14 @@ class TestDecoder(unittest.TestCase):
 
     def test_1806vm2_special_eis_and_control(self):
         mem = MemoryBus()
-        mem.write_word(0o3000, 0o000010)  # ПУСК
-        mem.write_word(0o3002, 0o000014)  # ШАГ
-        mem.write_word(0o3004, 0o000205)  # RTS R5
-        mem.write_word(0o3006, 0o074102)  # XOR R1, R2
-        mem.write_word(0o3010, 0o070001)  # MUL R1, R0
-        mem.write_word(0o3012, 0o072227)  # ASH #N, R2
+        mem.write_word(0o3000, 0o000010)
+        mem.write_word(0o3002, 0o000014)
+        mem.write_word(0o3004, 0o000205)
+        mem.write_word(0o3006, 0o074102)
+        mem.write_word(0o3010, 0o070001)
+        mem.write_word(0o3012, 0o072227)
         mem.write_word(0o3014, 0o000004)
-        mem.write_word(0o3016, 0o077102)  # SOB R1, -2
+        mem.write_word(0o3016, 0o077102)
 
         self.assertEqual(decode_at(mem, 0o3000).mnemonic, "ПУСК")
         self.assertEqual(decode_at(mem, 0o3002).mnemonic, "ШАГ")

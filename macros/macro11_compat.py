@@ -207,23 +207,33 @@ def scope_local_labels(lines: List[str]) -> List[str]:
             stripped = code
             lead = code[: len(code) - len(code.lstrip())]
             if m_lbl:
-                lbl = m_lbl.group(1)
-                rest = m_lbl.group(2)
-                if lbl == "LP$":
-                    key = "LP"
-                    gen[key] = gen.get(key, 0) + 1
-                    mangled = f"__L_{cur_block}_LP_{gen[key]}"
-                    stripped = f"{lead}{mangled}:" + (f" {rest}" if rest else "")
-                elif lbl.endswith("$") and lbl[:-1].isdigit():
-                    key = lbl[:-1]
-                    gen[key] = gen.get(key, 0) + 1
-                    mangled = f"__L_{cur_block}_{key}_{gen[key]}"
-                    stripped = f"{lead}{mangled}:" + (f" {rest}" if rest else "")
-                elif not lbl.endswith("$"):
-                    seen_local.clear()
-                    cur_block = block_seq
-                    block_seq += 1
-                    gen.clear()
+                prefixes = []
+                cur_code = code.strip()
+                while True:
+                    m_cur = _LABEL_DEF_RE.match(cur_code)
+                    if not m_cur:
+                        break
+                    lbl = m_cur.group(1)
+                    rest = m_cur.group(2).strip()
+                    if lbl == "LP$":
+                        gen["LP"] = gen.get("LP", 0) + 1
+                        prefixes.append(f"__L_{cur_block}_LP_{gen['LP']}:")
+                    elif lbl.endswith("$") and lbl[:-1].isdigit():
+                        key = lbl[:-1]
+                        gen[key] = gen.get(key, 0) + 1
+                        prefixes.append(f"__L_{cur_block}_{key}_{gen[key]}:")
+                    else:
+                        if not lbl.endswith("$"):
+                            seen_local.clear()
+                            cur_block = block_seq
+                            block_seq += 1
+                            gen.clear()
+                        prefixes.append(f"{lbl}:")
+                        cur_code = rest
+                        break
+                    cur_code = rest
+                if prefixes:
+                    stripped = f"{lead}{' '.join(prefixes)}" + (f" {cur_code}" if cur_code else "")
 
             def _ref(rm: re.Match) -> str:
                 tok = rm.group(0)

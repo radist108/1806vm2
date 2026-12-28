@@ -301,9 +301,10 @@ def assemble_two_pass(
                 else:
                     syms[lbl_name] = pc
             continue
-        spec = INSTR_TABLE.get(mnem)
         # --- v8_local_colon_fix ---
-        if mnem.startswith('__L_') and mnem.endswith(':'):
+        _consumed_local = False
+        while mnem.startswith('__L_') and mnem.endswith(':'):
+            _consumed_local = True
             _lbl_key = mnem[:-1].strip().upper()
             if _lbl_key and _lbl_key not in syms:
                 syms[_lbl_key] = pc
@@ -311,9 +312,13 @@ def assemble_two_pass(
                 _parts = op_str.strip().split(None, 1)
                 mnem = _parts[0].upper()
                 op_str = _parts[1] if len(_parts) > 1 else ""
-                spec = INSTR_TABLE.get(mnem)
             else:
-                continue
+                mnem = ""
+                op_str = ""
+                break
+        if _consumed_local and not mnem:
+            continue
+        spec = INSTR_TABLE.get(mnem)
         if spec is None:
             if mnem.startswith("__L_"):
                 _lbl_key = mnem.rstrip(":").strip().upper()
@@ -500,19 +505,31 @@ def assemble_two_pass(
             if len(ops) != 2:
                 errors.append(f"line {it.line_no}: {mnem} requires 2 operands")
             else:
-                r_pair = _parse_reg(ops[0])
-                r_dst = _parse_reg(ops[1])
-                src_mode, ext, err = _parse_operand_mode(ops[0], syms, addr + 2)
-                if mnem == "XOR" and ops[0].strip().startswith("#"):
-                    errors.append(f"line {it.line_no}: immediate source not allowed for XOR")
-                elif r_pair is None or r_dst is None or err:
-                    errors.append(f"line {it.line_no}: bad {mnem} operands")
+                if spec.kind == "ext":
+                    src_mode, ext, err = _parse_operand_mode(ops[0], syms, addr + 2)
+                    r_reg = _parse_reg(ops[1])
+                    if r_reg is None or err:
+                        errors.append(f"line {it.line_no}: bad {mnem} operands")
+                    else:
+                        if spec.even_reg_pair and strict_even_reg_pairs and (r_reg % 2 != 0):
+                            errors.append(f"line {it.line_no}: {mnem} requires even register pair, got R{r_reg}")
+                        word |= (r_reg << 6) | src_mode
+                        if ext is not None:
+                            ext_list.append(ext)
                 else:
-                    if spec.even_reg_pair and strict_even_reg_pairs and (r_pair % 2 != 0):
-                        errors.append(f"line {it.line_no}: {mnem} requires even register pair, got R{r_pair}")
-                    word |= (r_dst << 6) | src_mode
-                    if ext is not None:
-                        ext_list.append(ext)
+                    r_pair = _parse_reg(ops[0])
+                    r_dst = _parse_reg(ops[1])
+                    src_mode, ext, err = _parse_operand_mode(ops[0], syms, addr + 2)
+                    if mnem == "XOR" and ops[0].strip().startswith("#"):
+                        errors.append(f"line {it.line_no}: immediate source not allowed for XOR")
+                    elif r_pair is None or r_dst is None or err:
+                        errors.append(f"line {it.line_no}: bad {mnem} operands")
+                    else:
+                        if spec.even_reg_pair and strict_even_reg_pairs and (r_pair % 2 != 0):
+                            errors.append(f"line {it.line_no}: {mnem} requires even register pair, got R{r_pair}")
+                        word |= (r_dst << 6) | src_mode
+                        if ext is not None:
+                            ext_list.append(ext)
         elif spec.kind == "double":
             if len(ops) != 2:
                 errors.append(f"line {it.line_no}: {mnem} requires 2 operands")

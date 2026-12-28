@@ -14,7 +14,7 @@ FIXTURES = ROOT / "tests" / "fixtures_asm"
 class TestAsm1806Corpus(unittest.TestCase):
     def test_positive_fixtures_corpus(self):
         files = sorted(p for p in FIXTURES.glob("*.mac") if not p.name.startswith("err_"))
-        self.assertGreater(len(files), 0, "No positive .mac fixtures found")
+        self.assertGreaterEqual(len(files), 9, "Expected accumulated positive .mac fixtures")
 
         for path in files:
             with self.subTest(fixture=path.name):
@@ -22,6 +22,7 @@ class TestAsm1806Corpus(unittest.TestCase):
                 res = asm1806.assemble_program(src, base_dir=path.parent)
                 self.assertGreater(len(res["code"]), 0)
                 self.assertEqual(len(res["code"]) % 2, 0)
+                self.assertIn("MACRO-11 LISTING", res.get("listing_text", ""))
 
                 hex_txt = asm1806.to_intel_hex(res["code"], base_addr=0o1000)
                 self.assertTrue(hex_txt.strip().endswith(":00000001FF"))
@@ -31,12 +32,16 @@ class TestAsm1806Corpus(unittest.TestCase):
 
     def test_error_fixtures_report_flags_in_listing(self):
         files = sorted(FIXTURES.glob("err_*.mac"))
-        self.assertGreater(len(files), 0, "No error .mac fixtures found")
+        self.assertGreaterEqual(len(files), 7, "Expected accumulated error .mac fixtures")
 
         expected_flags = {
             "err_01_bad_mnem.mac": "E",
             "err_02_undef_sym.mac": "U",
             "err_03_unmatched_endc.mac": "Z",
+            "err_04_branch_range.mac": "A",
+            "err_05_div_zero.mac": "E",
+            "err_06_unclosed_if.mac": "Z",
+            "err_07_bad_operand.mac": "E",
         }
 
         for path in files:
@@ -55,6 +60,7 @@ class TestAsm1806Corpus(unittest.TestCase):
 
                 flags = {e["flag"] for e in res.get("errors", [])}
                 self.assertGreater(len(flags), 0, f"Expected errors for {path.name}")
+                self.assertIn("Errors detected:", res.get("listing_text", ""))
                 if path.name in expected_flags:
                     self.assertIn(expected_flags[path.name], flags, res.get("listing_text", ""))
 

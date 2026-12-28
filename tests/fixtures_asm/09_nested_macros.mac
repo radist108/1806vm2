@@ -1,0 +1,18 @@
+        .MACRO INNER x
+        .IF NARG
+        ADD #x, R0
+        .IFF
+        INC R0
+        .ENDC
+        .ENDM
+
+        .MACRO OUTER a, b=2
+        INNER a
+        INNER b
+        .ENDM
+
+START:  CLR R0
+        OUTER 3
+        OUTER 1, 4
+        HALT
+        .END START

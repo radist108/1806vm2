@@ -1,0 +1,14 @@
+START:  MOV #1000, SP
+        MOV #BUF, R0
+        MOV (R0)+, R1
+        MOV -(R0), R2
+        MOV 2(R0), R3
+        MOV @#BUF, R4
+        MOV #3, R5
+LOOP:   INC R1
+        SOB R5, LOOP
+        JSR R7, SUBR
+        HALT
+SUBR:   RTS R7
+BUF:    .WORD 10, 20, 30
+        .END START

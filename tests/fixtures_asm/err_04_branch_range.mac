@@ -1,0 +1,4 @@
+START:  BR FAR_TARGET
+        .BLKW 200
+FAR_TARGET:
+        HALT

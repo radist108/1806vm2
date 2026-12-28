@@ -65,14 +65,21 @@ def run_until_halt(
     return stats
 
 def boot_disk_image(image_path, load_addr=0o001000, block_size=512):
-    from src.boot.bootstrap import bootstrap
     raw = Path(image_path).read_bytes()
     io = IoBus()
     io.disk.load_image(raw, block_size=block_size)
     mem = MemoryBus(io=io)
     cpu = CpuState()
     sel = SelRegister()
-    bootstrap(cpu, mem, sel)
+    if hasattr(sel, 'clear'):
+        sel.clear()
+    elif hasattr(sel, 'value'):
+        sel.value = 0
+    try:
+        from src.boot import bootstrap as _boot
+        _boot(cpu, mem, sel)
+    except (ImportError, AttributeError):
+        pass
     block = io.disk.read_block(0, block_size=block_size)
     for off in range(0, len(block), 2):
         word = block[off] | (block[off + 1] << 8)

@@ -150,7 +150,7 @@ def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
             return str(int(val, 16))
         return match.group(0)
 
-    expr = re.sub(r"\^A(?=['"])", lambda _m: str(ord("A")), expr, flags=re.I)
+    expr = re.sub(r"\^A(?=[\x27\x22])", lambda _m: str(ord("A")), expr, flags=re.I)
     expr = re.sub(r"\^([ODX])([0-9A-Fa-f]+)", repl_caret, expr, flags=re.I)
     expr = re.sub(r"\^A(.)", lambda m: str(ord(m.group(1))), expr, flags=re.I)
 

@@ -322,7 +322,50 @@ class MacroPreprocessor:
                     out.extend(sub_items)
                 continue
 
-            if head == ".EXITM":
+            # .IRPC param,<string>
+            if upper.startswith(".IRPC"):
+                spec = clean[5:].strip()
+                if "," in spec:
+                    param_name, raw_chars = spec.split(",", 1)
+                else:
+                    param_name, raw_chars = spec, ""
+                param_name = param_name.strip()
+                raw_chars = raw_chars.strip()
+                if raw_chars.startswith("<") and raw_chars.endswith(">") and len(raw_chars) >= 2:
+                    raw_chars = raw_chars[1:-1]
+                body = []
+                i += 1
+                nested = 1
+                while i < len(stream):
+                    bln, braw = stream[i]
+                    bclean = _strip_comment(braw).strip().upper()
+                    if bclean.startswith((".REPT", ".IRP", ".IRPC")):
+                        nested += 1
+                    elif bclean.startswith(".ENDR"):
+                        nested -= 1
+                        if nested == 0:
+                            i += 1
+                            break
+                    body.append((bln, braw))
+                    i += 1
+                if nested != 0:
+                    errors.append(f"line {ln}: unterminated .IRPC")
+                    break
+                for rep_idx, ch in enumerate(raw_chars):
+                    fid = self._alloc_frame()
+                    bindings_irpc = {param_name: ch} if param_name else {}
+                    rep_stream = [
+                        (bln, _rename_at_at(_sub_macro_params(braw, bindings_irpc), fid))
+                        for bln, braw in body
+                    ]
+                    sub_items, sub_err = self._expand_stream(
+                        rep_stream, depth + 1, f"{origin}:IRPC#{rep_idx}"
+                    )
+                    errors.extend(sub_err)
+                    out.extend(sub_items)
+                continue
+
+            if head in (".EXITM", ".MEXIT"):
                 if depth > 0:
                     break
                 errors.append(f"line {ln}: .EXITM outside macro/repeat frame")
@@ -346,9 +389,18 @@ class MacroPreprocessor:
                         bindings[pname] = ""
 
                 fid = self._alloc_frame()
+                macro_builtins = dict(bindings)
+                macro_builtins[".NARG"] = str(len(args))
+                for pname, pval in bindings.items():
+                    macro_builtins[f".NCHR({pname})"] = str(len(pval.strip("<>")))
                 expanded_body: List[Tuple[int, str]] = []
                 for bln, braw in mdef.body:
-                    line_sub = _sub_macro_params(braw, bindings)
+                    line_sub = braw
+                    for bkey, bval in macro_builtins.items():
+                        if bkey.startswith(".NCHR("):
+                            line_sub = re.sub(re.escape(bkey), bval, line_sub, flags=re.I)
+                    line_sub = re.sub(r"\.NARG\b", macro_builtins[".NARG"], line_sub, flags=re.I)
+                    line_sub = _sub_macro_params(line_sub, bindings)
                     line_sub = _rename_at_at(line_sub, fid)
                     expanded_body.append((bln, line_sub))
 

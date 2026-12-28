@@ -370,14 +370,7 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
                         if p_name:
                             param_map[p_name] = p_val
                     narg_val = str(sum(1 for a in args if a.strip()))
-                    subbed: list[str] = []
-                    for rl in repl_lines:
-                        cur_rl = rl
-                        for p_name, p_val in param_map.items():
-                            cur_rl = re.sub(rf"\b{re.escape(p_name)}\b", p_val, cur_rl)
-                        cur_rl = re.sub(r"\bNARG\b", narg_val, cur_rl, flags=re.I)
-                        subbed.append(cur_rl)
-                    repl_lines = subbed
+                    repl_lines = _expand_macro_def_v3(m_def, args, macros)
                     if prefix:
                         nxt.append(prefix.rstrip())
                     nxt.extend(repl_lines)
@@ -430,6 +423,42 @@ def encode_operand(
         return 0o67, [(target - (pc + 4)) & 0xFFFF]
     target = eval_expr(s, symbols, pc + 2, radix) if pass_num == 2 else 0
     return 0o67, [(target - (pc + 4)) & 0xFFFF]
+
+
+
+def _expand_macro_def_v3(macro_def, args: list[str], macros: dict, depth: int = 0) -> list[str]:
+    # nested_macro_fix_v3
+    if depth > 8:
+        return list(getattr(macro_def, "body", getattr(macro_def, "lines", [])))
+    params = list(getattr(macro_def, "params", getattr(macro_def, "args", [])))
+    body = list(getattr(macro_def, "body", getattr(macro_def, "lines", [])))
+    mapping: dict[str, str] = {}
+    for i, raw_p in enumerate(params):
+        ps = str(raw_p).strip()
+        if "=" in ps:
+            name, default = ps.split("=", 1)
+            name = name.strip()
+            val = args[i].strip() if i < len(args) and args[i].strip() else default.strip()
+        else:
+            name = ps
+            val = args[i].strip() if i < len(args) else ""
+        if name:
+            mapping[name] = val
+    narg = str(sum(1 for a in args if a.strip()))
+    out: list[str] = []
+    for line in body:
+        cur = line
+        for name, val in mapping.items():
+            cur = re.sub(rf"\b{re.escape(name)}\b", val, cur)
+        cur = re.sub(r"\bNARG\b", narg, cur, flags=re.I)
+        stripped = cur.strip()
+        head = stripped.split(None, 1)[0].upper() if stripped else ""
+        if head in macros and not stripped.startswith("."):
+            sub_args = split_operands(stripped.split(None, 1)[1]) if len(stripped.split(None, 1)) > 1 else []
+            out.extend(_expand_macro_def_v3(macros[head], sub_args, macros, depth + 1))
+        else:
+            out.append(cur)
+    return out
 
 
 def assemble_program(source: str, base_dir: Path | None = None) -> dict:
@@ -809,6 +838,30 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             result["errors"] = errors
             if "format_macro11_listing" in globals():
                 result["listing_text"] = format_macro11_listing(result)
+    # source_if_guard_v3
+    _raw_lines = source.splitlines()
+    _depth = 0
+    _first_open = 0
+    for _i, _line in enumerate(_raw_lines, 1):
+        _s = _line.split(";", 1)[0].strip()
+        if not _s:
+            continue
+        _tok = _s.split(None, 1)[0].upper()
+        if _tok in (".IF", ".IFN", ".IFDEF", ".IFNDEF", ".IFT", ".IFF", ".IFTF"):
+            if _depth == 0:
+                _first_open = _i
+            _depth += 1
+        elif _tok == ".ENDC" and _depth > 0:
+            _depth -= 1
+    if _depth > 0:
+        if "errors" not in locals() or not isinstance(errors, list):
+            errors = []
+        if not any(e.get("flag") == "Z" and "unclosed" in str(e.get("message", "")).lower() for e in errors):
+            errors.append({"line": _first_open or len(_raw_lines), "flag": "Z", "message": "Unclosed .IF/.ENDC block"})
+    if isinstance(locals().get('result'), dict):
+        result['errors'] = errors
+        if 'format_macro11_listing' in globals():
+            result['listing_text'] = format_macro11_listing(result)
     return result
 
 

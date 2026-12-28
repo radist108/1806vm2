@@ -68,6 +68,9 @@ def filter_listing_rows(rows: list[dict], options: ListingOptions | None = None)
             seq=opts.seq,
             toc=opts.toc,
             ttm=opts.ttm,
+            reloc_symbols=set(opts.reloc_symbols or ()),
+            reloc_addrs=set(opts.reloc_addrs or ()),
+            reloc_markers=dict(opts.reloc_markers) if isinstance(opts.reloc_markers, dict) else {},
         )
     ]
     in_macro_def = 0
@@ -95,7 +98,12 @@ def filter_listing_rows(rows: list[dict], options: ListingOptions | None = None)
 
         kind, flags = parse_listing_directive(txt)
         if kind == "NLIST":
-            cur = ListingOptions(**{k: getattr(stack[-1], k) for k in ("bex", "src", "sym", "cnd", "me", "meb", "md", "seq", "toc", "ttm")})
+            cur = ListingOptions(
+                **{k: getattr(stack[-1], k) for k in ("bex", "src", "sym", "cnd", "me", "meb", "md", "seq", "toc", "ttm")},
+                reloc_symbols=set(stack[-1].reloc_symbols or ()),
+                reloc_addrs=set(stack[-1].reloc_addrs or ()),
+                reloc_markers=dict(stack[-1].reloc_markers) if isinstance(stack[-1].reloc_markers, dict) else {},
+            )
             if not flags:
                 flags = {"BEX", "SRC", "ME", "MEB", "CND"}
             for fl in flags:
@@ -182,9 +190,11 @@ def _extract_words(item: dict) -> list[int]:
 
 
 def _reloc_char(addr: int | None, idx: int, opts: ListingOptions) -> str:
-    if idx in opts.reloc_markers:
-        return opts.reloc_markers[idx]
-    if isinstance(addr, int) and addr in opts.reloc_addrs:
+    markers = getattr(opts, "reloc_markers", None)
+    if isinstance(markers, dict) and idx in markers:
+        return str(markers[idx])
+    reloc_addrs = getattr(opts, "reloc_addrs", None)
+    if isinstance(addr, int) and isinstance(reloc_addrs, (set, frozenset, list, tuple, dict)) and addr in reloc_addrs:
         return "'"
     return " "
 

@@ -230,6 +230,7 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
             for k, v in bindings.items():
                 line = re.sub(rf"\b{re.escape(k)}\b", v, line)
             line = re.sub(r"\\\$", f"L{local_id}_", line)
+            line = re.sub(r"\bNARG\b", str(len(bindings)), line, flags=re.I)
             expanded.append(line)
         return preprocess(expanded, base_dir=base_dir, depth=depth + 1)
 
@@ -708,12 +709,16 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
 
     errors: list[dict] = []
     cond_depth = 0
-    for idx, raw_line in enumerate(lines, 1):
+    first_if_line = 0
+    src_lines = source.splitlines()
+    for idx, raw_line in enumerate(src_lines, 1):
         clean = strip_comment(raw_line).strip()
         if not clean:
             continue
         head = clean.split(None, 1)[0].upper()
         if head in (".IF", ".IFN", ".IFDEF", ".IFNDEF", ".IFT", ".IFF", ".IFTF"):
+            if cond_depth == 0:
+                first_if_line = idx
             cond_depth += 1
         elif head == ".ENDC":
             if cond_depth == 0:
@@ -721,11 +726,16 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             else:
                 cond_depth -= 1
     if cond_depth > 0:
-        errors.append({"line": len(lines), "flag": "Z", "message": "Unclosed .IF/.ENDC block"})
+        errors.append({"line": first_if_line or len(src_lines), "flag": "Z", "message": "Unclosed .IF/.ENDC block"})
 
-    # ????????? ?????? ???????? ????? ?? ?????????????? ???????/????????? ??? ?????? ? ????????
-    sym_probe = dict(symbols)
-    sym_probe.update(REG_MAP)
+    known = (
+        set(FIXED_OP)
+        | set(BRANCH_OPCODES)
+        | set(SINGLE_OP)
+        | set(DOUBLE_OP)
+        | set(REG_SRC_OP)
+        | {"JSR", "RTS", "MARK", "SOB", "EMT", "TRAP"}
+    )
     for idx, raw_line in enumerate(lines, 1):
         clean = strip_comment(raw_line).strip()
         if not clean or clean.startswith("."):
@@ -741,14 +751,6 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             continue
         parts = body.split(None, 1)
         mnem = parts[0].upper()
-        known = (
-            set(FIXED_OP)
-            | set(BRANCH_OPCODES)
-            | set(SINGLE_OP)
-            | set(DOUBLE_OP)
-            | set(REG_SRC_OP)
-            | {"JSR", "RTS", "MARK", "SOB", "EMT", "TRAP"}
-        )
         if mnem.startswith("."):
             continue
         if mnem not in known:
@@ -769,43 +771,6 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 except ValueError:
                     errors.append({"line": idx, "flag": "U", "message": f"Unknown symbol: {token}"})
 
-    # unclosed_if_checked
-    if "errors" not in locals():
-        errors = []
-    _if_depth = 0
-    _if_open_line = 0
-    for _ln, _raw in enumerate(lines, 1):
-        _cl = strip_comment(_raw).strip()
-        if not _cl:
-            continue
-        _hd = _cl.split(None, 1)[0].upper()
-        if _hd in (".IF", ".IFN", ".IFDEF", ".IFNDEF", ".IFT", ".IFF", ".IFTF"):
-            if _if_depth == 0:
-                _if_open_line = _ln
-            _if_depth += 1
-        elif _hd == ".ENDC":
-            if _if_depth == 0:
-                if not any(e.get("flag") == "Z" for e in errors):
-                    errors.append({"line": _ln, "flag": "Z", "message": "Unmatched .ENDC"})
-            else:
-                _if_depth -= 1
-    _src_lines = source.splitlines()
-    _src_depth = 0
-    _src_open = 0
-    for _i, _sraw in enumerate(_src_lines, 1):
-        _scl = strip_comment(_sraw).strip()
-        if not _scl:
-            continue
-        _shd = _scl.split(None, 1)[0].upper()
-        if _shd in (".IF", ".IFN", ".IFDEF", ".IFNDEF", ".IFT", ".IFF", ".IFTF"):
-            if _src_depth == 0:
-                _src_open = _i
-            _src_depth += 1
-        elif _shd == ".ENDC" and _src_depth > 0:
-            _src_depth -= 1
-    if max(_if_depth, _src_depth) > 0 and not any(e.get("message") == "Unclosed .IF/.ENDC block" for e in errors):
-        errors.append({"line": _if_open_line or _src_open or len(_src_lines), "flag": "Z", "message": "Unclosed .IF/.ENDC block"})
-
     result = {
         "code": bytes(merged),
         "symbols": symbols,
@@ -814,54 +779,6 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         "errors": errors,
     }
     result["listing_text"] = format_macro11_listing(result)
-    # source_if_guard_v2
-    _raw_lines = source.splitlines()
-    _depth = 0
-    _first_open = 0
-    for _i, _line in enumerate(_raw_lines, 1):
-        _s = _line.split(";", 1)[0].strip()
-        if not _s:
-            continue
-        _tok = _s.split(None, 1)[0].upper()
-        if _tok in (".IF", ".IFN", ".IFDEF", ".IFNDEF", ".IFT", ".IFF", ".IFTF"):
-            if _depth == 0:
-                _first_open = _i
-            _depth += 1
-        elif _tok == ".ENDC" and _depth > 0:
-            _depth -= 1
-    if _depth > 0:
-        if "errors" not in locals() or not isinstance(errors, list):
-            errors = []
-        if not any(e.get("flag") == "Z" and "unclosed" in str(e.get("message", "")).lower() for e in errors):
-            errors.append({"line": _first_open or len(_raw_lines), "flag": "Z", "message": "Unclosed .IF/.ENDC block"})
-        if isinstance(locals().get("result"), dict):
-            result["errors"] = errors
-            if "format_macro11_listing" in globals():
-                result["listing_text"] = format_macro11_listing(result)
-    # source_if_guard_v3
-    _raw_lines = source.splitlines()
-    _depth = 0
-    _first_open = 0
-    for _i, _line in enumerate(_raw_lines, 1):
-        _s = _line.split(";", 1)[0].strip()
-        if not _s:
-            continue
-        _tok = _s.split(None, 1)[0].upper()
-        if _tok in (".IF", ".IFN", ".IFDEF", ".IFNDEF", ".IFT", ".IFF", ".IFTF"):
-            if _depth == 0:
-                _first_open = _i
-            _depth += 1
-        elif _tok == ".ENDC" and _depth > 0:
-            _depth -= 1
-    if _depth > 0:
-        if "errors" not in locals() or not isinstance(errors, list):
-            errors = []
-        if not any(e.get("flag") == "Z" and "unclosed" in str(e.get("message", "")).lower() for e in errors):
-            errors.append({"line": _first_open or len(_raw_lines), "flag": "Z", "message": "Unclosed .IF/.ENDC block"})
-    if isinstance(locals().get('result'), dict):
-        result['errors'] = errors
-        if 'format_macro11_listing' in globals():
-            result['listing_text'] = format_macro11_listing(result)
     return result
 
 

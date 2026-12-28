@@ -431,7 +431,7 @@ def _collect_globals_and_relocs(source_text: str, known_syms: set[str]):
         m_op = re.match(r"^(?:[A-Z0-9_.$]+:\s*)?(?:MOV|ADD|SUB|CMP|JMP|JSR|\.WORD)\b(.*)$", up)
         if m_op:
             for tok in re.findall(r"\b([A-Z_.$][A-Z0-9_.$]*)\b", m_op.group(1)):
-                if tok.startswith("R") and len(tok) == 2 and tok[1] in "01234567":
+                if tok in ("R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "SP", "PC"):
                     continue
                 if tok in globals_map or (tok not in known_syms and not tok.isdigit()):
                     relocs.append({

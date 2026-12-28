@@ -361,6 +361,7 @@ def _format_macro5_listing(meta: dict, options: ListingOptions) -> str:
     psects = meta.get("psects")
     if isinstance(psects, dict) and psects:
         lines.extend(["", "PROGRAM SECTIONS", ""])
+        pad = max(8, *(len(str(k)) for k in psects))
         for name, info in sorted(psects.items()):
             if isinstance(info, dict):
                 size = int(info.get("size", 0)) & 0o177777
@@ -369,7 +370,7 @@ def _format_macro5_listing(meta: dict, options: ListingOptions) -> str:
                 size = int(info) & 0o177777 if isinstance(info, int) else 0
                 attrs = ""
             tail = f"   {attrs}" if attrs else ""
-            lines.append(f"{name:<8}  {size:06o}{tail}")
+            lines.append(f"{str(name):<{pad}}  {size:06o}{tail}")
 
     errs_raw = meta.get("errors")
     if isinstance(errs_raw, (list, tuple)):
@@ -722,6 +723,19 @@ def format_listing_text(
         lines.append("")
         lines.append(f"ERRORS DETECTED:  {err_cnt}")
         lines.extend(_unmapped_lines)
+        psects_dec = meta.get("psects")
+        if isinstance(psects_dec, dict) and psects_dec:
+            lines.extend(["", "PROGRAM SECTIONS", ""])
+            pad = max(8, *(len(str(k)) for k in psects_dec))
+            for name, info in sorted(psects_dec.items()):
+                if isinstance(info, dict):
+                    sz = int(info.get("size", 0)) & 0o177777
+                    at = str(info.get("attrs") or "")
+                else:
+                    sz = int(info) & 0o177777 if isinstance(info, int) else 0
+                    at = ""
+                tail = f"   {at}" if at else ""
+                lines.append(f"{str(name):<{pad}}  {sz:06o}{tail}")
         lines.append("")
         lines.append(f"ABS.   {entry:06o}")
         lines.append(f"WORDS  {words_cnt:06o}")

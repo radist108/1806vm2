@@ -1,0 +1,9 @@
+START:  .IRP REG, <R0,R1,R2>
+        CLR REG
+        .ENDR
+        .IRPC CH, <ABC>
+        .BYTE '^A' + 0
+        .ENDR
+        .EVEN
+        HALT
+        .END START

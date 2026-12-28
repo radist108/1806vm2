@@ -1,0 +1,13 @@
+        .RADIX 10.
+START:  MOV #1000, SP
+        MOV #6, R0
+        MUL #7, R0
+        MOV R1, R2
+        DIV #3, R0
+        MOV #4, R3
+        ASH #2, R3
+        XOR R2, R3
+        MTPS #0
+        MFPS R4
+        HALT
+        .END START

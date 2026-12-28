@@ -1,0 +1,18 @@
+        .RADIX 10.
+        .MACRO PUT_CONST dst, val=7
+        .IF NARG
+        MOV #val, dst
+        .ENDC
+        .ENDM
+
+        .MACRO BURN_NOPS n=2
+        .REPT n
+        NOP
+        .ENDR
+        .ENDM
+
+START:  PUT_CONST R0, 5
+        PUT_CONST R1
+        BURN_NOPS 3
+        HALT
+        .END START

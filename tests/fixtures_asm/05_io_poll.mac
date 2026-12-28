@@ -1,0 +1,16 @@
+TKS = 177560
+TKB = 177562
+TPS = 177564
+TPB = 177566
+
+        .MACRO OUTCHR reg
+L_WAIT: TSTB @#TPS
+        BPL L_WAIT
+        MOVB reg, @#TPB
+        .ENDM
+
+START:  MOV #1000, SP
+        MOV #'O', R0
+        OUTCHR R0
+        HALT
+        .END START

@@ -83,32 +83,52 @@ def _rename_at_at(text: str, frame_id: int) -> str:
     return text
 
 
+def _concat_macro_quotes(line: str, param_names) -> str:
+    names = sorted({n.lstrip("\\") for n in param_names if n}, key=len, reverse=True)
+    if not names:
+        return line
+    alt = "|".join(re.escape(n) for n in names)
+    out = line
+    # ??????? ?????????? ?????? ??????????: A'P -> AP, P'A -> PA, A'P'B -> APB
+    out = re.sub(rf"(?<![\"'<>])'+(?=({alt})\b)", "", out)
+    out = re.sub(rf"(?<=\b({alt}))'+(?![\"'<>])", "", out)
+    return out
+
+
+def _expand_backslash_labels(text: str, frame_id: int, param_names=()) -> str:
+    names = {n.lstrip("\\").upper() for n in param_names if n}
+    base_label = 30000 + int(frame_id)
+
+    def _repl(m: re.Match) -> str:
+        tok = m.group(0)
+        if len(tok) > 1 and tok[1:].upper() in names:
+            return tok
+        return str(base_label)
+
+    # ???????? ????????? '\' ?? ????? ?????? ????????? (? ?? ?????? ???????/???????????)
+    code, sep, comment = text.partition(";")
+    code = re.sub(r"\\(?![A-Za-z0-9_$]+)", _repl, code)
+    return code + (sep + comment if sep else "")
+
+
 def _sub_macro_params(line: str, bindings: Dict[str, str]) -> str:
     if not bindings:
         return line
-    parts = re.split(r'("[^"]*"|\'[^\']*\')', line)
-    keys = sorted(bindings.keys(), key=len, reverse=True)
-    alt = "|".join(re.escape(k) for k in keys)
-    # ??????? \+PARAM (?????????????? ????????), ????? ???????? ??????? PARAM
-    token_re = re.compile(
+    line = _concat_macro_quotes(line, bindings.keys())
+    alt = "|".join(sorted((re.escape(k.lstrip("\\")) for k in bindings if k), key=len, reverse=True))
+    if not alt:
+        return line
+    pat = re.compile(
         rf"\\+(?:{alt})(?![A-Za-z0-9_])|(?<![A-Za-z0-9_\\])(?:{alt})(?![A-Za-z0-9_])"
     )
     norm_bindings = {k.lstrip("\\"): v for k, v in bindings.items()}
-    norm_bindings.update(bindings)
 
     def _repl(match: re.Match) -> str:
         tok = match.group(0)
         stripped = tok.lstrip("\\")
-        if tok in bindings:
-            return bindings[tok]
-        if stripped in norm_bindings:
-            return norm_bindings[stripped]
-        return tok
+        return norm_bindings.get(stripped, tok)
 
-    for idx in range(0, len(parts), 2):
-        parts[idx] = token_re.sub(_repl, parts[idx])
-    return "".join(parts)
-
+    return pat.sub(_repl, line)
 class MacroPreprocessor:
     def __init__(self, max_depth: int = 32, max_rept: int = 200000) -> None:
         self.max_depth = max_depth
@@ -401,6 +421,7 @@ class MacroPreprocessor:
                             line_sub = re.sub(re.escape(bkey), bval, line_sub, flags=re.I)
                     line_sub = re.sub(r"\.NARG\b", macro_builtins[".NARG"], line_sub, flags=re.I)
                     line_sub = _sub_macro_params(line_sub, bindings)
+                    line_sub = _expand_backslash_labels(line_sub, fid, bindings.keys())
                     line_sub = _rename_at_at(line_sub, fid)
                     expanded_body.append((bln, line_sub))
 

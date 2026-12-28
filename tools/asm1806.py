@@ -174,6 +174,8 @@ def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
             return str(symbols[tok])
         if up in symbols:
             return str(symbols[up])
+        if up == "NARG":
+            return str(symbols.get("NARG", 0))
         if re.fullmatch(r"[0-9A-Fa-f]+\.?", tok):
             return str(parse_number(tok, radix))
         raise KeyError(f"Unknown symbol: {tok}")
@@ -358,6 +360,11 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
                         repl_lines = expand_macro(m_params, m_body, args)
                     else:
                         repl_lines = list(m_body)
+                    narg_val = str(len(args))
+                    repl_lines = [
+                        re.sub(r"\bNARG\b", narg_val, rl, flags=re.I) if ".IF" in rl.upper() else rl
+                        for rl in repl_lines
+                    ]
                     if prefix:
                         nxt.append(prefix.rstrip())
                     nxt.extend(repl_lines)
@@ -740,8 +747,22 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     errors.append({"line": _ln, "flag": "Z", "message": "Unmatched .ENDC"})
             else:
                 _if_depth -= 1
-    if _if_depth > 0 and not any(e.get("message") == "Unclosed .IF/.ENDC block" for e in errors):
-        errors.append({"line": _if_open_line or len(lines), "flag": "Z", "message": "Unclosed .IF/.ENDC block"})
+    _src_lines = source.splitlines()
+    _src_depth = 0
+    _src_open = 0
+    for _i, _sraw in enumerate(_src_lines, 1):
+        _scl = strip_comment(_sraw).strip()
+        if not _scl:
+            continue
+        _shd = _scl.split(None, 1)[0].upper()
+        if _shd in (".IF", ".IFN", ".IFDEF", ".IFNDEF", ".IFT", ".IFF", ".IFTF"):
+            if _src_depth == 0:
+                _src_open = _i
+            _src_depth += 1
+        elif _shd == ".ENDC" and _src_depth > 0:
+            _src_depth -= 1
+    if max(_if_depth, _src_depth) > 0 and not any(e.get("message") == "Unclosed .IF/.ENDC block" for e in errors):
+        errors.append({"line": _if_open_line or _src_open or len(_src_lines), "flag": "Z", "message": "Unclosed .IF/.ENDC block"})
 
     result = {
         "code": bytes(merged),

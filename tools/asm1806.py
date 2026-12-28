@@ -215,10 +215,11 @@ def collect_block(lines: list[str], start: int, open_tags: tuple[str, ...], clos
     raise ValueError(f"Unclosed block, expected {close_tag}")
 
 
-def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -> list[str]:
+def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, macros: dict | None = None) -> list[str]:
     if depth > 32:
         raise RecursionError("Macro/INCLUDE nesting depth exceeded")
-    macros: dict[str, MacroDef] = {}
+    if macros is None:
+        macros = {}
     out: list[str] = []
     seq = 0
     i = 0
@@ -244,8 +245,11 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
                     flags=re.I,
                 )
             line = re.sub(r"\\$", f"L{local_id}_", line)
+            # __LOCAL_LABEL_GLUE_FIX__
+            line = re.sub(r"([A-Za-z0-9_$])'(?=[A-Za-z0-9_$])", r"\1", line)
+            line = re.sub(r"(?<![A-Za-z0-9_])([0-9]+)\$", rf"L{local_id}_\1", line)
             expanded.append(line)
-        return preprocess(expanded, base_dir=base_dir, depth=depth + 1)
+        return preprocess(expanded, base_dir=base_dir, depth=depth + 1, macros=macros)
 
     while i < len(lines):
         stripped = strip_comment(lines[i]).strip()
@@ -268,7 +272,7 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
             inc_name = unwrap_angle(rest.strip('"'))
             inc_path = (base_dir / inc_name) if base_dir else Path(inc_name)
             inc_lines = inc_path.read_text(encoding="utf-8").splitlines()
-            out.extend(preprocess(inc_lines, base_dir=inc_path.parent, depth=depth + 1))
+            out.extend(preprocess(inc_lines, base_dir=inc_path.parent, depth=depth + 1, macros=macros))
             i += 1
             continue
 

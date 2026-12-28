@@ -419,7 +419,7 @@ def assemble_two_pass(
                     reg = 6
                 else:
                     reg = int(m_reg.group(1) or m_reg.group(2))
-            words = [0o000200 | (reg & 7)]
+            word = 0o000200 | (reg & 7)
         elif mnem in ("EMT", "TRAP", "MARK"):
             val, err = _eval_simple_expr(ops[0] if ops else "0", syms, addr)
             if err:
@@ -484,16 +484,17 @@ def assemble_two_pass(
             if len(ops) != 2:
                 errors.append(f"line {it.line_no}: {mnem} requires 2 operands")
             else:
-                r = _parse_reg(ops[1])
+                r_pair = _parse_reg(ops[0])
+                r_dst = _parse_reg(ops[1])
                 src_mode, ext, err = _parse_operand_mode(ops[0], syms, addr + 2)
                 if mnem == "XOR" and ops[0].strip().startswith("#"):
                     errors.append(f"line {it.line_no}: immediate source not allowed for XOR")
-                elif r is None or err:
+                elif r_pair is None or r_dst is None or err:
                     errors.append(f"line {it.line_no}: bad {mnem} operands")
                 else:
-                    if spec.even_reg_pair and strict_even_reg_pairs and (r % 2 != 0):
-                        errors.append(f"line {it.line_no}: {mnem} requires even register pair, got R{r}")
-                    word |= (r << 6) | src_mode
+                    if spec.even_reg_pair and strict_even_reg_pairs and (r_pair % 2 != 0):
+                        errors.append(f"line {it.line_no}: {mnem} requires even register pair, got R{r_pair}")
+                    word |= (r_dst << 6) | src_mode
                     if ext is not None:
                         ext_list.append(ext)
         elif spec.kind == "double":

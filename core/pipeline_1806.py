@@ -350,7 +350,7 @@ def _tz_static_guards(source_text: str):
         up = code.upper()
         if re.search(r"(?<![A-Z0-9_\.])\.END(?![A-Z0-9_])", up):
             has_end = True
-        m_sec = re.match(r"^\.(PSECT|CSECT|DSECT)\b(.*)$", up)
+        m_sec = re.match(r"^\.(PSECT|CSECT|DSECT|ASECT)\b(.*)$", up)
         if m_sec:
             sec_kind = m_sec.group(1)
             sec_name = (m_sec.group(2).strip().split(",", 1)[0].strip() or "DEFAULT")
@@ -796,6 +796,24 @@ def _assemble_v2_core(
         payload['listing'] = _apply_listing_off_filter(payload['listing'])
     if _tz_secs:
         payload["sections"] = _tz_secs
+        psects_meta = {}
+        for sec in _tz_secs:
+            name = sec.get("name") or (". ABS ." if sec.get("kind") == "ASECT" else ".  .  .")
+            entry = psects_meta.setdefault(name, {
+                "kind": sec.get("kind", "PSECT"),
+                "attrs": sec.get("attrs", ""),
+                "base": sec.get("base", 0),
+                "size": 0,
+                "lines": 0,
+            })
+            entry["lines"] += 1
+            if "size" in sec:
+                entry["size"] = max(entry["size"], int(sec["size"]))
+        payload["psects"] = psects_meta
+    else:
+        payload.setdefault("psects", {})
+    payload.setdefault("globals", [])
+    payload.setdefault("relocations", [])
     # _EXPLICIT_DUP_EQ_SCAN
     _seen_eq = set()
     _src_for_eq = locals().get('_raw_source_if_check') or locals().get('source') or locals().get('src') or ''

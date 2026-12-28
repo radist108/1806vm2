@@ -192,6 +192,22 @@ def _trap_vector(cpu: CpuState, mem: MemoryBus, vector: int, cycles: int) -> Ste
     return StepResult(inst=inst, cycles=cycles, halted=False)
 
 
+def _s16(val: int) -> int:
+    val &= 0xFFFF
+    return val - 0x10000 if val & 0x8000 else val
+
+
+def _s32(val: int) -> int:
+    val &= 0xFFFFFFFF
+    return val - 0x100000000 if val & 0x80000000 else val
+
+
+def _shift_count(val: int) -> int:
+    # 6-битовое знаковое смещение (-32..+31) для ASH / ASHC
+    v = val & 0x3F
+    return v - 0x40 if v & 0x20 else v
+
+
 def step(cpu: CpuState, mem: MemoryBus, sel: SelRegister) -> StepResult:
     if cpu.halted:
         inst = DecodedInstruction(opcode=0, mnemonic="HALT", size=0)
@@ -510,5 +526,161 @@ def step(cpu: CpuState, mem: MemoryBus, sel: SelRegister) -> StepResult:
     if mnem in ("ПУСК", "ШАГ", "ЧПТ", "ЧЧП", "ЧКСК", "ЧКСП", "ЗЧП", "ЗКСК", "ЗКСП"):
         sel.write(inst.opcode)
         return _finish(cpu, inst, base_cycles or 12)
+
+    if mnem == "MUL":
+        assert inst.src is not None and inst.dst is not None
+        r_reg = inst.src.reg
+        r_val = _s16(cpu.r[r_reg])
+        d_val, _ = _resolve_read(cpu, mem, inst.dst, False, is_write_target=False)
+        prod = r_val * _s16(d_val)
+        cpu.r[r_reg] = (prod >> 16) & 0xFFFF
+        cpu.r[r_reg | 1] = prod & 0xFFFF
+        _set_nz(cpu, prod >> 16, False)
+        _set_v(cpu, False)
+        _set_c(cpu, prod < -0x8000 or prod > 0x7FFF)
+        return _finish(cpu, inst, base_cycles or 88)
+
+    if mnem == "DIV":
+        assert inst.src is not None and inst.dst is not None
+        r_reg = inst.src.reg
+        divisor, _ = _resolve_read(cpu, mem, inst.dst, False, is_write_target=False)
+        div_s = _s16(divisor)
+        dividend = (cpu.r[r_reg] << 16) | cpu.r[r_reg | 1]
+        divd_s = _s32(dividend)
+        if div_s == 0:
+            cpu.psw = (cpu.psw & ~0xF) | 0b0101  # V=1, C=1
+            return _finish(cpu, inst, base_cycles or 124)
+        quot = int(divd_s / div_s)
+        rem = divd_s - quot * div_s
+        if quot < -0x8000 or quot > 0x7FFF:
+            _set_v(cpu, True)
+            _set_c(cpu, False)
+            return _finish(cpu, inst, base_cycles or 124)
+        cpu.r[r_reg] = quot & 0xFFFF
+        cpu.r[r_reg | 1] = rem & 0xFFFF
+        _set_nz(cpu, quot, False)
+        _set_v(cpu, False)
+        _set_c(cpu, False)
+        return _finish(cpu, inst, base_cycles or 124)
+
+    if mnem == "ASH":
+        assert inst.src is not None and inst.dst is not None
+        r_reg = inst.src.reg
+        cnt_raw, _ = _resolve_read(cpu, mem, inst.dst, False, is_write_target=False)
+        cnt = _shift_count(cnt_raw)
+        n_cycles = 16 + 4 * abs(cnt)
+        val = _s16(cpu.r[r_reg])
+        carry = False
+        if cnt > 0:
+            shifted = val << cnt
+            carry = bool((shifted >> 16) & 1)
+            res = shifted & 0xFFFF
+            ovf = ((shifted ^ val) & 0x8000) != 0
+        elif cnt < 0:
+            shift_r = -cnt
+            if shift_r >= 16:
+                carry = val < 0
+                res = 0xFFFF if val < 0 else 0
+            else:
+                carry = bool((val >> (shift_r - 1)) & 1)
+                res = (val >> shift_r) & 0xFFFF
+            ovf = False
+        else:
+            res = val & 0xFFFF
+            ovf = False
+        cpu.r[r_reg] = res
+        _set_nz(cpu, res, False)
+        _set_v(cpu, ovf)
+        _set_c(cpu, carry)
+        return _finish(cpu, inst, base_cycles or n_cycles)
+
+    if mnem == "ASHC":
+        assert inst.src is not None and inst.dst is not None
+        r_reg = inst.src.reg
+        r_hi = r_reg & ~1
+        r_lo = r_hi | 1
+        cnt_raw, _ = _resolve_read(cpu, mem, inst.dst, False, is_write_target=False)
+        cnt = _shift_count(cnt_raw)
+        n_cycles = 24 + 4 * abs(cnt)
+        val = _s32((cpu.r[r_hi] << 16) | cpu.r[r_lo])
+        carry = False
+        if cnt > 0:
+            shifted = val << cnt
+            carry = bool((shifted >> 32) & 1)
+            res = shifted & 0xFFFFFFFF
+            ovf = ((shifted ^ val) & 0x80000000) != 0
+        elif cnt < 0:
+            shift_r = -cnt
+            if shift_r >= 32:
+                carry = val < 0
+                res = 0xFFFFFFFF if val < 0 else 0
+            else:
+                carry = bool((val >> (shift_r - 1)) & 1)
+                res = (val >> shift_r) & 0xFFFFFFFF
+            ovf = False
+        else:
+            res = val & 0xFFFFFFFF
+            ovf = False
+        cpu.r[r_hi] = (res >> 16) & 0xFFFF
+        cpu.r[r_lo] = res & 0xFFFF
+        n = 1 if (res & 0x80000000) else 0
+        z = 1 if res == 0 else 0
+        cpu.psw = (cpu.psw & ~0b1111) | (n << 3) | (z << 2) | (1 << 1 if ovf else 0) | (1 if carry else 0)
+        return _finish(cpu, inst, base_cycles or n_cycles)
+
+    if mnem in ("ASL", "ASLB"):
+        assert inst.dst is not None
+        val, dst_addr = _resolve_read(cpu, mem, inst.dst, inst.byte_op, is_write_target=True)
+        mask = 0xFF if inst.byte_op else 0xFFFF
+        sign = 0x80 if inst.byte_op else 0x8000
+        carry = bool(val & sign)
+        res = (val << 1) & mask
+        _write_dst(cpu, mem, inst.dst, dst_addr, res, inst.byte_op)
+        _set_nz(cpu, res, inst.byte_op)
+        _set_c(cpu, carry)
+        _set_v(cpu, carry != bool(res & sign))
+        return _finish(cpu, inst, base_cycles or 5)
+
+    if mnem in ("ASR", "ASRB"):
+        assert inst.dst is not None
+        val, dst_addr = _resolve_read(cpu, mem, inst.dst, inst.byte_op, is_write_target=True)
+        mask = 0xFF if inst.byte_op else 0xFFFF
+        sign = 0x80 if inst.byte_op else 0x8000
+        carry = bool(val & 1)
+        sval = (val - (mask + 1)) if (val & sign) else val
+        res = (sval >> 1) & mask
+        _write_dst(cpu, mem, inst.dst, dst_addr, res, inst.byte_op)
+        _set_nz(cpu, res, inst.byte_op)
+        _set_c(cpu, carry)
+        _set_v(cpu, carry != bool(res & sign))
+        return _finish(cpu, inst, base_cycles or 5)
+
+    if mnem in ("ROL", "ROLB"):
+        assert inst.dst is not None
+        val, dst_addr = _resolve_read(cpu, mem, inst.dst, inst.byte_op, is_write_target=True)
+        mask = 0xFF if inst.byte_op else 0xFFFF
+        sign = 0x80 if inst.byte_op else 0x8000
+        old_c = 1 if _get_flag(cpu, 0) else 0
+        carry = bool(val & sign)
+        res = ((val << 1) | old_c) & mask
+        _write_dst(cpu, mem, inst.dst, dst_addr, res, inst.byte_op)
+        _set_nz(cpu, res, inst.byte_op)
+        _set_c(cpu, carry)
+        _set_v(cpu, carry != bool(res & sign))
+        return _finish(cpu, inst, base_cycles or 5)
+
+    if mnem in ("ROR", "RORB"):
+        assert inst.dst is not None
+        val, dst_addr = _resolve_read(cpu, mem, inst.dst, inst.byte_op, is_write_target=True)
+        mask = 0xFF if inst.byte_op else 0xFFFF
+        sign = 0x80 if inst.byte_op else 0x8000
+        old_c = sign if _get_flag(cpu, 0) else 0
+        carry = bool(val & 1)
+        res = ((val >> 1) | old_c) & mask
+        _write_dst(cpu, mem, inst.dst, dst_addr, res, inst.byte_op)
+        _set_nz(cpu, res, inst.byte_op)
+        _set_c(cpu, carry)
+        _set_v(cpu, carry != bool(res & sign))
+        return _finish(cpu, inst, base_cycles or 5)
 
     raise NotImplementedError(f"Execution not implemented for {mnem} (0o{inst.opcode:o})")

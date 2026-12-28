@@ -101,5 +101,40 @@ class TestExecutor(unittest.TestCase):
         self.assertEqual(cpu.r[3], 0o012)
 
 
+
+    def test_eis_mul_div_ash_ashc(self):
+        mem = MemoryBus()
+        cpu = CpuState()
+        cpu.pc = 0o1000
+        sel = SelRegister()
+
+        cpu.r[0] = 6
+        # MUL R0, #7 -> 0o070027, 0o0007
+        mem.write_word(0o1000, 0o070027)
+        mem.write_word(0o1002, 0o0007)
+        step(cpu, mem, sel)
+        self.assertEqual((cpu.r[0], cpu.r[1]), (0, 42))
+
+        # DIV R0, #6 -> 0o071027, 0o0006
+        mem.write_word(0o1004, 0o071027)
+        mem.write_word(0o1006, 0o0006)
+        step(cpu, mem, sel)
+        self.assertEqual((cpu.r[0], cpu.r[1]), (7, 0))
+
+        # ASH #2, R0 -> 0o072027, 0o0002 (24 такта)
+        mem.write_word(0o1010, 0o072027)
+        mem.write_word(0o1012, 0o0002)
+        r_ash = step(cpu, mem, sel)
+        self.assertEqual(cpu.r[0], 28)
+        self.assertEqual(r_ash.cycles, 24)
+
+        # ASHC #-1, R0 -> 0o073027, 0o0077 (28 тактов)
+        mem.write_word(0o1014, 0o073027)
+        mem.write_word(0o1016, 0o0077)
+        r_ashc = step(cpu, mem, sel)
+        self.assertEqual(r_ashc.cycles, 28)
+        self.assertEqual(cpu.r[0], 14)
+
+
 if __name__ == "__main__":
     unittest.main()

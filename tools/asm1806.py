@@ -268,7 +268,10 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
             continue
 
         if head == ".REPT":
-            count = int(rest, 0) if rest.startswith(("0x", "0o")) else int(rest, 8)
+            try:
+                count = parse_number(rest, 8)
+            except Exception:
+                count = int(eval_expr(rest, {}, 0, 8))
             body, i = collect_block(lines, i + 1, (".REPT", ".IRP", ".IRPC"), ".ENDR")
             if prep_label:
                 out.append(prep_label)

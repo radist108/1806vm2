@@ -80,7 +80,7 @@ def _eval_simple_expr(expr: str, symbols: Dict[str, int], dot: int) -> Tuple[Opt
 
         return tok
 
-    s_sub = re.sub(r"\b[A-Za-z?-??-?_][A-Za-z?-??-?0-9_]*\b", _sub_sym, s)
+    s_sub = re.sub(r"(?<![A-Za-z0-9_.])(?:LP\\$|[0-9]+\\$|[A-Za-z?-??-?_.][A-Za-z?-??-?0-9_.$]*)", _sub_sym, s, flags=re.IGNORECASE)
 
     def _norm_num(mm: re.Match) -> str:
 

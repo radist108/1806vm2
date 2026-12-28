@@ -304,10 +304,21 @@ def assemble_two_pass(
         spec = INSTR_TABLE.get(mnem)
         # --- v8_local_colon_fix ---
         if mnem.startswith('__L_') and mnem.endswith(':'):
-            mnem = mnem[:-1]
-            spec = INSTR_TABLE.get(mnem)
+            _lbl_key = mnem[:-1].strip().upper()
+            if _lbl_key and _lbl_key not in syms:
+                syms[_lbl_key] = pc
+            if op_str:
+                _parts = op_str.strip().split(None, 1)
+                mnem = _parts[0].upper()
+                op_str = _parts[1] if len(_parts) > 1 else ""
+                spec = INSTR_TABLE.get(mnem)
+            else:
+                continue
         if spec is None:
             if mnem.startswith("__L_"):
+                _lbl_key = mnem.rstrip(":").strip().upper()
+                if _lbl_key and _lbl_key not in syms:
+                    syms[_lbl_key] = pc
                 continue
             errors.append(f"line {it.line_no}: [{'D' if str(mnem).lstrip().startswith('.') else 'O'}] unknown mnemonic '{mnem}'")
             continue

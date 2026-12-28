@@ -459,6 +459,42 @@ def _sanitize_internal_labels(msg: str) -> str:
 def _normalize_diag_codes(text: str) -> str:
     return _sanitize_internal_labels("" if text is None else str(text))
 
+def _find_dup_local_labels(src: str):
+    errs = []
+    seen = set()
+    in_macro = 0
+    for ln_no, raw in enumerate(src.splitlines(), 1):
+        code = raw.split(";", 1)[0].strip()
+        if not code:
+            continue
+        up = code.upper()
+        if up.startswith(".MACRO"):
+            in_macro += 1
+            seen.clear()
+            continue
+        if up.startswith(".ENDM"):
+            in_macro = max(0, in_macro - 1)
+            seen.clear()
+            continue
+        if in_macro:
+            continue
+        if up.startswith((".PSECT", ".CSECT", ".END")):
+            seen.clear()
+            continue
+        m_glob = re.match(r"^(?!(?:LP|[0-9]+)\$\s*:)[A-Za-z_.][A-Za-z0-9_.$]*\s*:(?!\$)", code, re.IGNORECASE)
+        if m_glob:
+            seen.clear()
+            code = code[m_glob.end():].strip()
+            if not code:
+                continue
+        m_loc = re.match(r"^(LP|[0-9]+)\$::?", code, re.IGNORECASE)
+        if m_loc:
+            key = m_loc.group(1).upper() + "$"
+            if key in seen:
+                errs.append(f"line {ln_no}: [E] duplicate local label {key}")
+            else:
+                seen.add(key)
+    return errs
 def _assemble_v2_core(
     source: str,
     origin_oct: str = "001000",
@@ -560,7 +596,10 @@ def _assemble_v2_core(
     _dup_eq_errs = []
     _ln_i = 0
     try:
-        from macro11_compat import preprocess_macro11, normalize_radix_expr
+        try:
+            from macros.macro11_compat import preprocess_macro11, normalize_radix_expr
+        except ImportError:
+            from macro11_compat import preprocess_macro11, normalize_radix_expr
         for _ln_i, _ln in enumerate(source.splitlines(), 1):
             _c = _ln.split(";", 1)[0].strip()
             _m = re.match(r"^([A-Za-z_.$][A-Za-z0-9_.$]*)\s*=\s*(.+)$", _c)
@@ -572,15 +611,19 @@ def _assemble_v2_core(
                     _val_u16 = int(eval(_expr, {"__builtins__": {}}, _m11_consts)) & 0xFFFF
                     if _sym_k in _m11_consts:
                         _msg = f"line {_ln_i}: [M] duplicate symbol '{_m.group(1)}'"
-                        if _msg not in errs:
+                        if _msg not in _dup_eq_errs:
                             _dup_eq_errs.append(_msg)
                     else:
                         _m11_consts[_sym_k] = _val_u16
                     _m11_consts[_m.group(1)] = _val_u16
                 except Exception:
                     pass
-        source = preprocess_macro11(source)
-        _dup_local = [
+        _dup_local = _find_dup_local_labels(source)
+        try:
+            source = preprocess_macro11(source)
+        except Exception:
+            pass
+        _dup_local += [
             f"line {_i}: {_m.group(0).strip()}"
             for _i, _ln in enumerate(source.splitlines(), 1)
             for _m in [re.search(r"\[E\]\s+duplicate local label\s+[^\r\n]+", _ln)]

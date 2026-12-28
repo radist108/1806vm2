@@ -288,6 +288,10 @@ class MacroPreprocessor:
             if head in self.macros:
                 mdef = self.macros[head]
                 args = _split_args(stmt_parts[1]) if len(stmt_parts) > 1 else []
+                if len(mdef.params) > 0 and len(args) > len(mdef.params):
+                    errors.append(
+                        f"line {ln}: [M] macro {head} expects at most {len(mdef.params)} args, got {len(args)}"
+                    )
                 bindings: Dict[str, str] = {}
                 for idx_p, (pname, pdef) in enumerate(mdef.params):
                     if idx_p < len(args) and args[idx_p] != "":

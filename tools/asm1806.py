@@ -225,12 +225,12 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
 
     def expand_body(body: list[str], bindings: dict[str, str], local_id: int) -> list[str]:
         expanded: list[str] = []
+        norm_bindings = {k.upper(): v for k, v in bindings.items()}
         for raw in body:
             line = raw
-            for k, v in bindings.items():
-                line = re.sub(rf"\b{re.escape(k)}\b", v, line)
-            line = re.sub(r"\\\$", f"L{local_id}_", line)
-            line = re.sub(r"\bNARG\b", str(len(bindings)), line, flags=re.I)
+            for k, v in norm_bindings.items():
+                line = re.sub(rf"{re.escape(k)}", v, line, flags=re.I)
+            line = re.sub(r"\\$", f"L{local_id}_", line)
             expanded.append(line)
         return preprocess(expanded, base_dir=base_dir, depth=depth + 1)
 
@@ -715,7 +715,14 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         clean = strip_comment(raw_line).strip()
         if not clean:
             continue
-        head = clean.split(None, 1)[0].upper()
+        _body = clean
+        while ":" in _body:
+            _lbl, _rest = _body.split(":", 1)
+            if _lbl.strip() and not any(ch.isspace() for ch in _lbl.strip()):
+                _body = _rest.strip()
+            else:
+                break
+        head = _body.split(None, 1)[0].upper() if _body else ""
         if head in (".IF", ".IFN", ".IFDEF", ".IFNDEF", ".IFT", ".IFF", ".IFTF"):
             if cond_depth == 0:
                 first_if_line = idx

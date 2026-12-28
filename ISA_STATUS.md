@@ -22,3 +22,16 @@
 - `STR-V-018-EIS_ASH`: **RESOLVED** (`ext` operand mapping separates source and register).
 - `STR-V-019-EIS_ASHC`: **RESOLVED** (`ext` operand mapping separates source and register).
 - Guardrails: strict `[A]` alignment and `[Q]` even-register-pair checks kept intact; preserve any existing `XFAIL:strict_align` entries (e.g. `LZK-255`/`LZK-256`) if present in the table below.
+## Spec Compliance Matrix (HEAD: 0d573aa)
+
+| Area / Case | Official Macro-11 / 1806VM2 Ref | Status | Notes |
+|---|---|---|---|
+| Local label chains (`STR-V-007`) | Local labels / block scoping | MATCH | Chains on one line preserved in `scope_local_labels` and `codegen_1806.py` |
+| EIS `DIV` / `ASH` / `ASHC` (`STR-V-017..019`) | EIS / `ext` operand mapping | MATCH | Source (`ops[0]`) and register (`ops[1]`) separated; `[Q]` check on `ops[1]` |
+| Instruction alignment (`[A]`) | Even PC rule | MATCH | Guardrail active; review any `XFAIL:strict_align` rows separately |
+| Register pair parity (`[Q]`) | Even register pairs | MATCH | Guardrail active |
+
+### Update Rule (Post-Fix)
+1. Run targeted smoke/regression checks and `python -B build/run_corpus.py`.
+2. Update the affected row (`MATCH` / `PARTIAL` / `DEVIATION` / `XFAIL`) and `HEAD` in `ISA_STATUS.md`.
+3. Stage `ISA_STATUS.md` together with the code fix commit.

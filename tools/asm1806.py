@@ -351,8 +351,13 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
                 mname = parts[0].upper() if parts else ""
                 if mname in macros:
                     args = split_operands(parts[1]) if len(parts) > 1 else []
-                    m_params, m_body = macros[mname]
-                    repl_lines = expand_macro(m_params, m_body, args)
+                    m_def = macros[mname]
+                    m_params = getattr(m_def, "params", getattr(m_def, "args", []))
+                    m_body = getattr(m_def, "body", getattr(m_def, "lines", []))
+                    if "expand_macro" in globals():
+                        repl_lines = expand_macro(m_params, m_body, args)
+                    else:
+                        repl_lines = list(m_body)
                     if prefix:
                         nxt.append(prefix.rstrip())
                     nxt.extend(repl_lines)
@@ -715,6 +720,29 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 except ValueError:
                     errors.append({"line": idx, "flag": "U", "message": f"Unknown symbol: {token}"})
 
+    # unclosed_if_checked
+    if "errors" not in locals():
+        errors = []
+    _if_depth = 0
+    _if_open_line = 0
+    for _ln, _raw in enumerate(lines, 1):
+        _cl = strip_comment(_raw).strip()
+        if not _cl:
+            continue
+        _hd = _cl.split(None, 1)[0].upper()
+        if _hd in (".IF", ".IFN", ".IFDEF", ".IFNDEF", ".IFT", ".IFF", ".IFTF"):
+            if _if_depth == 0:
+                _if_open_line = _ln
+            _if_depth += 1
+        elif _hd == ".ENDC":
+            if _if_depth == 0:
+                if not any(e.get("flag") == "Z" for e in errors):
+                    errors.append({"line": _ln, "flag": "Z", "message": "Unmatched .ENDC"})
+            else:
+                _if_depth -= 1
+    if _if_depth > 0 and not any(e.get("message") == "Unclosed .IF/.ENDC block" for e in errors):
+        errors.append({"line": _if_open_line or len(lines), "flag": "Z", "message": "Unclosed .IF/.ENDC block"})
+
     result = {
         "code": bytes(merged),
         "symbols": symbols,
@@ -733,6 +761,8 @@ def classify_asm_error(exc: Exception) -> tuple[str, str]:
     if isinstance(exc, KeyError) or "unknown symbol" in low:
         return "U", msg
     if isinstance(exc, IndexError):
+        if "pop from empty list" in low:
+            return "Z", msg
         return "E", msg
     if "branch out of range" in low or "displacement out of range" in low:
         return "A", msg

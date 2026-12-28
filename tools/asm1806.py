@@ -356,15 +356,28 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
                     m_def = macros[mname]
                     m_params = getattr(m_def, "params", getattr(m_def, "args", []))
                     m_body = getattr(m_def, "body", getattr(m_def, "lines", []))
-                    if "expand_macro" in globals():
-                        repl_lines = expand_macro(m_params, m_body, args)
-                    else:
-                        repl_lines = list(m_body)
-                    narg_val = str(len(args))
-                    repl_lines = [
-                        re.sub(r"\bNARG\b", narg_val, rl, flags=re.I) if ".IF" in rl.upper() else rl
-                        for rl in repl_lines
-                    ]
+                    repl_lines = list(m_body)
+                    param_map: dict[str, str] = {}
+                    for idx_p, raw_p in enumerate(m_params):
+                        p_str = str(raw_p)
+                        if "=" in p_str:
+                            p_name, p_default = p_str.split("=", 1)
+                            p_name = p_name.strip()
+                            p_val = args[idx_p].strip() if idx_p < len(args) and args[idx_p].strip() else p_default.strip()
+                        else:
+                            p_name = p_str.strip()
+                            p_val = args[idx_p].strip() if idx_p < len(args) else ""
+                        if p_name:
+                            param_map[p_name] = p_val
+                    narg_val = str(sum(1 for a in args if a.strip()))
+                    subbed: list[str] = []
+                    for rl in repl_lines:
+                        cur_rl = rl
+                        for p_name, p_val in param_map.items():
+                            cur_rl = re.sub(rf"\b{re.escape(p_name)}\b", p_val, cur_rl)
+                        cur_rl = re.sub(r"\bNARG\b", narg_val, cur_rl, flags=re.I)
+                        subbed.append(cur_rl)
+                    repl_lines = subbed
                     if prefix:
                         nxt.append(prefix.rstrip())
                     nxt.extend(repl_lines)
@@ -772,6 +785,30 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         "errors": errors,
     }
     result["listing_text"] = format_macro11_listing(result)
+    # source_if_guard_v2
+    _raw_lines = source.splitlines()
+    _depth = 0
+    _first_open = 0
+    for _i, _line in enumerate(_raw_lines, 1):
+        _s = _line.split(";", 1)[0].strip()
+        if not _s:
+            continue
+        _tok = _s.split(None, 1)[0].upper()
+        if _tok in (".IF", ".IFN", ".IFDEF", ".IFNDEF", ".IFT", ".IFF", ".IFTF"):
+            if _depth == 0:
+                _first_open = _i
+            _depth += 1
+        elif _tok == ".ENDC" and _depth > 0:
+            _depth -= 1
+    if _depth > 0:
+        if "errors" not in locals() or not isinstance(errors, list):
+            errors = []
+        if not any(e.get("flag") == "Z" and "unclosed" in str(e.get("message", "")).lower() for e in errors):
+            errors.append({"line": _first_open or len(_raw_lines), "flag": "Z", "message": "Unclosed .IF/.ENDC block"})
+        if isinstance(locals().get("result"), dict):
+            result["errors"] = errors
+            if "format_macro11_listing" in globals():
+                result["listing_text"] = format_macro11_listing(result)
     return result
 
 

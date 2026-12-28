@@ -618,12 +618,124 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             merged.extend(sec.data)
             listing.extend(sec.listing)
 
-    return {
+    errors: list[dict] = []
+    cond_depth = 0
+    for idx, raw_line in enumerate(lines, 1):
+        clean = strip_comment(raw_line).strip()
+        if not clean:
+            continue
+        head = clean.split(None, 1)[0].upper()
+        if head in (".IF", ".IFN", ".IFDEF", ".IFNDEF", ".IFT", ".IFF", ".IFTF"):
+            cond_depth += 1
+        elif head == ".ENDC":
+            if cond_depth == 0:
+                errors.append({"line": idx, "flag": "Z", "message": "Unmatched .ENDC"})
+            else:
+                cond_depth -= 1
+    if cond_depth > 0:
+        errors.append({"line": len(lines), "flag": "Z", "message": "Unclosed .IF/.ENDC block"})
+
+    # ????????? ?????? ???????? ????? ?? ?????????????? ???????/????????? ??? ?????? ? ????????
+    sym_probe = dict(symbols)
+    sym_probe.update(REG_MAP)
+    for idx, raw_line in enumerate(lines, 1):
+        clean = strip_comment(raw_line).strip()
+        if not clean or clean.startswith("."):
+            continue
+        body = clean
+        while ":" in body:
+            lbl, rest = body.split(":", 1)
+            if lbl.strip() and not any(ch.isspace() for ch in lbl.strip()):
+                body = rest.strip()
+            else:
+                break
+        if not body or "=" in body.split(None, 1)[0]:
+            continue
+        parts = body.split(None, 1)
+        mnem = parts[0].upper()
+        known = (
+            set(FIXED_OP)
+            | set(BRANCH_OPCODES)
+            | set(SINGLE_OP)
+            | set(DOUBLE_OP)
+            | set(REG_SRC_OP)
+            | {"JSR", "RTS", "MARK", "SOB", "EMT", "TRAP"}
+        )
+        if mnem not in known:
+            errors.append({"line": idx, "flag": "E", "message": f"Unsupported mnemonic: {mnem}"})
+            continue
+        if len(parts) > 1:
+            for op in split_operands(parts[1]):
+                token = op.lstrip("@#").split("(", 1)[0].strip()
+                if not token or token == ".":
+                    continue
+                if token.startswith("'") or token.startswith("^"):
+                    continue
+                up = token.upper()
+                if up in REG_MAP or token in symbols or up in symbols:
+                    continue
+                try:
+                    parse_number(token, 8)
+                except ValueError:
+                    errors.append({"line": idx, "flag": "U", "message": f"Unknown symbol: {token}"})
+
+    result = {
         "code": bytes(merged),
         "symbols": symbols,
         "entry": start_addr if start_addr is not None else 0,
         "listing": listing,
+        "errors": errors,
     }
+    result["listing_text"] = format_macro11_listing(result)
+    return result
+
+
+
+def classify_asm_error(exc: Exception) -> tuple[str, str]:
+    msg = str(exc)
+    low = msg.lower()
+    if isinstance(exc, KeyError) or "unknown symbol" in low:
+        return "U", msg
+    if "out of range" in low or "branch" in low:
+        return "A", msg
+    if "endc" in low or "unclosed" in low or "cond_stack" in low or "pop from empty list" in low:
+        return "Z", msg
+    return "E", msg
+
+
+def format_macro11_listing(res: dict, title: str = "ASM1806") -> str:
+    lines: list[str] = [f"{title}  MACRO-11 LISTING", ""]
+    err_by_line: dict[int, str] = {}
+    for err in res.get("errors", []):
+        ln = err.get("line", 0)
+        flag = err.get("flag", "E")
+        if ln not in err_by_line:
+            err_by_line[ln] = flag
+        elif flag not in err_by_line[ln]:
+            err_by_line[ln] += flag
+
+    for idx, (addr, raw, src_line) in enumerate(res.get("listing", []), 1):
+        flag = err_by_line.get(idx, " ")
+        words = []
+        for i in range(0, len(raw) - (len(raw) % 2), 2):
+            w = int.from_bytes(raw[i : i + 2], "little")
+            words.append(f"{w:06o}")
+        if len(raw) % 2:
+            words.append(f"{raw[-1]:03o}B")
+        word_col = " ".join(words[:2])
+        lines.append(f"{flag:<2} {addr:06o}  {word_col:<13}  {src_line}")
+
+    syms = res.get("symbols", {})
+    if syms:
+        lines.extend(["", "SYMBOL TABLE", ""])
+        for k in sorted(syms):
+            lines.append(f"{k:<16} {syms[k]:06o}")
+
+    errs = res.get("errors", [])
+    lines.extend(["", f"Errors detected: {len(errs)}"])
+    for err in errs:
+        lines.append(f"  [{err.get('flag', 'E')}] line {err.get('line', 0)}: {err.get('message', '')}")
+    return "\n".join(lines) + "\n"
 
 
 def to_intel_hex(data: bytes, base_addr: int = 0, width: int = 16) -> str:

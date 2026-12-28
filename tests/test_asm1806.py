@@ -29,15 +29,34 @@ class TestAsm1806Corpus(unittest.TestCase):
                 lda = asm1806.to_lda(res["code"], load_addr=0o1000, entry_addr=res["entry"] or 0o1000)
                 self.assertEqual(lda[0], 1)
 
-    def test_error_fixtures_currently_raise(self):
+    def test_error_fixtures_report_flags_in_listing(self):
         files = sorted(FIXTURES.glob("err_*.mac"))
         self.assertGreater(len(files), 0, "No error .mac fixtures found")
+
+        expected_flags = {
+            "err_01_bad_mnem.mac": "E",
+            "err_02_undef_sym.mac": "U",
+            "err_03_unmatched_endc.mac": "Z",
+        }
 
         for path in files:
             with self.subTest(fixture=path.name):
                 src = path.read_text(encoding="utf-8")
-                with self.assertRaises(Exception):
-                    asm1806.assemble_program(src, base_dir=path.parent)
+                try:
+                    res = asm1806.assemble_program(src, base_dir=path.parent)
+                except Exception as exc:
+                    flag, msg = asm1806.classify_asm_error(exc)
+                    res = {
+                        "listing": [],
+                        "symbols": {},
+                        "errors": [{"line": 0, "flag": flag, "message": msg}],
+                    }
+                    res["listing_text"] = asm1806.format_macro11_listing(res)
+
+                flags = {e["flag"] for e in res.get("errors", [])}
+                self.assertGreater(len(flags), 0, f"Expected errors for {path.name}")
+                if path.name in expected_flags:
+                    self.assertIn(expected_flags[path.name], flags, res.get("listing_text", ""))
 
 
 if __name__ == "__main__":

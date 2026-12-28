@@ -225,11 +225,24 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
 
     def expand_body(body: list[str], bindings: dict[str, str], local_id: int) -> list[str]:
         expanded: list[str] = []
-        norm_bindings = {k.upper(): v for k, v in bindings.items()}
+        norm_bindings = {k.upper(): v for k, v in bindings.items() if k}
+        ordered = sorted(norm_bindings.items(), key=lambda kv: -len(kv[0]))
         for raw in body:
             line = raw
-            for k, v in norm_bindings.items():
-                line = re.sub(rf"{re.escape(k)}", v, line, flags=re.I)
+            for k, v in ordered:
+                # MACRO-11 parameter delimiter (') and word/identifier boundaries
+                line = re.sub(
+                    rf"(?<![A-Za-z0-9_$]){re.escape(k)}'(?![A-Za-z0-9_$])",
+                    v,
+                    line,
+                    flags=re.I,
+                )
+                line = re.sub(
+                    rf"(?<![A-Za-z0-9_$]){re.escape(k)}(?![A-Za-z0-9_$])",
+                    v,
+                    line,
+                    flags=re.I,
+                )
             line = re.sub(r"\\$", f"L{local_id}_", line)
             expanded.append(line)
         return preprocess(expanded, base_dir=base_dir, depth=depth + 1)
@@ -319,6 +332,7 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0) -
                 c_args = [unwrap_angle(a) for a in split_operands(c_parts[1])] if len(c_parts) > 1 else []
                 bindings: dict[str, str] = {"NARG": str(len(c_args))}
                 for idx, (p_name, p_def) in enumerate(macro.params):
+                    p_name = re.sub(r'[^A-Za-z0-9_$.]', '', p_name)
                     if idx < len(c_args) and c_args[idx] != "":
                         bindings[p_name] = c_args[idx]
                     elif p_def is not None:
@@ -432,33 +446,41 @@ def encode_operand(
 
 def _expand_macro_def_v3(macro_def, args: list[str], macros: dict, depth: int = 0) -> list[str]:
     # nested_macro_fix_v3
+    raw_body = list(getattr(macro_def, "body", getattr(macro_def, "lines", [])))
     if depth > 8:
-        return list(getattr(macro_def, "body", getattr(macro_def, "lines", [])))
+        return raw_body
     params = list(getattr(macro_def, "params", getattr(macro_def, "args", [])))
-    body = list(getattr(macro_def, "body", getattr(macro_def, "lines", [])))
     mapping: dict[str, str] = {}
     for i, raw_p in enumerate(params):
-        ps = str(raw_p).strip()
-        if "=" in ps:
-            name, default = ps.split("=", 1)
-            name = name.strip()
-            val = args[i].strip() if i < len(args) and args[i].strip() else default.strip()
+        if isinstance(raw_p, (tuple, list)):
+            name = str(raw_p[0]).strip()
+            default = "" if len(raw_p) < 2 or raw_p[1] is None else str(raw_p[1]).strip()
         else:
-            name = ps
-            val = args[i].strip() if i < len(args) else ""
+            ps = str(raw_p).strip()
+            if "=" in ps:
+                name, default = [part.strip() for part in ps.split("=", 1)]
+            else:
+                name, default = ps, ""
+        name = re.sub(r"[^A-Za-z0-9_$.]", "", name)
+        arg_val = unwrap_angle(args[i]).strip() if i < len(args) else ""
+        val = arg_val if arg_val != "" else default
         if name:
-            mapping[name] = val
-    narg = str(sum(1 for a in args if a.strip()))
+            mapping[name.upper()] = val
+    narg = str(sum(1 for a in args if unwrap_angle(a).strip()))
+    ordered = sorted(mapping.items(), key=lambda kv: -len(kv[0]))
     out: list[str] = []
-    for line in body:
+    for line in raw_body:
         cur = line
-        for name, val in mapping.items():
-            cur = re.sub(rf"\b{re.escape(name)}\b", val, cur)
-        cur = re.sub(r"\bNARG\b", narg, cur, flags=re.I)
+        for name, val in ordered:
+            cur = re.sub(rf"(?<![A-Za-z0-9_$]){re.escape(name)}'(?![A-Za-z0-9_$])", val, cur, flags=re.I)
+            cur = re.sub(rf"(?<![A-Za-z0-9_$]){re.escape(name)}(?![A-Za-z0-9_$])", val, cur, flags=re.I)
+        cur = re.sub(r"NARG", narg, cur, flags=re.I)
+        cur = re.sub(r"\\$", f"L{depth}_", cur)
         stripped = cur.strip()
         head = stripped.split(None, 1)[0].upper() if stripped else ""
         if head in macros and not stripped.startswith("."):
-            sub_args = split_operands(stripped.split(None, 1)[1]) if len(stripped.split(None, 1)) > 1 else []
+            rest = stripped.split(None, 1)[1] if len(stripped.split(None, 1)) > 1 else ""
+            sub_args = [unwrap_angle(a) for a in split_operands(rest)] if rest else []
             out.extend(_expand_macro_def_v3(macros[head], sub_args, macros, depth + 1))
         else:
             out.append(cur)

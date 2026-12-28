@@ -19,17 +19,6 @@ class DL11Console:
     tx_log: list[int] = field(default_factory=list)
     irq_pending: bool = False
 
-    def load_image(self, data: bytes, block_size: int = 512) -> None:
-        self.sectors.clear()
-        total = (len(data) + block_size - 1) // block_size
-        for blk in range(total):
-            chunk = data[blk * block_size : (blk + 1) * block_size]
-            pad = bytes(block_size - len(chunk))
-            self.sectors[blk] = chunk + pad
-
-    def read_block(self, block: int, block_size: int = 512) -> bytes:
-        return self.sectors.get(block, bytes(block_size))
-
     def handles(self, addr: int) -> bool:
         return self.base <= (addr & 0xFFFE) <= self.base + 6
 
@@ -130,6 +119,19 @@ class DY11Disk:
             self.dbuf = value & 0xFFFF
         return None
 
+    def load_image(self, data: bytes, block_size: int = 512) -> None:
+        self.sectors.clear()
+        total = (len(data) + block_size - 1) // block_size
+        for blk in range(total):
+            chunk = data[blk * block_size : (blk + 1) * block_size]
+            self.sectors[blk] = chunk + bytes(block_size - len(chunk))
+
+    def read_block(self, block: int, block_size: int = 512) -> bytes:
+        return self.sectors.get(block, bytes(block_size))
+
+    def write_block(self, block: int, data: bytes, block_size: int = 512) -> None:
+        chunk = data[:block_size]
+        self.sectors[block] = chunk + bytes(block_size - len(chunk))
 
 @dataclass
 class IoBus:

@@ -401,7 +401,7 @@ def _diag_qp_checks(src_text: str) -> list[str]:
                 diags.append(f"line {idx}: [Q] unexpected operands for {mnem}")
             elif mnem == "RTS" and ops.strip() and not re.match(r"^(?:R[0-7]|PC|SP|CP|[0-7])$", ops.strip(), re.I):
                 diags.append(f"line {idx}: [Q] unexpected operands for {mnem}")
-            elif len([x for x in ops.split(",") if x.strip()]) > 2:
+            elif mnem not in (".BYTE", ".WORD", ".ASCII", ".ASCIZ", ".ASCIIZ") and len([x for x in ops.split(",") if x.strip()]) > 2:
                 diags.append(f"line {idx}: [Q] too many operands for {mnem}")
         if cur_dot is not None:
             cur_dot += 2
@@ -572,7 +572,8 @@ def _assemble_v2_core(
                 if _arg in ('2', '8', '10', '16'):
                     _radix = int(_arg)
                 continue
-            if _radix == 8 and not _up.startswith('.'):
+            _code_body = re.sub(r'^[A-Za-z0-9_.$]+:\s*', '', _code).lstrip()
+            if _radix == 8 and not _up.startswith('.') and not _code_body.upper().startswith('.BYTE'):
                 _code_no_eq = _code.split('=', 1)[0] if ('=' in _code and '==' not in _code) else _code
                 for _m in _tok_re.finditer(_code_no_eq):
                     _tok = _m.group(1)
@@ -1394,7 +1395,7 @@ def _check_stray_block_enders(text: str):
                 in_macro = False
             else:
                 errors.append(f"line {lineno}: [E] unexpected .ENDM outside .MACRO")
-        elif d == ".REPT":
+        elif d in (".REPT", ".IRP", ".IRPC"):
             rept_depth += 1
         elif d == ".ENDR":
             if rept_depth > 0:

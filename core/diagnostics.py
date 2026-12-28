@@ -1,11 +1,11 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 from dataclasses import dataclass
 import re
 from typing import Iterable, Sequence
 
 _MACRO_OPEN_RE = re.compile(r"^\.MACRO\b", re.IGNORECASE)
-_REPT_OPEN_RE = re.compile(r"^\.REPT\b", re.IGNORECASE)
+_REPT_OPEN_RE = re.compile(r"^\.(?:REPT|IRP|IRPC)\b", re.IGNORECASE)
 _MACRO_CLOSE_RE = re.compile(r"^\.ENDM\b", re.IGNORECASE)
 _REPT_CLOSE_RE = re.compile(r"^\.ENDR\b", re.IGNORECASE)
 
@@ -109,7 +109,7 @@ def check_macro_internal_rept_balance(source: str, stage: str = "macro-def") -> 
                     )
                 in_macro = False
                 rept_stack.clear()
-            elif upper.startswith(".REPT"):
+            elif upper.startswith((".REPT", ".IRP", ".IRPC")):
                 rept_depth += 1
                 rept_stack.append(idx)
             elif upper.startswith(".ENDR"):

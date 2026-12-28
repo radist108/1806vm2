@@ -136,6 +136,10 @@ def _eval_simple_expr(expr: str, symbols: Dict[str, int], dot: int) -> Tuple[Opt
         clean_exc = re.sub(r"\s*\(<string>,\s*line\s+\d+\)", "", str(exc))
         return None, f"expression error in '{raw}': {clean_exc}"
 
+_EQU_SYM_RE = re.compile(r"^([A-Za-z?-??-?_][A-Za-z?-??-?0-9_]*)\s+\.EQU\s+(.+)$", re.IGNORECASE)
+_SET_ASG_RE = re.compile(r"^([A-Za-z?-??-?_][A-Za-z?-??-?0-9_]*)\s+\.(?:SET|ASSIGN)\s+(.+)$", re.IGNORECASE)
+
+
 def filter_conditionals_and_collect_equ(
 
     items: List[FrameItem],
@@ -166,14 +170,32 @@ def filter_conditionals_and_collect_equ(
 
         return all(cf.active for cf in cond_stack)
 
+    _known_syms = set(k.upper() for k in syms.values.keys())
+    for _it in items:
+        _raw = _it.text.split(';', 1)[0].strip()
+        _m_lbl = re.match(r'^([A-Za-z?-??-?_.$][A-Za-z?-??-?0-9_.$]*)\s*:', _raw)
+        if _m_lbl:
+            _known_syms.add(_m_lbl.group(1).upper())
+        _m_eq = re.match(r'^([A-Za-z?-??-?_.$][A-Za-z?-??-?0-9_.$]*)\s+\.(?:EQU|SET|ASSIGN)\b', _raw, re.IGNORECASE)
+        if _m_eq:
+            _known_syms.add(_m_eq.group(1).upper())
+
+    def _cond_syms() -> Dict[str, int]:
+        d = dict(syms.values)
+        for _k in _known_syms:
+            d.setdefault(_k, 1)
+        return d
+
     for it in items:
 
-        txt = it.text.strip()
-
+        raw_no_cmt = it.text.split(';', 1)[0].strip()
+        m_lead = re.match(r'^([A-Za-z?-??-?_.$][A-Za-z?-??-?0-9_.$]*):\s*(.*)$', raw_no_cmt)
+        lead_label = m_lead.group(1) if m_lead else None
+        txt = (m_lead.group(2).strip() if m_lead else raw_no_cmt)
         if not txt:
-
+            if lead_label and _is_active():
+                kept.append(FrameItem(frame_id=getattr(it, 'frame_id', 0), line_no=it.line_no, text=f'{lead_label}:', origin=it.origin))
             continue
-
         up = txt.upper()
 
         # Условные директивы работают даже внутри неактивных веток (для баланса стека)
@@ -186,7 +208,7 @@ def filter_conditionals_and_collect_equ(
 
             parent_act = _is_active()
 
-            exists = sym_name in syms.values
+            exists = (sym_name in syms.values) or (sym_name.upper() in _known_syms)
 
             cond = (not exists) if is_ifndef else exists
 
@@ -220,7 +242,7 @@ def filter_conditionals_and_collect_equ(
 
             if parent_act:
 
-                val, err = _eval_simple_expr(expr, syms.values, dot)
+                val, err = _eval_simple_expr(expr, _cond_syms(), dot)
 
                 if err:
 
@@ -320,6 +342,24 @@ def filter_conditionals_and_collect_equ(
 
             continue
 
+        m_set = _SET_ASG_RE.match(txt)
+        if m_set:
+            name, expr = m_set.group(1), m_set.group(2)
+            val, err = _eval_simple_expr(expr, syms.values, dot)
+            if err:
+                syms.errors.append(f"line {it.line_no}: {err}")
+            else:
+                syms.define(name, val, it.line_no, allow_reassign=True)
+            continue
+        m_eq_sym = _EQU_SYM_RE.match(txt)
+        if m_eq_sym:
+            name, expr = m_eq_sym.group(1), m_eq_sym.group(2)
+            val, err = _eval_simple_expr(expr, syms.values, dot)
+            if err:
+                syms.errors.append(f"line {it.line_no}: {err}")
+            else:
+                syms.define(name, val, it.line_no, allow_reassign=False)
+            continue
         m_asg = _ASSIGN_RE.match(txt)
 
         if m_asg:

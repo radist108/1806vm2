@@ -278,6 +278,50 @@ class MacroPreprocessor:
             stmt_parts = stmt.split(None, 1) if stmt else []
             head = stmt_parts[0].upper() if stmt_parts else ""
 
+            # .IRP param,<item1,item2,...>
+            if upper.startswith(".IRP"):
+                spec = clean[4:].strip()
+                if "," in spec:
+                    param_name, raw_list = spec.split(",", 1)
+                else:
+                    param_name, raw_list = spec, ""
+                param_name = param_name.strip()
+                raw_list = raw_list.strip()
+                if raw_list.startswith("<") and raw_list.endswith(">") and len(raw_list) >= 2:
+                    raw_list = raw_list[1:-1]
+                items_irp = [x.strip() for x in _split_args(raw_list)] if raw_list else []
+                body = []
+                i += 1
+                nested = 1
+                while i < len(stream):
+                    bln, braw = stream[i]
+                    bclean = _strip_comment(braw).strip().upper()
+                    if bclean.startswith((".REPT", ".IRP", ".IRPC")):
+                        nested += 1
+                    elif bclean.startswith(".ENDR"):
+                        nested -= 1
+                        if nested == 0:
+                            i += 1
+                            break
+                    body.append((bln, braw))
+                    i += 1
+                if nested != 0:
+                    errors.append(f"line {ln}: unterminated .IRP")
+                    break
+                for rep_idx, val in enumerate(items_irp):
+                    fid = self._alloc_frame()
+                    bindings_irp = {param_name: val} if param_name else {}
+                    rep_stream = [
+                        (bln, _rename_at_at(_sub_macro_params(braw, bindings_irp), fid))
+                        for bln, braw in body
+                    ]
+                    sub_items, sub_err = self._expand_stream(
+                        rep_stream, depth + 1, f"{origin}:IRP#{rep_idx}"
+                    )
+                    errors.extend(sub_err)
+                    out.extend(sub_items)
+                continue
+
             if head == ".EXITM":
                 if depth > 0:
                     break

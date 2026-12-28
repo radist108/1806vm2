@@ -266,7 +266,7 @@ def assemble_two_pass(
             layout.append((pc, it, mnem, op_str))
             pc = (pc + cnt) & 0xFFFF
             continue
-        if mnem in (".ASCIZ", ".ASCII", ".BYTE", ".ODD", ".END", ".ASECT", ".CSECT", ".PSECT"):
+        if mnem in (".ASCIIZ", ".ASCIZ", ".ASCII", ".BYTE", ".ODD", ".END", ".ASECT", ".CSECT", ".PSECT"):
             if mnem == ".END":
                 break
             if mnem in (".ASECT", ".CSECT", ".PSECT"):
@@ -277,7 +277,7 @@ def assemble_two_pass(
                 pc = _sec_pcs[sec_name]
             n_bytes = 0
             if mnem == ".ODD":
-                n_bytes = 1 if (pc & 1) else 0
+                n_bytes = 0 if (pc & 1) else 1
             elif mnem == ".BYTE":
                 n_bytes = sum(1 for t in _split_operands(op_str) if t.strip())
             elif mnem == ".ASCII":
@@ -319,6 +319,8 @@ def assemble_two_pass(
                 _lbl_key = mnem.rstrip(":").strip().upper()
                 if _lbl_key and _lbl_key not in syms:
                     syms[_lbl_key] = pc
+                continue
+            if str(mnem).strip().upper() in {".PAGE", ".TITLE", ".SBTTL", ".LIST", ".NLIST"}:
                 continue
             errors.append(f"line {it.line_no}: [{'D' if str(mnem).lstrip().startswith('.') else 'O'}] unknown mnemonic '{mnem}'")
             continue
@@ -370,8 +372,8 @@ def assemble_two_pass(
         if mnem in (".ASECT", ".CSECT", ".PSECT"):
             continue
         if mnem == ".ODD":
-            if addr & 1:
-                addr += 1
+            if not (addr & 1):
+                addr = (addr + 1) & 0xFFFF
             continue
         if mnem == ".BYTE":
             for tok in _split_operands(op_str):
@@ -396,17 +398,20 @@ def assemble_two_pass(
                 words[even] = ((cur & 0x00FF) | (ch << 8)) if (addr & 1) else ((cur & 0xFF00) | ch)
                 addr += 1
             continue
-        if mnem == ".ASCIZ":
+        if mnem in (".ASCIZ", ".ASCIIZ"):
             s_lit = op_str.strip()
             if s_lit and s_lit[0] in ('"', "'") and not (len(s_lit) >= 2 and s_lit[-1] == s_lit[0]):
                 errors.append(f"line {it.line_no}: [E] unterminated string literal")
             raw = s_lit[1:-1] if len(s_lit) >= 2 and s_lit[0] == s_lit[-1] and s_lit[0] in ('"', "'") else ""
+            data = raw.encode("ascii", errors="replace") + b"\x00"
+            raw = raw.replace(chr(34)*2, chr(34))
             data = raw.encode("ascii", errors="replace") + b"\x00"
             for idx in range(0, len(data), 2):
                 lo = data[idx]
                 hi = data[idx + 1] if idx + 1 < len(data) else 0
                 words[(addr + idx) & 0xFFFF] = (hi << 8) | lo
             listing.append(ListingLine(addr, words.get(addr), it.line_no, it.text, it.origin))
+            addr = (addr + len(data)) & 0xFFFF
             continue
 
         spec = INSTR_TABLE[mnem]

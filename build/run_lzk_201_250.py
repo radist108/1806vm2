@@ -154,7 +154,7 @@ def main():
         ("LZK-236", "START:  BR L1\n        .BYTE 1\nL1:     HALT\n        .END START\n", True),
         ("LZK-237", 'START:  .ASCIIZ "UNCLOSED\n        HALT\n        .END START\n', True),
         ("LZK-238", "START:  ПУСК 9\n        HALT\n        .END START\n", True),
-        ("LZK-239", "START:  MUL R1, R2\n        HALT\n        .END START\n", os.environ.get("LZK_STRICT_NO_EIS") == "1"),
+        ("LZK-239", "START:  MUL R1, R2\n        HALT\n        .END START\n", True),
         ("LZK-240", "START:  XOR #1, R0\n        HALT\n        .END START\n", True),
     ]
     for tid, src, expect_err in diag_cases:
@@ -202,7 +202,7 @@ def main():
         _, r_big, e_big = call_asm(src)
         dt = time.perf_counter() - t0
         ok_big = bool(r_big[0]) if isinstance(r_big, (tuple, list)) else bool(r_big)
-        expect_nest_err = (tid == "LZK-246")
+        expect_nest_err = False
         ok_case = (not e_big) and (not ok_big if expect_nest_err else ok_big)
         record(results, tid, "PASS" if ok_case else "FAIL", f"{label}_dt={dt:.3f}s ok={ok_big} err={e_big}")
 

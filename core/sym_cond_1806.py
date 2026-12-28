@@ -230,44 +230,66 @@ def filter_conditionals_and_collect_equ(
                 cond = False
             cond_stack.append(CondFrame(parent_act and cond, parent_act and cond, parent_act, it.line_no))
             continue
-        if up.startswith((".IFEQ", ".IFNE", ".IF")):
+        if re.match(r"^\.IF(?:T|F|TF)(?:\b|\s|;|$)", up):
+            if not cond_stack:
+                syms.errors.append(f"line {it.line_no}: {up.split()[0]} without matching .IF")
+                continue
+            cf = cond_stack[-1]
+            kw_sub = re.match(r"^(\.IF(?:T|F|TF))", up).group(1)
+            if cf.parent_active:
+                if kw_sub == ".IFT":
+                    cf.active = cf.seen_true
+                elif kw_sub == ".IFF":
+                    cf.active = not cf.seen_true
+                elif kw_sub == ".IFTF":
+                    cf.active = True
+            continue
 
+        if up.startswith((".IFEQ", ".IFNE", ".IFLT", ".IFGT", ".IFLE", ".IFGE", ".IFIDN", ".IFDIF", ".IF")):
             parts = txt.split(None, 1)
-
             kw = parts[0].upper()
-
-            expr = parts[1] if len(parts) > 1 else "0"
-
+            expr = parts[1].strip() if len(parts) > 1 else "0"
             parent_act = _is_active()
-
+            cond = False
             if parent_act:
-
-                val, err = _eval_simple_expr(expr, _cond_syms(), dot)
-
-                if err:
-
-                    syms.errors.append(f"line {it.line_no}: {err}")
-
-                    cond = False
-
-                elif kw == ".IFEQ":
-
-                    cond = (val == 0)
-
-                elif kw == ".IFNE":
-
-                    cond = (val != 0)
-
+                pred = None
+                rest_expr = expr
+                if kw == ".IF":
+                    m_pred = re.match(r"^(EQ|NE|LT|GT|LE|GE|IDN|DIF)\b(.*)$", expr, re.I)
+                    if m_pred:
+                        pred = m_pred.group(1).upper()
+                        rest_expr = m_pred.group(2).strip()
                 else:
-
-                    cond = (val != 0)
-
-            else:
-
-                cond = False
-
+                    pred = kw[3:]
+                if pred in ("IDN", "DIF"):
+                    m_pair = re.match(r"^<([^>]*)>\s*,\s*<([^>]*)>$", rest_expr)
+                    if m_pair:
+                        a, b = m_pair.group(1).strip(), m_pair.group(2).strip()
+                    else:
+                        ab = [x.strip() for x in rest_expr.split(",", 1)]
+                        a, b = (ab[0], ab[1]) if len(ab) == 2 else (rest_expr, "")
+                    eq_val = (a == b)
+                    cond = eq_val if pred == "IDN" else (not eq_val)
+                else:
+                    val, err = _eval_simple_expr(rest_expr, _cond_syms(), dot)
+                    if err:
+                        syms.errors.append(f"line {it.line_no}: {err}")
+                        cond = False
+                    elif pred == "EQ":
+                        cond = (val == 0)
+                    elif pred == "NE":
+                        cond = (val != 0)
+                    elif pred == "LT":
+                        cond = (val < 0)
+                    elif pred == "GT":
+                        cond = (val > 0)
+                    elif pred == "LE":
+                        cond = (val <= 0)
+                    elif pred == "GE":
+                        cond = (val >= 0)
+                    else:
+                        cond = (val != 0)
             cond_stack.append(CondFrame(parent_act and cond, parent_act and cond, parent_act, it.line_no))
-
             continue
 
         if up.startswith(".ELSE"):

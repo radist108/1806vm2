@@ -76,3 +76,33 @@ if __name__ == "__main__":
         if name.startswith("test_") and callable(fn):
             fn()
     print("ALL_PARITY_TESTS_OK")
+
+
+def test_relocs_exclude_mnemonics_and_directives():
+    src = """
+    .GLOBL EXT_ENTRY
+    .PSECT CODE,REL,CON,LCL,RW
+    MOV EXT_ENTRY, R0
+    .WORD BR
+    """
+    _, relocs = _collect_globals_and_relocs(src, {"CODE"})
+    syms = {r["symbol"] for r in relocs}
+    assert "EXT_ENTRY" in syms
+    assert "BR" not in syms
+    assert "R0" not in syms
+
+
+def test_macro_preprocessor_concat_and_autolabel():
+    from macros.macro_engine_1806 import MacroPreprocessor
+    mp = MacroPreprocessor()
+    src = """
+    .MACRO DEFPAIR P, Q
+    LAB\?: .WORD P
+    SYM'Q: .WORD 0
+    .ENDM
+    DEFPAIR #1, X
+    .END
+    """
+    out, errs = mp.expand(src)
+    assert not errs
+    assert "LAB" in out and "SYMX:" in out

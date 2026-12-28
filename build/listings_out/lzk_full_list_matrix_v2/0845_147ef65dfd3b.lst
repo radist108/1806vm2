@@ -1,0 +1,8 @@
+LZK_147ef65d  CASE_0845                              MACRO-11                                                     PAGE 1
+
+000512                          START:  MOV (PC)+, R0
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000001

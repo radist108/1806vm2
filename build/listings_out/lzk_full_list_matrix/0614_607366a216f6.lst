@@ -1,0 +1,9 @@
+LZK_607366a2  CASE_0614                                                   PAGE 1
+ENTRY: 001000   WORDS: 1   DATA: 0
+
+00001  000512                          .ORG 001000
+00003  000512                          NOP
+
+SYMBOL TABLE
+
+START   = 000512

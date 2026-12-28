@@ -1,0 +1,12 @@
+LZK_98ad7678  CASE_0617                                                   PAGE 1
+
+000512  000003                  START:  .WORD 5-2
+
+SYMBOL TABLE
+
+START   = 000512
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000001

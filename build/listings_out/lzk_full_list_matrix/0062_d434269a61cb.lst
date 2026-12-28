@@ -1,0 +1,8 @@
+LZK_d434269a  CASE_0062                                                   PAGE 1
+ENTRY: 001000   WORDS: 2   DATA: 1
+
+000512                          .ASCIZ "ABC"
+
+SYMBOL TABLE
+
+START   = 000512

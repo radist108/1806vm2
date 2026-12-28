@@ -1,0 +1,3 @@
+.TITLE FQ3
+CLR R0, #1
+.END

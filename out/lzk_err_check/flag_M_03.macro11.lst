@@ -1,0 +1,11 @@
+FM3                                                        MACRO-11                                                           PAGE 1
+ENTRY: 000000   WORDS: 0   DATA: 0
+
+00001         M                         .TITLE FM3
+00002         M                         1$:
+00003                                   NOP
+00004                                   1$:
+00005                                   NOP
+00006                                   .END
+
+ERRORS DETECTED:  3

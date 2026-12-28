@@ -1,0 +1,11 @@
+LZK_9b8eaff5  CASE_1293                              MACRO-11                                                     PAGE 1
+ENTRY: 001000   WORDS: 4   DATA: 3
+
+000512  000001
+000514  000002
+000516  000003
+000520  000000
+
+SYMBOL TABLE
+
+START   = 000512

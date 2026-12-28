@@ -1,0 +1,14 @@
+LZK_15870bf0  CASE_0262                              MACRO-11                                                     PAGE 1
+ENTRY: 001000   WORDS: 10   DATA: 0
+
+000512                          START:  BIT R0, R1
+000514                          BIC R0, R1
+000516                          BIS R0, R1
+000520                          BIT #1, R2
+000522                          BIC #1, R2
+000526                          BIS #1, R2
+000530                          HALT
+
+SYMBOL TABLE
+
+START   = 000512

@@ -1,0 +1,3 @@
+ORG 037776
+START:  HALT
+        .END START

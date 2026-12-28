@@ -1,0 +1,13 @@
+LZK_0e851201  CASE_1227                              MACRO-11                                                     PAGE 1
+
+000512  000167                  START:  JMP L1
+000514  000000                  L1:     HALT
+
+SYMBOL TABLE
+
+L1      = 000514      START   = 000512
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000002

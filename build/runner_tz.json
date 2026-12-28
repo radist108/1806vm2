@@ -1,0 +1,765 @@
+{
+  "positive_passed": 1,
+  "positive_total": 58,
+  "negative_rejected": 4,
+  "negative_total": 4,
+  "results": [
+    {
+      "file": "T01.asm",
+      "ok": false,
+      "bytes": 2,
+      "symbols": 1,
+      "sha256_16": "96a296d224f285c6",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T02.asm",
+      "ok": false,
+      "bytes": 14,
+      "symbols": 0,
+      "sha256_16": "04b80a3fcfd2b2e8",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T03.asm",
+      "ok": false,
+      "bytes": 18,
+      "symbols": 2,
+      "sha256_16": "915cac0965f7c6ea",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: .",
+        "L5: 'Undefined symbol: $'",
+        "L9: 'Undefined symbol: $'"
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T04.asm",
+      "ok": true,
+      "bytes": 10,
+      "symbols": 1,
+      "sha256_16": "87544fc7d8d9bbbd",
+      "errors": [],
+      "kind": "positive"
+    },
+    {
+      "file": "T05.asm",
+      "ok": false,
+      "bytes": 24,
+      "symbols": 0,
+      "sha256_16": "684c4b6ec299da22",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: .",
+        "L6: leading zeros in decimal integer literals are not permitted; use an 0o prefix for octal integers (<string>, line 1)"
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T06.asm",
+      "ok": false,
+      "bytes": 9,
+      "symbols": 3,
+      "sha256_16": "509d7d0aa9b83afc",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T07.asm",
+      "ok": false,
+      "bytes": 10,
+      "symbols": 0,
+      "sha256_16": "94431787d6eea3ef",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T08.asm",
+      "ok": false,
+      "bytes": 14,
+      "symbols": 0,
+      "sha256_16": "a601af00ef0cfb5a",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T09.asm",
+      "ok": false,
+      "bytes": 14,
+      "symbols": 0,
+      "sha256_16": "3433fe6697bcacf6",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T10.asm",
+      "ok": false,
+      "bytes": 10,
+      "symbols": 2,
+      "sha256_16": "24cbb272f88eb396",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T11.asm",
+      "ok": false,
+      "bytes": 10,
+      "symbols": 0,
+      "sha256_16": "769498f882ea4376",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T12.asm",
+      "ok": false,
+      "bytes": 10,
+      "symbols": 0,
+      "sha256_16": "f056882675de6ab5",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L3: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: .",
+        "L3: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T13.asm",
+      "ok": false,
+      "bytes": 10,
+      "symbols": 2,
+      "sha256_16": "6f2d1d7fc1a42595",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T14.asm",
+      "ok": false,
+      "bytes": 13,
+      "symbols": 2,
+      "sha256_16": "c5f8e8530549a193",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T15.asm",
+      "ok": false,
+      "bytes": 16,
+      "symbols": 2,
+      "sha256_16": "374708fff7719dd5",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T16.asm",
+      "ok": false,
+      "bytes": 4,
+      "symbols": 0,
+      "sha256_16": "d81fe96dc500bc43",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T17.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 2,
+      "sha256_16": "aa18bda2d790c8c7",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T18.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 1,
+      "sha256_16": "40ea2ae91d44f181",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T19.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 1,
+      "sha256_16": "eed9c76eafe87808",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T20.asm",
+      "ok": false,
+      "bytes": 4,
+      "symbols": 0,
+      "sha256_16": "f4655d86259e078f",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T21.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 0,
+      "sha256_16": "1a170987547dbd81",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T22.asm",
+      "ok": false,
+      "bytes": 18,
+      "symbols": 1,
+      "sha256_16": "3561988e6dd3d2f1",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: .",
+        "L4: 'Undefined symbol: $'",
+        "L7: 'Undefined symbol: $'"
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T23.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 0,
+      "sha256_16": "73fe0533b43dfc28",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: .",
+        "L2: Unsupported expression: <#1+2>",
+        "L3: Unsupported expression: <#3+4>"
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T24.asm",
+      "ok": false,
+      "bytes": 8,
+      "symbols": 0,
+      "sha256_16": "61ab7fe6ab308d10",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T25.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 0,
+      "sha256_16": "e0153f5738b5d8d3",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T26.asm",
+      "ok": false,
+      "bytes": 30,
+      "symbols": 0,
+      "sha256_16": "89d39ae4646ac385",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T27.asm",
+      "ok": false,
+      "bytes": 26,
+      "symbols": 0,
+      "sha256_16": "b3bfe7355156da3b",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T28.asm",
+      "ok": false,
+      "bytes": 18,
+      "symbols": 0,
+      "sha256_16": "2ab0d6d35d86f039",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T29.asm",
+      "ok": false,
+      "bytes": 12,
+      "symbols": 0,
+      "sha256_16": "225dc519b461c83f",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T30.asm",
+      "ok": false,
+      "bytes": 20,
+      "symbols": 1,
+      "sha256_16": "e5950c51ea6b6d55",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T31.asm",
+      "ok": false,
+      "bytes": 20,
+      "symbols": 3,
+      "sha256_16": "f63ea1ad2ef88262",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T32.asm",
+      "ok": false,
+      "bytes": 26,
+      "symbols": 0,
+      "sha256_16": "063c40895069e20d",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T33.asm",
+      "ok": false,
+      "bytes": 8,
+      "symbols": 0,
+      "sha256_16": "19d001e7429cf44b",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T34.asm",
+      "ok": false,
+      "bytes": 4,
+      "symbols": 0,
+      "sha256_16": "709eddfc631541f3",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T35.asm",
+      "ok": false,
+      "bytes": 12,
+      "symbols": 0,
+      "sha256_16": "a8babfad24eb3036",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T36.asm",
+      "ok": false,
+      "bytes": 30,
+      "symbols": 0,
+      "sha256_16": "f2f3ca4ae9ce59d2",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T37.asm",
+      "ok": false,
+      "bytes": 12,
+      "symbols": 0,
+      "sha256_16": "36a04f8316b66526",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T38.asm",
+      "ok": false,
+      "bytes": 14,
+      "symbols": 2,
+      "sha256_16": "d792d1211aa7eeea",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T39.asm",
+      "ok": false,
+      "bytes": 14,
+      "symbols": 0,
+      "sha256_16": "801f45e1c19eae6c",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T40.asm",
+      "ok": false,
+      "bytes": 12,
+      "symbols": 0,
+      "sha256_16": "a11d79987e2e5c90",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T41.asm",
+      "ok": false,
+      "bytes": 8,
+      "symbols": 2,
+      "sha256_16": "0eaacda8c4ac31f8",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: .",
+        "L3: 'Undefined symbol: FWD_VAL'",
+        "L4: 'Undefined symbol: FWD_VAL'"
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T42.asm",
+      "ok": false,
+      "bytes": 10,
+      "symbols": 2,
+      "sha256_16": "f056882675de6ab5",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T43.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 0,
+      "sha256_16": "40ea2ae91d44f181",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T44.asm",
+      "ok": false,
+      "bytes": 242,
+      "symbols": 120,
+      "sha256_16": "01446db43e180ef1",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T45.asm",
+      "ok": false,
+      "bytes": 82,
+      "symbols": 0,
+      "sha256_16": "e7257320f85958dd",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T46.asm",
+      "ok": false,
+      "bytes": 20,
+      "symbols": 1,
+      "sha256_16": "288e4090e475dbe5",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T47.asm",
+      "ok": false,
+      "bytes": 14,
+      "symbols": 0,
+      "sha256_16": "abb53afa3ad2d104",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T48.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 1,
+      "sha256_16": "bff4518821b5e917",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T49.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 0,
+      "sha256_16": "40ea2ae91d44f181",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T50.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 0,
+      "sha256_16": "40ea2ae91d44f181",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T51.asm",
+      "ok": false,
+      "bytes": 4,
+      "symbols": 0,
+      "sha256_16": "fd40aca6186a5a23",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T52.asm",
+      "ok": false,
+      "bytes": 10,
+      "symbols": 0,
+      "sha256_16": "d9947f719ef8a5ea",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T53.asm",
+      "ok": false,
+      "bytes": 8,
+      "symbols": 1,
+      "sha256_16": "635820c43259ab3c",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T54.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 0,
+      "sha256_16": "f3c17a62f865a5b3",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T55.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 1,
+      "sha256_16": "94b408f8b3094140",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T56.asm",
+      "ok": false,
+      "bytes": 4,
+      "symbols": 0,
+      "sha256_16": "2385b2772b668a99",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T57.asm",
+      "ok": false,
+      "bytes": 8,
+      "symbols": 0,
+      "sha256_16": "4db0f6501d0d0018",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "T58.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 0,
+      "sha256_16": "40ea2ae91d44f181",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "positive"
+    },
+    {
+      "file": "N_T03_bad_label.asm",
+      "ok": false,
+      "bytes": 2,
+      "symbols": 1,
+      "sha256_16": "96a296d224f285c6",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L2: invalid label starting with digit: 1BAD",
+        "L1: unknown directive/opcode: .",
+        "L2: invalid label starting with digit: 1BAD"
+      ],
+      "kind": "negative"
+    },
+    {
+      "file": "N_T05_bad_octal.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 0,
+      "sha256_16": "0536ab32be7fb744",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: ."
+      ],
+      "kind": "negative"
+    },
+    {
+      "file": "N_T58_no_end.asm",
+      "ok": false,
+      "bytes": 6,
+      "symbols": 0,
+      "sha256_16": "40ea2ae91d44f181",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L1: unknown directive/opcode: .",
+        "Missing .END directive"
+      ],
+      "kind": "negative"
+    },
+    {
+      "file": "N_T58_unclosed_str.asm",
+      "ok": false,
+      "bytes": 0,
+      "symbols": 0,
+      "sha256_16": "e3b0c44298fc1c14",
+      "errors": [
+        "L1: unknown directive/opcode: .",
+        "L2: unterminated string literal",
+        "L1: unknown directive/opcode: .",
+        "L2: unterminated string literal"
+      ],
+      "kind": "negative"
+    }
+  ]
+}

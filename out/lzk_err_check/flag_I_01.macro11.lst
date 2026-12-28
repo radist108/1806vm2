@@ -1,0 +1,9 @@
+FI1                                                        MACRO-11                                                           PAGE 1
+ENTRY: 000000   WORDS: 0   DATA: 0
+
+00001         D                         .TITLE FI1
+00002         I                         MOV R0, #1
+00003                                   ADD R1, #2
+00004                                   .END
+
+ERRORS DETECTED:  3

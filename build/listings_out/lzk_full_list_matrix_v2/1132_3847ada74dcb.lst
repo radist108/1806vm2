@@ -1,0 +1,16 @@
+LZK_3847ada7  CASE_1132                                                   PAGE 1
+
+000512                          START:  MOVB R0, R1
+000514                          CMPB R0, R1
+000516                          BITB R0, R1
+000520                          BICB R0, R1
+000520                          BISB R0, R1
+
+SYMBOL TABLE
+
+START   = 000512
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000005

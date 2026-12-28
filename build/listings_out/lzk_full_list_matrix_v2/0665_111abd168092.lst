@@ -1,0 +1,7 @@
+LZK_111abd16  CASE_0665                                                   PAGE 1
+ENTRY: 001000   WORDS: 4   DATA: 4
+
+000512  000001                  .WORD 1
+000514  000002                  .WORD 2
+000516  000003                  .WORD 3
+000520  000004                  .WORD 4

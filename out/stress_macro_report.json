@@ -1,0 +1,842 @@
+{
+  "total": 104,
+  "summary": {
+    "FAIL": 5,
+    "PASS": 92,
+    "FALSE_PASS": 7
+  },
+  "cases": [
+    {
+      "id": "S001",
+      "title": "MACRO EMPTY ARG",
+      "want": "expect_ok",
+      "ok": false,
+      "verdict": "FAIL",
+      "tail": "line 2: [U] unresolved or invalid expression 'HALT'"
+    },
+    {
+      "id": "S002",
+      "title": "MACRO ANGLE BRACKETS",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S003",
+      "title": "MACRO CONCAT QUOTE",
+      "want": "expect_ok",
+      "ok": false,
+      "verdict": "FAIL",
+      "tail": "line 2: [U] unresolved or invalid expression 'LBL1'"
+    },
+    {
+      "id": "S004",
+      "title": "MACRO BACKSLASH LABEL",
+      "want": "expect_ok",
+      "ok": false,
+      "verdict": "FAIL",
+      "tail": "line 2: [U] unresolved or invalid expression 'L2'"
+    },
+    {
+      "id": "S005",
+      "title": "MACRO STRING ARG",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S006",
+      "title": "MACRO NESTED CALL",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S007",
+      "title": "MACRO MEXIT",
+      "want": "expect_ok",
+      "ok": false,
+      "verdict": "FAIL",
+      "tail": "line 1: [E] unterminated .IF"
+    },
+    {
+      "id": "S008",
+      "title": "MACRO RECURSION NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: unknown mnemonic 'REC'"
+    },
+    {
+      "id": "S009",
+      "title": "MACRO MISSING ENDM NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [E] missing .END directive"
+    },
+    {
+      "id": "S010",
+      "title": "MACRO EXTRA ARG NEG",
+      "want": "expect_err",
+      "ok": true,
+      "verdict": "FALSE_PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S011",
+      "title": "MACRO BACKSLASH NUM",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S012",
+      "title": "MACRO ARG WITH SEMICOLON",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S013",
+      "title": "LOCAL LABEL FWD BACK",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000, __L_0_1_1=001002"
+    },
+    {
+      "id": "S014",
+      "title": "LOCAL LABEL IN MACRO",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000, __L_0_1_1=001002"
+    },
+    {
+      "id": "S015",
+      "title": "REPT LOCAL LABEL",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: __L_0_1_1=001000, __L_0_1_2=001002, __L_0_1_3=001004"
+    },
+    {
+      "id": "S016",
+      "title": "IRP BASIC",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S017",
+      "title": "IRPC BASIC",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols:"
+    },
+    {
+      "id": "S018",
+      "title": "LOCAL LABEL SCOPE RESET",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: A=001002, B=001002, START=001000"
+    },
+    {
+      "id": "S019",
+      "title": "ENDR WITHOUT REPT NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [E] .ENDR without .REPT"
+    },
+    {
+      "id": "S020",
+      "title": "MEXIT OUTSIDE MACRO NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: unknown mnemonic '.MEXIT'"
+    },
+    {
+      "id": "S021",
+      "title": "OCTAL 000010",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S022",
+      "title": "OCTAL 000008 NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: expression error in '000008': leading zeros in decimal integer literals are not permitted; use an 0o prefix for octal integers (<string>, line 1)"
+    },
+    {
+      "id": "S023",
+      "title": "OCTAL 000009 NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: expression error in '000009': leading zeros in decimal integer literals are not permitted; use an 0o prefix for octal integers (<string>, line 1)"
+    },
+    {
+      "id": "S024",
+      "title": "DEC DOT 120",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S025",
+      "title": "RADIX PREFIXES",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S026",
+      "title": "NEG ONE 177777",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S027",
+      "title": "INT DIV 10/2",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S028",
+      "title": "DIV BY ZERO NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [E] division by zero"
+    },
+    {
+      "id": "S029",
+      "title": "EXPR PRECEDENCE",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S030",
+      "title": "DOT COUNTER",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S031",
+      "title": "UNDEF SYMBOL NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [U] unresolved or invalid expression 'NO_SUCH_SYM'"
+    },
+    {
+      "id": "S032",
+      "title": "DUP LABEL NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 2: [M] duplicate label 'START'"
+    },
+    {
+      "id": "S033",
+      "title": "REM DIRECTIVE",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S034",
+      "title": "ASCIIZ UNTERM NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: unknown mnemonic '.ASCIIZ'"
+    },
+    {
+      "id": "S035",
+      "title": "DSECT BASIC",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: F0=001000, F1=001002, START=001004"
+    },
+    {
+      "id": "S036",
+      "title": "IF ELSE ENDC",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001002"
+    },
+    {
+      "id": "S037",
+      "title": "IF WITHOUT ENDC NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [E] unterminated .IF"
+    },
+    {
+      "id": "S038",
+      "title": "ELSE WITHOUT IF NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: unknown mnemonic '.ELSE'"
+    },
+    {
+      "id": "S039",
+      "title": "CODE AFTER END NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 3: [E] code after .END directive"
+    },
+    {
+      "id": "S040",
+      "title": "BLKW NEGATIVE NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [E] invalid .BLKW count '-2'"
+    },
+    {
+      "id": "S041",
+      "title": "MOV IMM TO IMM NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: immediate destination not allowed for MOV"
+    },
+    {
+      "id": "S042",
+      "title": "NOP WITH ARG NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [Q] unexpected operands for NOP"
+    },
+    {
+      "id": "S043",
+      "title": "ODD BRANCH TARGET NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 2: odd branch address/target alignment"
+    },
+    {
+      "id": "S044",
+      "title": "MUL EVEN REG",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S045",
+      "title": "MUL ODD REG NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [Q] MUL requires even register pair, got R1"
+    },
+    {
+      "id": "S046",
+      "title": "XOR IMM SRC NEG",
+      "want": "expect_err",
+      "ok": true,
+      "verdict": "FALSE_PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S047",
+      "title": "JSR IMM NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: bad JSR operands"
+    },
+    {
+      "id": "S048",
+      "title": "UNKNOWN MNEMONIC NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: unknown mnemonic 'FOOBAR'"
+    },
+    {
+      "id": "S049",
+      "title": "NESTED ANGLE ARGS",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S050",
+      "title": "MACRO DEFAULT-LIKE EMPTY",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S051",
+      "title": "MACRO MULTI CALL LOCAL",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S052",
+      "title": "NESTED REPT",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols:"
+    },
+    {
+      "id": "S053",
+      "title": "REPT WITH IRP",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols:"
+    },
+    {
+      "id": "S054",
+      "title": "UNCLOSED REPT NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [E] unterminated .REPT"
+    },
+    {
+      "id": "S055",
+      "title": "UNCLOSED IRP NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [E] unterminated .IRP"
+    },
+    {
+      "id": "S056",
+      "title": "MACRO ZERO ARGS",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S057",
+      "title": "EVEN ON ODD",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S058",
+      "title": "BYTE LIST",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S059",
+      "title": "WORD LIST",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S060",
+      "title": "ASCIIZ BASIC",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S061",
+      "title": "ASCII NO NULL",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S062",
+      "title": "EXPR SUBTRACT",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S063",
+      "title": "EXPR PARENS",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S064",
+      "title": "BLKW ZERO NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: invalid .BLKW count (0)"
+    },
+    {
+      "id": "S065",
+      "title": "END NO SYMBOL",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S066",
+      "title": "DOUBLE END NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 3: [E] duplicate .END directive"
+    },
+    {
+      "id": "S067",
+      "title": "MISSING END NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [E] missing .END directive"
+    },
+    {
+      "id": "S068",
+      "title": "ASECT BASIC",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001750"
+    },
+    {
+      "id": "S069",
+      "title": "PSECT BASIC",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S070",
+      "title": "IF TRUE SKIP ELSE",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001002"
+    },
+    {
+      "id": "S071",
+      "title": "ENDC WITHOUT IF NEG",
+      "want": "expect_err",
+      "ok": true,
+      "verdict": "FALSE_PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S072",
+      "title": "DUPLICATE MACRO NEG",
+      "want": "expect_err",
+      "ok": true,
+      "verdict": "FALSE_PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S073",
+      "title": "SOB LOOP",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000, __L_0_1_1=001004"
+    },
+    {
+      "id": "S074",
+      "title": "EMT TRAP IOT BPT",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S075",
+      "title": "RTI RTT",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S076",
+      "title": "CMP BIT BIC BIS",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S077",
+      "title": "SXT TST",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S078",
+      "title": "BRANCH OUT OF RANGE NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: branch offset out of range (2000)"
+    },
+    {
+      "id": "S079",
+      "title": "MOV IMM DST NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: immediate destination not allowed for MOV"
+    },
+    {
+      "id": "S080",
+      "title": "ASH EVEN REG",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S081",
+      "title": "DIV EVEN REG",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S082",
+      "title": "DIV ODD REG NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [Q] DIV requires even register pair, got R1"
+    },
+    {
+      "id": "S083",
+      "title": "ASHC EVEN REG",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S084",
+      "title": "ASHC ODD REG NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [Q] ASHC requires even register pair, got R1"
+    },
+    {
+      "id": "S085",
+      "title": "JMP PC REL",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: L1=001002, START=001000"
+    },
+    {
+      "id": "S086",
+      "title": "SOB BACKWARD",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: L=001004, START=001000"
+    },
+    {
+      "id": "S087",
+      "title": "MULTI LOCAL 1$ 2$",
+      "want": "expect_ok",
+      "ok": false,
+      "verdict": "FAIL",
+      "tail": "line 1: [E] duplicate local label in block"
+    },
+    {
+      "id": "S088",
+      "title": "LOCAL LABEL IN REPT 2",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: __L_0_1_1=001002, __L_0_1_2=001006"
+    },
+    {
+      "id": "S089",
+      "title": "LOCAL LABEL DUP IN BLOCK NEG",
+      "want": "expect_err",
+      "ok": true,
+      "verdict": "FALSE_PASS",
+      "tail": "symbols: START=001000, __L_0_1_1=001000, __L_0_1_2=001002"
+    },
+    {
+      "id": "S090",
+      "title": "UNDEF LOCAL LABEL NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [U] unresolved or invalid expression '__L_0_9_1'"
+    },
+    {
+      "id": "S091",
+      "title": "MACRO COMMA IN ANGLE",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S092",
+      "title": "MACRO QUOTE ESCAPE",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S093",
+      "title": "MACRO EMPTY BODY",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols:"
+    },
+    {
+      "id": "S094",
+      "title": "MACRO UNBALANCED ANGLE NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 3: [U] unresolved or invalid expression '2 HALT'"
+    },
+    {
+      "id": "S095",
+      "title": "MACRO CALL UNDEF NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: unknown mnemonic 'NO_SUCH_MACRO'"
+    },
+    {
+      "id": "S096",
+      "title": "ENDM WITHOUT MACRO NEG",
+      "want": "expect_err",
+      "ok": true,
+      "verdict": "FALSE_PASS",
+      "tail": "symbols:"
+    },
+    {
+      "id": "S097",
+      "title": "DOT ASSIGN EVEN",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S098",
+      "title": "DOT ASSIGN ODD NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: odd location counter (201)"
+    },
+    {
+      "id": "S099",
+      "title": "BYTE OVERFLOW NEG",
+      "want": "expect_err",
+      "ok": true,
+      "verdict": "FALSE_PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S100",
+      "title": "ASCIIZ ESCAPE",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S101",
+      "title": "EVEN ALIGN CHECK",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S102",
+      "title": "RADIX OCTAL 77",
+      "want": "expect_ok",
+      "ok": true,
+      "verdict": "PASS",
+      "tail": "symbols: START=001000"
+    },
+    {
+      "id": "S103",
+      "title": "RADIX OCTAL 08 NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: expression error in '08': leading zeros in decimal integer literals are not permitted; use an 0o prefix for octal integers (<string>, line 1)"
+    },
+    {
+      "id": "S104",
+      "title": "EMPTY FILE NEG",
+      "want": "expect_err",
+      "ok": false,
+      "verdict": "PASS",
+      "tail": "line 1: [E] missing .END directive"
+    }
+  ]
+}

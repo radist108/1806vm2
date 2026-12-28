@@ -1,0 +1,12 @@
+1806VM2 MACRO-11                                                                                  PAGE 1
+
+001750  000000                  .ORG 1000
+001750  012700                  MOV #3,R0
+001754  005300                  <local>: DEC R0
+001756  001376                  BNE <local>
+001760  000000                  HALT
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000005

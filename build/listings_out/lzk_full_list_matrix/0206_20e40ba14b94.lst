@@ -1,0 +1,13 @@
+LZK_20e40ba1  CASE_0206                                    MACRO-11                                                           PAGE 1
+
+000512                          START:  BLOS L1
+000514                          L1:     HALT
+
+SYMBOL TABLE
+
+L1      = 000514      START   = 000512
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000002

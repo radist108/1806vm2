@@ -1,0 +1,13 @@
+LZK_943e1135  CASE_1372                                                   PAGE 1
+
+000512  000010                  START:  .WORD 000010
+000514  000000                  HALT
+
+SYMBOL TABLE
+
+START   = 000512
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000002

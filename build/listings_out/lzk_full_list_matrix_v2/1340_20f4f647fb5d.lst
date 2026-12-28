@@ -1,0 +1,13 @@
+LZK_20f4f647                MACRO-11 1806VM2  CASE_1340           PAGE 1
+
+   1 000512                               BR L1
+   2 000514                               HALT
+
+SYMBOL TABLE
+
+L1        000512   START     000512
+
+ERRORS DETECTED:  0
+TRANSFER ADDRESS: 001000
+EMITTED WORDS:    000002
+EMITTED BYTES:    000000

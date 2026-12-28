@@ -1,0 +1,9 @@
+LZK_d07b4f95  CASE_0997                                                   PAGE 1
+ENTRY: 001000   WORDS: 3   DATA: 0
+
+000512                          START:  MOV #1, R0
+000516                          HALT
+
+SYMBOL TABLE
+
+START   = 000512

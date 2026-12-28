@@ -1,0 +1,13 @@
+LZK_f17d7fcb  CASE_0503                                                   PAGE 1
+
+000512  016700                  START:  MOV 1 + 2, R0
+000516  000000                  HALT
+
+SYMBOL TABLE
+
+START   = 000512
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000003

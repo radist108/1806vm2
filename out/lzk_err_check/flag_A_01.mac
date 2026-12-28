@@ -1,0 +1,5 @@
+.TITLE FA1
+.=1000
+MOV @#BAD_ADDR, R0
+MOV (R1)+, @#NO_SYM_A
+.END

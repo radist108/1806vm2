@@ -1,0 +1,9 @@
+LZK_28b2752a  CASE_0663                                                   PAGE 1
+
+00001  040000                          .ORG 040000
+00002  040002                          START:  NOP
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000001

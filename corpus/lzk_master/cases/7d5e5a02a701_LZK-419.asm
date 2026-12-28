@@ -1,0 +1,2 @@
+МЕТКА:  NOP
+        .END START

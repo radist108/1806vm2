@@ -1,0 +1,8 @@
+FE3                                                        MACRO-11                                                           PAGE 1
+ENTRY: 000000   WORDS: 0   DATA: 0
+
+00001         D                         .TITLE FE3
+00002         U                         CMP #/BAD/, R0
+00003                                   .END
+
+ERRORS DETECTED:  4

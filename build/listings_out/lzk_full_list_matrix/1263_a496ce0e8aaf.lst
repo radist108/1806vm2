@@ -1,0 +1,13 @@
+LZK_a496ce0e  CASE_1263                                                   PAGE 1
+
+00001  000512  014001                  START:  MOV -(R0), R1
+00002  000514  000000                  HALT
+
+SYMBOL TABLE
+
+START   = 000512
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000002

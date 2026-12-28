@@ -1,0 +1,7 @@
+LZK_559a12b8  CASE_1140                                                   PAGE 1
+ENTRY: 001000   WORDS: 4   DATA: 0
+
+000512                          START:  MOV (SP)+, R0
+000514                          MOV R0, -(SP)
+000516                          MOV (PC)+, R0
+000520                          MOV R0, -(PC)

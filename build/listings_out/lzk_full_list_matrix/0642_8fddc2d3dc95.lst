@@ -1,0 +1,14 @@
+LZK_8fddc2d3  CASE_0642                                                   PAGE 1
+
+000512                          L1:     NOP
+000514                          L2:     NOP
+000516                          .WORD L2-L1
+
+SYMBOL TABLE
+
+L1      = 000512      L2      = 000514
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000003

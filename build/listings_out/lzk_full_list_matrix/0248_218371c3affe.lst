@@ -1,0 +1,9 @@
+LZK_218371c3  CASE_0248                                                   PAGE 1
+
+000512  000240                  NOP
+000514  000000                  HALT
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000002

@@ -1,0 +1,2 @@
+.BYTE "AB"
+        .END START

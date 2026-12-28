@@ -1,0 +1,4 @@
+LZK_0e31546d  CASE_0080                              MACRO-11                                                     PAGE 1
+ENTRY: 001000   WORDS: 1   DATA: 1
+
+000512  000003                  .WORD 1 + 2

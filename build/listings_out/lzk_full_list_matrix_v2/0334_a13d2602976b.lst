@@ -1,0 +1,9 @@
+LZK_a13d2602                MACRO-11 1806VM2  CASE_0334           PAGE 1
+
+   1 000512                               START:  .WORD 001000
+   2 000514                               HALT
+
+ERRORS DETECTED:  0
+TRANSFER ADDRESS: 001000
+EMITTED WORDS:    000002
+EMITTED BYTES:    000000

@@ -1,0 +1,5 @@
+.TITLE FB2
+.=1003
+INC R0
+.BYTE 1,2,3
+.END

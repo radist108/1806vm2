@@ -1,0 +1,10 @@
+FA1                                                        MACRO-11                                                           PAGE 1
+ENTRY: 000000   WORDS: 0   DATA: 0
+
+00001         A                         .TITLE FA1
+00002         A                         .=1000
+00003         U                         MOV @#BAD_ADDR, R0
+00004         U                         MOV (R1)+, @#NO_SYM_A
+00005                                   .END
+
+ERRORS DETECTED:  5

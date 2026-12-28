@@ -1,0 +1,5 @@
+LZK_7e0bfa27  CASE_1214                              MACRO-11                                                     PAGE 1
+ENTRY: 001000   WORDS: 2   DATA: 0
+
+000512                          START:  BEQ L1
+000514                          L1:     HALT

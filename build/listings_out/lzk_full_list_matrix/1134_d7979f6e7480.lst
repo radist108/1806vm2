@@ -1,0 +1,14 @@
+LZK_d7979f6e                MACRO-11 1806VM2  CASE_1134           PAGE 1
+
+   1 000512                               START:  JMP L1
+   2 000514                               JSR R5, SUB1
+   3 000516                               RTS
+   4 000520                               SUB1:   NOP
+   5 000520                               RTS
+   6 000522                               L1:     MARK 0
+   7 000524                               SOB R4, START
+
+ERRORS DETECTED:  0
+TRANSFER ADDRESS: 001000
+EMITTED WORDS:    000004
+EMITTED BYTES:    000000

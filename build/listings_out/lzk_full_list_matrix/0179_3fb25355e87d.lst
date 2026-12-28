@@ -1,0 +1,10 @@
+LZK_3fb25355  CASE_0179                              MACRO-11                                                     PAGE 1
+ENTRY: 001000   WORDS: 3   DATA: 2
+
+000512                          .WORD 1
+000514                          .WORD 2
+000516                          HALT
+
+SYMBOL TABLE
+
+START   = 000512

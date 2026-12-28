@@ -1,0 +1,13 @@
+        .TITLE LZK_SYM_ERR
+        .ASECT
+        . = 1000
+START:  MOV     UNDEF_TAB, R0
+LOOP:   CLR     R1
+LOOP:   INC     R1
+        BR      FAR_TARGET
+        .EVEN
+        .WORD   PHASE_SYM
+        .OFFSET 2000
+FAR_TARGET:
+        HALT
+        .END    START

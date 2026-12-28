@@ -1,0 +1,9 @@
+LZK_11012b22  CASE_0562                                                   PAGE 1
+
+00001  000512                          START:  MOV R0, R1
+00002  000514                          HALT
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000002

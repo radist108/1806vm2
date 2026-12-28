@@ -1,0 +1,3 @@
+.TITLE FN1
+MOV #88, R0
+.END

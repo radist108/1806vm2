@@ -1,0 +1,1005 @@
+{
+  "total": 554,
+  "match": 388,
+  "mismatch": 166,
+  "fp": [
+    {
+      "id": "LZK-176",
+      "exp": false,
+      "got": true,
+      "msg": "OK"
+    },
+    {
+      "id": "LZK-178",
+      "exp": false,
+      "got": true,
+      "msg": "OK"
+    },
+    {
+      "id": "LZK-179",
+      "exp": false,
+      "got": true,
+      "msg": "OK"
+    },
+    {
+      "id": "LZK-181",
+      "exp": false,
+      "got": true,
+      "msg": "OK"
+    },
+    {
+      "id": "LZK-185",
+      "exp": false,
+      "got": true,
+      "msg": "OK"
+    },
+    {
+      "id": "LZK-348",
+      "exp": false,
+      "got": true,
+      "msg": "OK"
+    },
+    {
+      "id": "LZK-457",
+      "exp": false,
+      "got": true,
+      "msg": "OK"
+    },
+    {
+      "id": "LZK-486",
+      "exp": false,
+      "got": true,
+      "msg": "OK"
+    },
+    {
+      "id": "LZK-487",
+      "exp": false,
+      "got": true,
+      "msg": "OK"
+    },
+    {
+      "id": "LZK-499",
+      "exp": false,
+      "got": true,
+      "msg": "OK"
+    },
+    {
+      "id": "LZK-500",
+      "exp": false,
+      "got": true,
+      "msg": "OK"
+    }
+  ],
+  "fn": [
+    {
+      "id": "T05",
+      "exp": true,
+      "got": false,
+      "msg": "line N: expression error in '000008': leading zeros in decimal integer literals are n"
+    },
+    {
+      "id": "T10",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression 'UNKNOWN'"
+    },
+    {
+      "id": "T11",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] division by zero"
+    },
+    {
+      "id": "T21",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\10'"
+    },
+    {
+      "id": "T22",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '__L_0_1_1:'"
+    },
+    {
+      "id": "T23",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\'"
+    },
+    {
+      "id": "T25",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '.NCHR ABC'"
+    },
+    {
+      "id": "T35",
+      "exp": true,
+      "got": false,
+      "msg": "line N: branch offset out of range (-264)"
+    },
+    {
+      "id": "T42",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression 'UNKNOWN'"
+    },
+    {
+      "id": "T50",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression 'UNKNOWN'"
+    },
+    {
+      "id": "T51",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] invalid octal digit in '9'"
+    },
+    {
+      "id": "T53",
+      "exp": true,
+      "got": false,
+      "msg": "line N: branch offset out of range (-261)"
+    },
+    {
+      "id": "T56",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic 'ДВА'"
+    },
+    {
+      "id": "T57",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic 'ДВА'"
+    },
+    {
+      "id": "T58",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '.ASCIIZ'"
+    },
+    {
+      "id": "LZK-08",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '1L'"
+    },
+    {
+      "id": "LZK-15",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '!1'"
+    },
+    {
+      "id": "LZK-26",
+      "exp": true,
+      "got": false,
+      "msg": "line N: expression error in '000008': leading zeros in decimal integer literals are n"
+    },
+    {
+      "id": "LZK-27",
+      "exp": true,
+      "got": false,
+      "msg": "line N: expression error in '000009': leading zeros in decimal integer literals are n"
+    },
+    {
+      "id": "LZK-43",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] division by zero"
+    },
+    {
+      "id": "LZK-44",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] empty .WORD operand list"
+    },
+    {
+      "id": "LZK-45",
+      "exp": true,
+      "got": false,
+      "msg": "line N: expression error in '1 2': invalid syntax (<string>, line 1)"
+    },
+    {
+      "id": "LZK-47",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression 'UNKNOWN'"
+    },
+    {
+      "id": "LZK-48",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [M] duplicate label 'L1'"
+    },
+    {
+      "id": "LZK-51",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic 'ORG'"
+    },
+    {
+      "id": "LZK-54",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] ORG out of RAM bounds '050000'"
+    },
+    {
+      "id": "LZK-55",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic 'ORG'"
+    },
+    {
+      "id": "LZK-60",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] empty .WORD operand list"
+    },
+    {
+      "id": "LZK-72",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] invalid .BLKW count '-1'"
+    },
+    {
+      "id": "LZK-89",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] unterminated .IF"
+    },
+    {
+      "id": "LZK-91",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\5'"
+    },
+    {
+      "id": "LZK-92",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\2'"
+    },
+    {
+      "id": "LZK-93",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\N'"
+    },
+    {
+      "id": "LZK-94",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\N2'"
+    },
+    {
+      "id": "LZK-95",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '__L_0_1_1:'"
+    },
+    {
+      "id": "LZK-97",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] missing .END directive"
+    },
+    {
+      "id": "LZK-101",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] invalid .REPT count -1"
+    },
+    {
+      "id": "LZK-103",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] .ENDR without .REPT"
+    },
+    {
+      "id": "LZK-111",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '.NARG'"
+    },
+    {
+      "id": "LZK-112",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '.NCHR ABC'"
+    },
+    {
+      "id": "LZK-113",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '.NTYPE 5'"
+    },
+    {
+      "id": "LZK-114",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\A=5'"
+    },
+    {
+      "id": "LZK-115",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\B'"
+    },
+    {
+      "id": "LZK-116",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\1'"
+    },
+    {
+      "id": "LZK-117",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\1 + 2'"
+    },
+    {
+      "id": "LZK-118",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\'"
+    },
+    {
+      "id": "LZK-119",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '.ASCIIZ'"
+    },
+    {
+      "id": "LZK-120",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\1+2'"
+    },
+    {
+      "id": "LZK-122",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic 'INNER'"
+    },
+    {
+      "id": "LZK-123",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic 'M'"
+    },
+    {
+      "id": "LZK-124",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic 'L1:'"
+    },
+    {
+      "id": "LZK-142",
+      "exp": true,
+      "got": false,
+      "msg": "line N: branch offset out of range (128)"
+    },
+    {
+      "id": "LZK-143",
+      "exp": true,
+      "got": false,
+      "msg": "line N: branch offset out of range (-129)"
+    },
+    {
+      "id": "LZK-144",
+      "exp": true,
+      "got": false,
+      "msg": "line N: odd branch target address (L1)"
+    },
+    {
+      "id": "LZK-154",
+      "exp": true,
+      "got": false,
+      "msg": "line N: SOB offset out of range (7)"
+    },
+    {
+      "id": "LZK-155",
+      "exp": true,
+      "got": false,
+      "msg": "line N: SOB offset out of range (63)"
+    },
+    {
+      "id": "LZK-156",
+      "exp": true,
+      "got": false,
+      "msg": "line N: SOB offset out of range (64)"
+    },
+    {
+      "id": "LZK-162",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [Q] MUL requires even register pair, got R7"
+    },
+    {
+      "id": "LZK-164",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [Q] DIV requires even register pair, got R7"
+    },
+    {
+      "id": "LZK-165",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [Q] ASH requires even register pair, got R7"
+    },
+    {
+      "id": "LZK-166",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [Q] ASHC requires even register pair, got R7"
+    },
+    {
+      "id": "LZK-167",
+      "exp": true,
+      "got": false,
+      "msg": "line N: bad ASH operands"
+    },
+    {
+      "id": "LZK-168",
+      "exp": true,
+      "got": false,
+      "msg": "line N: bad ASH operands"
+    },
+    {
+      "id": "LZK-169",
+      "exp": true,
+      "got": false,
+      "msg": "line N: bad ASH operands"
+    },
+    {
+      "id": "LZK-170",
+      "exp": true,
+      "got": false,
+      "msg": "line N: bad DIV operands"
+    },
+    {
+      "id": "LZK-172",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [A] bad XOR operands"
+    },
+    {
+      "id": "LZK-173",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [A] MOV immediate-to-immediate is not allowed"
+    },
+    {
+      "id": "LZK-183",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic 'R0'"
+    },
+    {
+      "id": "LZK-188",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [Q] SBC requires 1 operand"
+    },
+    {
+      "id": "LZK-199",
+      "exp": true,
+      "got": false,
+      "msg": "line N: odd branch target address (L1)"
+    },
+    {
+      "id": "LZK-220",
+      "exp": true,
+      "got": false,
+      "msg": "line N: expression error in '000008': leading zeros in decimal integer literals are n"
+    },
+    {
+      "id": "LZK-226",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression 'UNKNOWN'"
+    },
+    {
+      "id": "LZK-227",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [M] duplicate label 'L1'"
+    },
+    {
+      "id": "LZK-228",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] missing .END directive"
+    },
+    {
+      "id": "LZK-229",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression 'R8'"
+    },
+    {
+      "id": "LZK-230",
+      "exp": true,
+      "got": false,
+      "msg": "line N: expression error in '()+': invalid syntax (<string>, line 1)"
+    },
+    {
+      "id": "LZK-231",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [A] MOV immediate-to-immediate is not allowed"
+    },
+    {
+      "id": "LZK-232",
+      "exp": true,
+      "got": false,
+      "msg": "line N: expression error in '000008': leading zeros in decimal integer literals are n"
+    },
+    {
+      "id": "LZK-234",
+      "exp": true,
+      "got": false,
+      "msg": "line N: expression error in '000009': leading zeros in decimal integer literals are n"
+    },
+    {
+      "id": "LZK-235",
+      "exp": true,
+      "got": false,
+      "msg": "line N: branch offset out of range (128)"
+    },
+    {
+      "id": "LZK-236",
+      "exp": true,
+      "got": false,
+      "msg": "line N: odd branch target address (L1)"
+    },
+    {
+      "id": "LZK-237",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '.ASCIIZ'"
+    },
+    {
+      "id": "LZK-238",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] invalid octal digit in '9'"
+    },
+    {
+      "id": "LZK-239",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [Q] MUL requires even register pair, got R1"
+    },
+    {
+      "id": "LZK-240",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [A] bad XOR operands"
+    },
+    {
+      "id": "LZK-244",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '—'"
+    },
+    {
+      "id": "LZK-245",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '—'"
+    },
+    {
+      "id": "LZK-246",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '—'"
+    },
+    {
+      "id": "LZK-250",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic 'ЗАПУСК'"
+    },
+    {
+      "id": "LZK-251",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] empty .WORD operand list"
+    },
+    {
+      "id": "LZK-252",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] empty .BYTE operand list"
+    },
+    {
+      "id": "LZK-255",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [Q] too many operands for .BYTE"
+    },
+    {
+      "id": "LZK-260",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '.ASCIIZ'"
+    },
+    {
+      "id": "LZK-281",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '.ELSE'"
+    },
+    {
+      "id": "LZK-284",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\3'"
+    },
+    {
+      "id": "LZK-285",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\1'"
+    },
+    {
+      "id": "LZK-286",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\'"
+    },
+    {
+      "id": "LZK-287",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\1'"
+    },
+    {
+      "id": "LZK-290",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] invalid .REPT count"
+    },
+    {
+      "id": "LZK-292",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression 'L1'"
+    },
+    {
+      "id": "LZK-293",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\\?'"
+    },
+    {
+      "id": "LZK-294",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '__L_0_1_1:'"
+    },
+    {
+      "id": "LZK-302",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic 'L@X:'"
+    },
+    {
+      "id": "LZK-305",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic 'L2:'"
+    },
+    {
+      "id": "LZK-315",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression 'D'"
+    },
+    {
+      "id": "LZK-321",
+      "exp": true,
+      "got": false,
+      "msg": "line N: non-integer expression '()'"
+    },
+    {
+      "id": "LZK-322",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '<1+2'"
+    },
+    {
+      "id": "LZK-323",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '1+2>'"
+    },
+    {
+      "id": "LZK-329",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '<1'"
+    },
+    {
+      "id": "LZK-330",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '!!1'"
+    },
+    {
+      "id": "LZK-333",
+      "exp": true,
+      "got": false,
+      "msg": "line N: non-integer expression '7/2'"
+    },
+    {
+      "id": "LZK-335",
+      "exp": true,
+      "got": false,
+      "msg": "line N: non-integer expression '-10/2'"
+    },
+    {
+      "id": "LZK-338",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '90''"
+    },
+    {
+      "id": "LZK-339",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] invalid octal digit in '90'"
+    },
+    {
+      "id": "LZK-340",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '\"AB\"'"
+    },
+    {
+      "id": "LZK-350",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] code after .END directive"
+    },
+    {
+      "id": "LZK-358",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '.UNKNOWN'"
+    },
+    {
+      "id": "LZK-359",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '.'"
+    },
+    {
+      "id": "LZK-361",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '2'"
+    },
+    {
+      "id": "LZK-362",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '<1'"
+    },
+    {
+      "id": "LZK-385",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '.DSECT'"
+    },
+    {
+      "id": "LZK-388",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '.ERROR'"
+    },
+    {
+      "id": "LZK-389",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '.WARN'"
+    },
+    {
+      "id": "LZK-390",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '.REM'"
+    },
+    {
+      "id": "LZK-391",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '.MEXIT'"
+    },
+    {
+      "id": "LZK-393",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] .ENDR without .REPT"
+    },
+    {
+      "id": "LZK-394",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '.ELSE'"
+    },
+    {
+      "id": "LZK-396",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '.MACRO'"
+    },
+    {
+      "id": "LZK-399",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] invalid .REPT count"
+    },
+    {
+      "id": "LZK-400",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '__L_0_1_1:'"
+    },
+    {
+      "id": "LZK-403",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] missing .END directive"
+    },
+    {
+      "id": "LZK-421",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] unterminated .MACRO МАКРОС"
+    },
+    {
+      "id": "LZK-430",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '@ #001000'"
+    },
+    {
+      "id": "LZK-439",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [Q] MOV requires 2 operands"
+    },
+    {
+      "id": "LZK-442",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [Q] MOV requires 2 operands"
+    },
+    {
+      "id": "LZK-443",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [Q] MOV requires 2 operands"
+    },
+    {
+      "id": "LZK-448",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic 'L2:'"
+    },
+    {
+      "id": "LZK-450",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic 'L'"
+    },
+    {
+      "id": "LZK-451",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] code after .END directive"
+    },
+    {
+      "id": "LZK-452",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] code after .END directive"
+    },
+    {
+      "id": "LZK-456",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] duplicate .END directive"
+    },
+    {
+      "id": "LZK-458",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '(ПУСТОЙ)'"
+    },
+    {
+      "id": "LZK-460",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] missing .END directive"
+    },
+    {
+      "id": "LZK-461",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] code after .END directive"
+    },
+    {
+      "id": "LZK-462",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression 'L1'"
+    },
+    {
+      "id": "LZK-463",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '__L_0_1_1'"
+    },
+    {
+      "id": "LZK-465",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [E] code after .END directive"
+    },
+    {
+      "id": "LZK-466",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression '__L_0_1_1'"
+    },
+    {
+      "id": "LZK-467",
+      "exp": true,
+      "got": false,
+      "msg": "line N: unknown mnemonic '__L_0_1_1:'"
+    },
+    {
+      "id": "LZK-470",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression 'L1'"
+    },
+    {
+      "id": "LZK-471",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression 'L1'"
+    },
+    {
+      "id": "LZK-472",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression 'L1'"
+    },
+    {
+      "id": "LZK-475",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [M] duplicate label 'L1'"
+    },
+    {
+      "id": "LZK-476",
+      "exp": true,
+      "got": false,
+      "msg": "line N: [U] unresolved or invalid expression 'N'"
+    },
+    {
+      "id": "LZK-497",
+      "exp": true,
+      "got": false,
+      "msg": "line N: expression error in '000008': leading zeros in decimal integer literals are n"
+    }
+  ]
+}

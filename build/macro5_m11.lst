@@ -1,0 +1,26 @@
+EXAMPL FOR BATCH            MACRO V05.x  2-FEB-95 13:51:32   PAGE 1
+
+   1                                    .TITLE EXAMPL FOR BATCH
+   2                                    .MCALL .PRINT,.EXIT
+   3 000000                               START:  .PRINT #MESSAG
+   4 000006                                       .EXIT
+   5 000010   110 105 114       MESSAG: .ASCIZ /HELLO WORLD!!/
+     000013   114 117 040
+     000016   127 117 122
+     000021   114 104 041
+     000024   000
+   6       000000'                          .END   START
+
+SYMBOL TABLE
+
+MESSAG    000010   START     000000'
+
+PROGRAM SECTIONS
+
+. ABS.    000000   RW,I,ABS,OVR
+.MAIN.    000030   RW,I,REL,CON
+
+ERRORS DETECTED:  0
+
+ABS.   000000
+WORDS  000015

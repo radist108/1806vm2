@@ -1,0 +1,8 @@
+LZK_95f4da6a  CASE_0832                                                   PAGE 1
+ENTRY: 001000   WORDS: 1   DATA: 0
+
+000512  012001                  START:  MOV (R0)+, R1
+
+SYMBOL TABLE
+
+START   = 000512

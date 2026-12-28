@@ -1,0 +1,5 @@
+.TITLE FP3
+JMP @#PH3
+PH3:
+	NOP
+.END

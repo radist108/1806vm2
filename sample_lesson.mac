@@ -1,0 +1,10 @@
+﻿.MACRO ADDW A, B
+    MOV \A, R0
+    ADD \B, R0
+.ENDM
+
+START:
+    ADDW #1, #2
+    .WORD 8, 9, 128
+    HALT
+    .END START

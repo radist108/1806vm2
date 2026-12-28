@@ -1,0 +1,14 @@
+LZK_09743b5e  CASE_0374                              MACRO-11                                                     PAGE 1
+
+00001  000512  000240                  START:  NOP
+00002  000514  000240                  NOP
+00003  000516  000004                  .WORD .-START
+
+SYMBOL TABLE
+
+START   = 000512
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000003

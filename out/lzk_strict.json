@@ -1,0 +1,32 @@
+{
+  "ok": false,
+  "engine_ok": false,
+  "core_ok": false,
+  "profile": "strict-1806",
+  "input": "test_500.md",
+  "input_sha256": "e213fa10c9aa45104f4e7687cebae14427f279fc802fdea90d283cb736b157cd",
+  "rewrites_count": 0,
+  "rewrites": [],
+  "expanded_file": "out\\lzk_strict\\test_500.expanded.mac",
+  "listing_file": null,
+  "words_file": null,
+  "entry": null,
+  "elapsed_ms": 26.48,
+  "engine_errors": [
+    "line 222: macro M expects at most 2 args, got 3",
+    "line 1090: .ENDC without matching .IF",
+    "line 1097: .ENDC without matching .IF",
+    "line 1105: .ENDC without matching .IF",
+    "line 1112: .ENDC without matching .IF",
+    "line 1119: .ENDC without matching .IF",
+    "line 1126: .ELSE without matching .IF",
+    "line 1128: .ENDC without matching .IF",
+    "line 1137: .ENDC without matching .IF",
+    "line 1177: macro M expects at most 0 args, got 1",
+    "line 1185: macro M expects at most 0 args, got 2",
+    "line 1206: unterminated .MACRO BAD"
+  ],
+  "core_status": "",
+  "core_errors": [],
+  "symbols": {}
+}

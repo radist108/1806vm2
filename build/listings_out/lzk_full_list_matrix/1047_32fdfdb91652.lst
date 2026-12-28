@@ -1,0 +1,13 @@
+LZK_32fdfdb9                MACRO-11 1806VM2  CASE_1047           PAGE 1
+
+   1 000514                               .EVEN
+   2 000514                               .WORD 2
+
+SYMBOL TABLE
+
+START     000512
+
+ERRORS DETECTED:  0
+TRANSFER ADDRESS: 001000
+EMITTED WORDS:    000002
+EMITTED BYTES:    000000

@@ -1,0 +1,5 @@
+LZK_05e9a70e  CASE_1119                              MACRO-11                                                     PAGE 1
+ENTRY: 001000   WORDS: 3   DATA: 1
+
+00002  000514                          .EVEN
+00003  000514                          .WORD 2

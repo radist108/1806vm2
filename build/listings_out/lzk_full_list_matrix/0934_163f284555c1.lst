@@ -1,0 +1,10 @@
+LZK_163f2845  CASE_0934                              MACRO-11                                                     PAGE 1
+ENTRY: 001000   WORDS: 4   DATA: 1
+
+00001  000512  000402                  START:  BR L1
+00002  000514  000000                  .BLKW 2
+00003  000516  000000                  L1:     HALT
+
+SYMBOL TABLE
+
+L1      = 001006      START   = 000512

@@ -1,0 +1,6 @@
+LZK_00c88fa2  CASE_1281                                                   PAGE 1
+ENTRY: 001000   WORDS: 129   DATA: 1
+
+00001  000512                          START:  BR L1
+00002  000514                          .BLKW 127
+00003  000516                          L1:     HALT

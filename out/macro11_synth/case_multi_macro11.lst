@@ -1,0 +1,11 @@
+1806VM2 MACRO-11                                                                                                              PAGE 1
+ENTRY: 001000   WORDS: 0   DATA: 0
+
+00001  000512 O 000000                  START:  FOOBAR R0, R1
+00002  000514 R 000000                          MOV R8, R0
+00003  000516 B 000000                          BR FAR_LABEL
+00004  000520 T 000000                          .BYTE 999
+00005  000520 D 000000                          .BADDIR 1
+00006  000522   000000                  FAR_LABEL: .END START
+
+ERRORS DETECTED:  5

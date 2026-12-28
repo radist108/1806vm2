@@ -1,0 +1,2 @@
+.WORD "AB"
+        .END START

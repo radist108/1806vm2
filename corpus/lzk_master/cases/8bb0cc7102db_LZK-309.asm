@@ -1,0 +1,3 @@
+.WORD LAST
+        NOP
+LAST:   .END START

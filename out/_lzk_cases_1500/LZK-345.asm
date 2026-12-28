@@ -1,0 +1,2 @@
+.ASCIIZ "АБВ"
+        .END START

@@ -1,0 +1,5 @@
+LZK_168eab4b  CASE_0347                                                   PAGE 1
+ENTRY: 001000   WORDS: 2   DATA: 1
+
+00002  000512                          .WORD 1
+00003  000514                          HALT

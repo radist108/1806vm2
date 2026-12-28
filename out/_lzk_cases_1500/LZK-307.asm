@@ -1,0 +1,2 @@
+START:  NOP
+LAST:   .END START

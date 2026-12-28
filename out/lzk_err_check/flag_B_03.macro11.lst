@@ -1,0 +1,9 @@
+FB3                                                        MACRO-11                                                           PAGE 1
+ENTRY: 000000   WORDS: 0   DATA: 0
+
+00001         B                         .TITLE FB3
+00002         B                         .=1005
+00003         A                         CLR R2
+00004                                   .END
+
+ERRORS DETECTED:  4

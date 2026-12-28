@@ -1,0 +1,9 @@
+FM2                                                        MACRO-11                                                           PAGE 1
+ENTRY: 000000   WORDS: 0   DATA: 0
+
+00001         M                         .TITLE FM2
+00002         M                         SYM_M = 10
+00003                                   SYM_M = 20
+00004                                   .END
+
+ERRORS DETECTED:  3

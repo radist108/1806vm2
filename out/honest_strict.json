@@ -1,0 +1,23 @@
+{
+  "ok": false,
+  "engine_ok": true,
+  "core_ok": false,
+  "profile": "strict-1806",
+  "input": "sample_lesson.mac",
+  "input_sha256": "596a26f9dc0fe307019321c7fb02ca6c8ba0d2371c4d754e84981c18e599b831",
+  "rewrites_count": 0,
+  "rewrites": [],
+  "expanded_file": "C:\\1806VM2\\out\\sample_lesson.expanded.mac",
+  "listing_file": "C:\\1806VM2\\out\\sample_lesson.lst",
+  "words_file": "C:\\1806VM2\\out\\sample_lesson.words.json",
+  "entry": null,
+  "elapsed_ms": 33.65,
+  "engine_errors": [],
+  "core_status": "ASSEMBLE: FAIL\nline 4: [E] invalid octal digit in '8'\nline 5: [E] invalid octal digit in '9'\nline 6: [E] invalid octal digit in '128'",
+  "core_errors": [
+    "line 4: [E] invalid octal digit in '8'",
+    "line 5: [E] invalid octal digit in '9'",
+    "line 6: [E] invalid octal digit in '128'"
+  ],
+  "symbols": {}
+}

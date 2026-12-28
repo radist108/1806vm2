@@ -1,0 +1,4 @@
+.TITLE FI2
+CLR #0
+INC #5
+.END

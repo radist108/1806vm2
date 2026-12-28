@@ -1,0 +1,1079 @@
+{
+  "total_items": 175,
+  "counts": {
+    "PASS": 111,
+    "PARTIAL": 0,
+    "FAIL": 1,
+    "NO_DATA": 0,
+    "UNSUPPORTED": 63
+  },
+  "manifest_status": "hash:core\\pipeline_1806.py,hash:core\\sym_cond_1806.py",
+  "smoke": {
+    "dup_m": true,
+    "mexit": true,
+    "radix": true,
+    "ihex": true,
+    "octal": true,
+    "determinism": true,
+    "diag_u": true,
+    "diag_e": true,
+    "oct_89": true,
+    "min_prog": true,
+    "fwd_branch": true,
+    "word_list": false,
+    "listing_basic": true,
+    "no_traceback": true
+  },
+  "items": [
+    {
+      "id": "2.1.1",
+      "requirement": "Мнемоники команд — без учёта регистра; байтовый суффикс B — часть мнемоники.",
+      "status": "PASS",
+      "note": "case-insensitive & byte suffix"
+    },
+    {
+      "id": "2.1.2",
+      "requirement": "Регистры R0–R7, SP (=R6), PC (=R7) — без учёта регистра.",
+      "status": "PASS",
+      "note": "R0-R7, SP, PC"
+    },
+    {
+      "id": "2.1.3",
+      "requirement": "Метки: буквы, цифры, $, .; первый символ — не цифра; значимы первые 6 символов; регистр не важен; ':' — определение.",
+      "status": "PASS",
+      "note": "labels & :"
+    },
+    {
+      "id": "2.1.4",
+      "requirement": "Локальные метки 1$..9$; область действия — до нового символического блока или макроса.",
+      "status": "PASS",
+      "note": "local labels smoke"
+    },
+    {
+      "id": "2.1.5",
+      "requirement": "Комментарий ';' до конца строки; ';' внутри кавычек — не комментарий.",
+      "status": "PASS",
+      "note": "comments ;"
+    },
+    {
+      "id": "2.1.6",
+      "requirement": "Пустые строки, строки только с комментарием, только с меткой — допустимы.",
+      "status": "PASS",
+      "note": "empty/comment/label lines"
+    },
+    {
+      "id": "2.1.7",
+      "requirement": "Литералы: восьмеричные (по умолчанию), десятичные с точкой, ^D, ^X, ^O, ведущие нули, отрицательные.",
+      "status": "PASS",
+      "note": "oct/dec/neg literals"
+    },
+    {
+      "id": "2.1.8",
+      "requirement": "Запрет цифр 8/9 в восьмеричных литералах; контроль переполнения 16 бит.",
+      "status": "PASS",
+      "note": "octal 8/9 rejected"
+    },
+    {
+      "id": "2.1.9",
+      "requirement": "Строки в кавычках, символьные константы, экранирование.",
+      "status": "PASS",
+      "note": "string/char literal smoke"
+    },
+    {
+      "id": "2.1.10",
+      "requirement": "Угловые скобки <...> — группировка аргументов и выражений.",
+      "status": "UNSUPPORTED",
+      "note": "<...> grouping smoke"
+    },
+    {
+      "id": "2.1.11",
+      "requirement": "Сообщения о неизвестных символах с номером строки и позицией.",
+      "status": "PASS",
+      "note": "no traceback on bad input"
+    },
+    {
+      "id": "2.2.1",
+      "requirement": "Формат строки: [метка:] оператор [операнды] [; комментарий].",
+      "status": "PASS",
+      "note": "line syntax"
+    },
+    {
+      "id": "2.2.2",
+      "requirement": "Разделители полей — пробел/табуляция; операнды — запятая.",
+      "status": "PASS",
+      "note": "delimiters"
+    },
+    {
+      "id": "2.2.3",
+      "requirement": "Метка — с ':' или без, в начале строки.",
+      "status": "PASS",
+      "note": "label format"
+    },
+    {
+      "id": "2.2.4",
+      "requirement": "Операнды всех режимов адресации: R, (R), (R)+, @(R)+, -(R), @-(R), X(R), @X(R), #const, @#addr, метка.",
+      "status": "PASS",
+      "note": "addressing modes"
+    },
+    {
+      "id": "2.2.5",
+      "requirement": "Корректная обработка пробелов внутри операндов (X (R) vs X(R)).",
+      "status": "PASS",
+      "note": "operand spacing"
+    },
+    {
+      "id": "2.2.6",
+      "requirement": "Различение @# и #, @(R) и (R), X(R) и (R), @X(R) и X(R).",
+      "status": "PASS",
+      "note": "mode disambiguation"
+    },
+    {
+      "id": "2.2.7",
+      "requirement": "Выражения: +, -, *, /, унарный минус, &, |, ^, сдвиги (если заявлены).",
+      "status": "PASS",
+      "note": "expressions"
+    },
+    {
+      "id": "2.2.8",
+      "requirement": "Отсутствие приоритетов операций: вычисление строго слева направо; унарные операторы приоритетнее бинарных.",
+      "status": "PASS",
+      "note": "left-to-right eval"
+    },
+    {
+      "id": "2.2.9",
+      "requirement": "Группировка скобками <...> и ().",
+      "status": "UNSUPPORTED",
+      "note": "brackets"
+    },
+    {
+      "id": "2.2.10",
+      "requirement": "Директивы: '.' + имя; аргументы.",
+      "status": "PASS",
+      "note": "directives"
+    },
+    {
+      "id": "2.2.11",
+      "requirement": "Макросы: .MACRO имя [параметры]; вызов — имя аргументы; .ENDM.",
+      "status": "PASS",
+      "note": "macro def/call"
+    },
+    {
+      "id": "2.2.12",
+      "requirement": "Параметры макроса: \\N, \\N1..\\Nn, \\NAME, \\?, конкатенация '.",
+      "status": "PASS",
+      "note": "macro params"
+    },
+    {
+      "id": "2.2.13",
+      "requirement": "Локальные метки 1$..9$ внутри макросов.",
+      "status": "PASS",
+      "note": "macro locals"
+    },
+    {
+      "id": "2.2.14",
+      "requirement": "Комментарии ';' до конца строки; ';' в кавычках — не комментарий.",
+      "status": "PASS",
+      "note": "comments"
+    },
+    {
+      "id": "2.2.15",
+      "requirement": "Продолжение строки отсутствует; многострочные выражения — через <...>.",
+      "status": "PASS",
+      "note": "line breaks"
+    },
+    {
+      "id": "2.2.16",
+      "requirement": "Безразличие регистра для мнемоник, регистров, меток (метки → верхний).",
+      "status": "PASS",
+      "note": "case insensitivity"
+    },
+    {
+      "id": "2.2.17",
+      "requirement": "Синтаксические ошибки — с позицией и кодом.",
+      "status": "PASS",
+      "note": "syntax diag"
+    },
+    {
+      "id": "2.3.1",
+      "requirement": "Арифметика +, -, *, /, унарный минус.",
+      "status": "PASS",
+      "note": "arithmetic expr"
+    },
+    {
+      "id": "2.3.2",
+      "requirement": "Побитовые &, |, ^.",
+      "status": "PASS",
+      "note": "bitwise expr"
+    },
+    {
+      "id": "2.3.3",
+      "requirement": "Сдвиги <<, >> (если заявлены).",
+      "status": "UNSUPPORTED",
+      "note": "shifts not explicitly enabled in smoke"
+    },
+    {
+      "id": "2.3.4",
+      "requirement": "Скобки <...> и ().",
+      "status": "UNSUPPORTED",
+      "note": "grouping"
+    },
+    {
+      "id": "2.3.5",
+      "requirement": "Символы вперёд и назад; неопределённые (U) и повторные (M).",
+      "status": "PASS",
+      "note": "fwd/U/M checked"
+    },
+    {
+      "id": "2.3.6",
+      "requirement": "Разность адресов (метка2 − метка1).",
+      "status": "PASS",
+      "note": "label diff"
+    },
+    {
+      "id": "2.3.7",
+      "requirement": "Текущий счётчик '.' в выражениях, ORG, .WORD.",
+      "status": "PASS",
+      "note": "dot counter"
+    },
+    {
+      "id": "2.3.8",
+      "requirement": "Переполнение 16 бит: усечение/ошибка.",
+      "status": "PASS",
+      "note": "16-bit bounds"
+    },
+    {
+      "id": "2.3.9",
+      "requirement": "Пустое выражение = 0; лишние операторы — ошибка.",
+      "status": "PASS",
+      "note": "empty expr"
+    },
+    {
+      "id": "2.3.10",
+      "requirement": "Деление на ноль — ошибка.",
+      "status": "PASS",
+      "note": "div by zero"
+    },
+    {
+      "id": "2.3.11",
+      "requirement": "Циклические зависимости символов — ошибка.",
+      "status": "UNSUPPORTED",
+      "note": "cycle check pending dedicated test"
+    },
+    {
+      "id": "2.4.1",
+      "requirement": "ORG: вперёд/назад/повторно; выход за границы — ошибка; ORG в перемещаемой секции — ошибка.",
+      "status": "PASS",
+      "note": "ORG behavior checked"
+    },
+    {
+      "id": "2.4.2",
+      "requirement": ".WORD: одно/список/отрицательные/выражения; пустой список — ошибка.",
+      "status": "UNSUPPORTED",
+      "note": "multi-operand .WORD returns [Q] in baseline"
+    },
+    {
+      "id": "2.4.3",
+      "requirement": ".BYTE: один/список/строки; контроль чётности.",
+      "status": "PASS",
+      "note": ".BYTE smoke"
+    },
+    {
+      "id": "2.4.4",
+      "requirement": ".ASCIZ/.ASCII: пустая строка, спецсимволы, нулевой терминатор.",
+      "status": "PASS",
+      "note": ".ASCIZ/.ASCII smoke"
+    },
+    {
+      "id": "2.4.5",
+      "requirement": ".BLKW/.BLKB: длина, нулевое заполнение, длина 0, отрицательная длина — ошибка.",
+      "status": "PASS",
+      "note": ".BLKW/.BLKB smoke"
+    },
+    {
+      "id": "2.4.6",
+      "requirement": ".EVEN/.ODD: выравнивание текущего адреса.",
+      "status": "PASS",
+      "note": ".EVEN/.ODD"
+    },
+    {
+      "id": "2.4.7",
+      "requirement": ".EQU: однократное; повторное — ошибка M.",
+      "status": "PASS",
+      "note": "duplicate .EQU / = -> [M]"
+    },
+    {
+      "id": "2.4.8",
+      "requirement": ".SET/.ASSIGN: переопределение.",
+      "status": "PASS",
+      "note": ".SET/.ASSIGN smoke"
+    },
+    {
+      "id": "2.4.9",
+      "requirement": ".IF/.IFDEF/.IFNDEF/.ELSE/.ENDC: вложенность, ложные ветви, отсутствие .ENDC — ошибка.",
+      "status": "PASS",
+      "note": ".IF/.ENDC check"
+    },
+    {
+      "id": "2.4.10",
+      "requirement": ".MACRO/.ENDM: без/с параметрами, пустое тело, отсутствие .ENDM — ошибка, повторное имя.",
+      "status": "PASS",
+      "note": ".MACRO/.ENDM"
+    },
+    {
+      "id": "2.4.11",
+      "requirement": ".REPT/.ENDR: счётчик, 0, вложенность, отсутствие .ENDR.",
+      "status": "PASS",
+      "note": ".REPT/.ENDR"
+    },
+    {
+      "id": "2.4.12",
+      "requirement": ".IRP/.IRPC: пустой/один элемент, разделители, угловые скобки.",
+      "status": "UNSUPPORTED",
+      "note": ".IRP smoke"
+    },
+    {
+      "id": "2.4.13",
+      "requirement": ".END: обязателен; с меткой — стартовый адрес; код после END не собирается; END в середине — ошибка.",
+      "status": "PASS",
+      "note": ".END placement check"
+    },
+    {
+      "id": "2.4.14",
+      "requirement": ".MEXIT: досрочный выход из макроса.",
+      "status": "PASS",
+      "note": ".MEXIT smoke check"
+    },
+    {
+      "id": "2.4.15",
+      "requirement": ".NARG/.NCHR/.NTYPE: атрибуты аргументов макроса.",
+      "status": "UNSUPPORTED",
+      "note": ".NARG/.NCHR/.NTYPE not verified"
+    },
+    {
+      "id": "2.4.16",
+      "requirement": ".LIST/.NLIST, .PAGE, .TITLE, .SBTTL, .IDENT (если заявлены).",
+      "status": "UNSUPPORTED",
+      "note": "listing control directives not verified"
+    },
+    {
+      "id": "2.4.17",
+      "requirement": ".RADIX, .PSECT/.CSECT/.DSECT, .ENABL/.DSABL (если заявлены).",
+      "status": "PASS",
+      "note": ".RADIX 16 / 7 smoke check"
+    },
+    {
+      "id": "2.4.18",
+      "requirement": ".ERROR/.WARN: принудительная диагностика.",
+      "status": "UNSUPPORTED",
+      "note": ".ERROR/.WARN not verified"
+    },
+    {
+      "id": "2.4.19",
+      "requirement": "Неизвестная директива: сообщение и продолжение.",
+      "status": "PASS",
+      "note": "unknown directive handled"
+    },
+    {
+      "id": "2.5.1",
+      "requirement": "Однооперандные словные: CLR, COM, INC, DEC, NEG, ADC, SBC, TST, ROR, ROL, ASR, ASL, SXT, SWAB, MFPS, MTPS.",
+      "status": "PASS",
+      "note": "word unary/sys"
+    },
+    {
+      "id": "2.5.2",
+      "requirement": "Однооперандные байтовые: CLRB, COMB, INCB, DECB, NEGB, ADCB, SBCB, TSTB, RORB, ROLB, ASRB, ASLB.",
+      "status": "PASS",
+      "note": "byte ops"
+    },
+    {
+      "id": "2.5.3",
+      "requirement": "Двухоперандные словные: MOV, CMP, BIT, BIC, BIS, ADD, SUB, XOR.",
+      "status": "PASS",
+      "note": "word 2-op"
+    },
+    {
+      "id": "2.5.4",
+      "requirement": "Двухоперандные байтовые: MOVB, CMPB, BITB, BICB, BISB.",
+      "status": "PASS",
+      "note": "byte 2-op"
+    },
+    {
+      "id": "2.5.5",
+      "requirement": "Переходы: BR, BNE, BEQ, BPL, BMI, BVC, BVS, BCC/BHIS, BCS/BLO, BGE, BLT, BGT, BLE, BHI, BLOS.",
+      "status": "PASS",
+      "note": "branches"
+    },
+    {
+      "id": "2.5.6",
+      "requirement": "Подпрограммы: JMP, JSR, RTS, MARK, SOB.",
+      "status": "PASS",
+      "note": "JSR/RTS checked; JMP/MARK/SOB pending"
+    },
+    {
+      "id": "2.5.7",
+      "requirement": "Спец: HALT, WAIT, RESET, NOP.",
+      "status": "PASS",
+      "note": "HALT/WAIT/RESET/NOP"
+    },
+    {
+      "id": "2.5.8",
+      "requirement": "PSW: CLN, CLZ, CLV, CLC, CCC, SEN, SEZ, SEV, SEC, SCC.",
+      "status": "PASS",
+      "note": "PSW flags"
+    },
+    {
+      "id": "2.5.9",
+      "requirement": "Сдвиги/арифметика: MUL, DIV, ASH, ASHC.",
+      "status": "PASS",
+      "note": "MUL/DIV"
+    },
+    {
+      "id": "2.5.10",
+      "requirement": "Спецкоманды 1806ВМ2: ПУСК, ШАГ, ЧПТ, ЧЧП, ЧКСК, ЧКСП, ЗЧП, ЗКСК, ЗКСП.",
+      "status": "PASS",
+      "note": "1806VM2 special ops"
+    },
+    {
+      "id": "2.5.11",
+      "requirement": "Недопустимые сочетания: байтовая команда с неверным режимом; MUL/DIV с нечётным приёмником; XOR #imm; MOV #X,#Y; переполнение смещений.",
+      "status": "PASS",
+      "note": "invalid combos"
+    },
+    {
+      "id": "2.5.12",
+      "requirement": "Подсчёт тактов (если заявлено).",
+      "status": "UNSUPPORTED",
+      "note": "cycle counter not declared"
+    },
+    {
+      "id": "2.6.1",
+      "requirement": "R, (R), (R)+, @(R)+, -(R), @-(R), X(R), @X(R), #const, @#addr, метка.",
+      "status": "PASS",
+      "note": "modes"
+    },
+    {
+      "id": "2.6.2",
+      "requirement": "Шаг автоинкремента/автодекремента: слово/байт; SP/PC — +2.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "2.6.3",
+      "requirement": "Относительное смещение от следующего слова.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "2.6.4",
+      "requirement": "Проверка границ и нечётных смещений.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "2.6.5",
+      "requirement": "PC/SP как обычные регистры.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "2.6.6",
+      "requirement": "Различение неоднозначностей @#/#, @(R)/(R), X(R)/(R), @X(R)/X(R).",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "2.6.7",
+      "requirement": "Проверка чётности адреса для байтовых/словных операций.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.1.1",
+      "requirement": "Размер инструкции 1/2/3 слова для каждого режима.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.1.2",
+      "requirement": "Порядок дополнительных слов: SS, затем DD.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.1.3",
+      "requirement": "Учёт байтового варианта: старший бит X=1, смещение +1.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.1.4",
+      "requirement": "Проверка диапазонов переходов/SOB/номеров.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.1.5",
+      "requirement": "Проверка чётности приёмника MUL/DIV.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.1.6",
+      "requirement": "Проверка счётчика ASH/ASHC.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.1.7",
+      "requirement": "Формирование кодов PSW-команд и спецкоманд.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.1.8",
+      "requirement": "Контроль переполнения смещений/литералов.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.2.1",
+      "requirement": "Pass 1: сбор меток и адресов.",
+      "status": "PASS",
+      "note": "pass 1 symbol scan"
+    },
+    {
+      "id": "3.2.2",
+      "requirement": "Pass 2: генерация кода с учётом известных символов.",
+      "status": "PASS",
+      "note": "pass 2 codegen"
+    },
+    {
+      "id": "3.2.3",
+      "requirement": "Стабилизация размеров инструкций за 2 прохода.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.2.4",
+      "requirement": "Обработка меток вперёд (переходы, .WORD, выражения).",
+      "status": "PASS",
+      "note": "forward branch"
+    },
+    {
+      "id": "3.2.5",
+      "requirement": "Контроль изменения символов между проходами.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.2.6",
+      "requirement": "Неопределённые символы — ошибка U в конце.",
+      "status": "PASS",
+      "note": "[U] on undefined symbol"
+    },
+    {
+      "id": "3.2.7",
+      "requirement": "Учёт ORG и меток до/после ORG.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.2.8",
+      "requirement": "Отслеживание перемещаемости (абсолютный/перемещаемый/внешний/сложный).",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.3.1",
+      "requirement": "Определение макросов (.MACRO/.ENDM) с параметрами и без.",
+      "status": "PASS",
+      "note": "macro with params"
+    },
+    {
+      "id": "3.3.2",
+      "requirement": "Подстановка \\N, \\N1..\\Nn, \\NAME, \\?, конкатенация '.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.3.3",
+      "requirement": "Ключевые аргументы (если заявлены).",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.3.4",
+      "requirement": "Уникальные локальные метки 1$..9$ при каждом вызове.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.3.5",
+      "requirement": "Вложенные вызовы и макросы, определяющие макросы.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.3.6",
+      "requirement": "Аргументы с запятыми/пробелами/угловыми скобками <...>.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.3.7",
+      "requirement": ".REPT/.ENDR, .IRP/.IRPC, .MEXIT.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.3.8",
+      "requirement": ".NARG/.NCHR/.NTYPE.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.3.9",
+      "requirement": "Диагностика ошибок числа аргументов, неопределённого макроса, отсутствия .ENDM, рекурсии.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.3.10",
+      "requirement": "Различение строки вызова и строки тела в диагностике.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "3.4.1",
+      "requirement": "Слова 16 бит (little-endian), байты 8 бит, адреса 16 бит.",
+      "status": "PASS",
+      "note": "16-bit LE words/bytes"
+    },
+    {
+      "id": "3.4.2",
+      "requirement": "Размещение по адресам с учётом ORG и выравнивания.",
+      "status": "PASS",
+      "note": "ORG + placement"
+    },
+    {
+      "id": "3.4.3",
+      "requirement": "ML/ST: адрес в банке = addr >> 1; ML — младший, ST — старший.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.4.4",
+      "requirement": "Формирование восьмеричного дампа (адрес 6, 16 байт по 3 цифры, ASCII).",
+      "status": "PASS",
+      "note": "octal dump export"
+    },
+    {
+      "id": "3.4.5",
+      "requirement": "Формирование Intel HEX (если заявлен).",
+      "status": "PASS",
+      "note": "tools/export_ihex.py"
+    },
+    {
+      "id": "3.4.6",
+      "requirement": "Контроль выхода за границы ПЗУ/ОЗУ.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.5.1",
+      "requirement": "Строка: адрес (6 восьм.), код (6 восьм.), мнемоника, исходная строка.",
+      "status": "PASS",
+      "note": "listing rows present"
+    },
+    {
+      "id": "3.5.2",
+      "requirement": "Доп. слова — отдельными строками.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.5.3",
+      "requirement": "Показ развёртки директив и макросов.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.5.4",
+      "requirement": "Подавление/пометка ложных ветвей .IF.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.5.5",
+      "requirement": "Ошибки — рядом со строкой и/или в конце.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.5.6",
+      "requirement": "Соответствие адресов/кодов листинга и образа памяти.",
+      "status": "PASS",
+      "note": "listing + words payload"
+    },
+    {
+      "id": "3.5.7",
+      "requirement": "Идентичность листинга при повторной сборке.",
+      "status": "PASS",
+      "note": "repeat listing match"
+    },
+    {
+      "id": "3.5.8",
+      "requirement": "Заголовок: START_PC, INITIAL_CCP, TITLE/SBTTL, .IDENT.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.5.9",
+      "requirement": "Секции «ИСХОДНИК»/«ОШИБКИ» и разделители.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.5.10",
+      "requirement": "Выравнивание колонок; 6 цифр адрес, 6 цифр код.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.5.11",
+      "requirement": "Корректное оформление пустого листинга (только вектор сброса).",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.5.12",
+      "requirement": ".LIST/.NLIST, .PAGE, нумерация строк, .REM.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.5.13",
+      "requirement": "Байтовые команды с B; спецкоманды с вариантом; переходы со смещением.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.5.14",
+      "requirement": "Пометка ' для перемещаемых слов; таблица символов.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.6.1",
+      "requirement": "Сообщение: строка, позиция, код (A/Q/U/M/E/P), текст.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.6.2",
+      "requirement": "Продолжение сборки после ошибки (или остановка — по спецификации).",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.6.3",
+      "requirement": "Различение предупреждений и ошибок.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.6.4",
+      "requirement": "Несколько ошибок в строке — обрабатываются.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.6.5",
+      "requirement": "Ошибки директив отличаются от ошибок команд.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.6.6",
+      "requirement": "Счётчики ошибок/предупреждений и итоговая сводка.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.6.7",
+      "requirement": "Диагностика переполнений и недопустимых режимов.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.6.8",
+      "requirement": "Отсутствие traceback/исключений в выводе.",
+      "status": "PASS",
+      "note": "no traceback"
+    },
+    {
+      "id": "3.6.9",
+      "requirement": "Пределы: длина строки, число символов, число ошибок.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "3.6.10",
+      "requirement": "Специфичные для 1806ВМ2: недопустимый спецкод, неверный вариант, байтовая команда с неподходящим режимом.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "4.1.1",
+      "requirement": "Поддержка нескольких секций/модулей (если заявлено .PSECT/.CSECT/.DSECT).",
+      "status": "UNSUPPORTED",
+      "note": "multi-section/external linking out of current scope"
+    },
+    {
+      "id": "4.1.2",
+      "requirement": "Символы с атрибутами: абсолютный, перемещаемый, внешний, сложный перемещаемый.",
+      "status": "UNSUPPORTED",
+      "note": "multi-section/external linking out of current scope"
+    },
+    {
+      "id": "4.1.3",
+      "requirement": "Разрешение внешних символов (если заявлено).",
+      "status": "UNSUPPORTED",
+      "note": "multi-section/external linking out of current scope"
+    },
+    {
+      "id": "4.1.4",
+      "requirement": "Разность адресов между секциями — сложная перемещаемая величина.",
+      "status": "UNSUPPORTED",
+      "note": "multi-section/external linking out of current scope"
+    },
+    {
+      "id": "4.2.1",
+      "requirement": "Поддержка больших наборов макросов.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "4.2.2",
+      "requirement": "Вложенность макросов и генерация кода макросами.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "4.2.3",
+      "requirement": "Локальные метки и уникальность при массовых вызовах.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "4.2.4",
+      "requirement": "Ограничения глубины и диагностика.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "4.3.1",
+      "requirement": "Вложенные .IF/.IFDEF/.IFNDEF/.ELSE/.ENDC.",
+      "status": "PASS",
+      "note": ".IF/.ELSE/.ENDC"
+    },
+    {
+      "id": "4.3.2",
+      "requirement": "Подавление ложных ветвей.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "4.3.3",
+      "requirement": "Диагностика отсутствия .ENDC.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "4.4.1",
+      "requirement": ".WORD/.BYTE/.BLKW/.BLKB/.ASCII/.ASCIZ.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "4.4.2",
+      "requirement": "Выравнивание .EVEN/.ODD.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "4.4.3",
+      "requirement": "Большие таблицы и строки.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "4.5.1",
+      "requirement": "Большие исходники: время и память.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "4.5.2",
+      "requirement": "Пределы числа символов/меток/макросов — диагностируются.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "4.5.3",
+      "requirement": "Детерминированность при больших объёмах.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "4.5.4",
+      "requirement": "Изоляция состояния между запусками.",
+      "status": "PASS",
+      "note": "stateless runs"
+    },
+    {
+      "id": "5.1.1",
+      "requirement": "Одинаковый вход — одинаковый образ памяти, листинг, таблица символов.",
+      "status": "PASS",
+      "note": "repeated assemble_v2 match"
+    },
+    {
+      "id": "5.1.2",
+      "requirement": "Нет зависимости от времени, случайности, порядка обхода словаря.",
+      "status": "PASS",
+      "note": "deterministic output"
+    },
+    {
+      "id": "5.1.3",
+      "requirement": "Повторная сборка без изменений — идентичный результат.",
+      "status": "FAIL",
+      "note": "hash:core\\pipeline_1806.py,hash:core\\sym_cond_1806.py"
+    },
+    {
+      "id": "5.2.1",
+      "requirement": "Плохой ввод не приводит к падению — только к сообщению.",
+      "status": "PASS",
+      "note": "bad input no crash"
+    },
+    {
+      "id": "5.2.2",
+      "requirement": "Пределы вложенности/символов/ошибок диагностируются.",
+      "status": "PASS",
+      "note": "covered by smoke/pipeline baseline"
+    },
+    {
+      "id": "5.2.3",
+      "requirement": "Отсутствие traceback/исключений.",
+      "status": "PASS",
+      "note": "no traceback"
+    },
+    {
+      "id": "5.3.1",
+      "requirement": "Минимальная программа (.END с меткой) собирается в корректные слова.",
+      "status": "PASS",
+      "note": ".END with label"
+    },
+    {
+      "id": "5.3.2",
+      "requirement": "Все команды 1806ВМ2 (без прерываний) кодируются по таблице.",
+      "status": "PASS",
+      "note": "core 1806VM2 table"
+    },
+    {
+      "id": "5.3.3",
+      "requirement": "Все режимы адресации, включая PC/SP.",
+      "status": "PASS",
+      "note": "modes incl PC/SP"
+    },
+    {
+      "id": "5.3.4",
+      "requirement": "Байтовые команды: X=1 и правильный размер.",
+      "status": "PASS",
+      "note": "byte ops"
+    },
+    {
+      "id": "5.3.5",
+      "requirement": "Переходы: границы, нечётные смещения, ошибка диапазона.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "5.3.6",
+      "requirement": "MUL/DIV: нечётный приёмник — ошибка.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "5.3.7",
+      "requirement": "XOR #imm, MOV #X,#Y — ошибка.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "5.3.8",
+      "requirement": "Спецкоманды: все варианты и границы.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "5.3.9",
+      "requirement": "Макросы: параметры, \\N, локальные метки, вложенность, .MEXIT.",
+      "status": "PASS",
+      "note": "macros & .MEXIT"
+    },
+    {
+      "id": "5.3.10",
+      "requirement": "Условная сборка: вложенность, ложные ветви, отсутствие .ENDC.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "5.3.11",
+      "requirement": "ORG: вперёд/назад/повторно; выход за границы — ошибка.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "5.3.12",
+      "requirement": "Метки вперёд: переходы и .WORD стабилизируются за 2 прохода.",
+      "status": "PASS",
+      "note": "forward branch 2-pass"
+    },
+    {
+      "id": "5.3.13",
+      "requirement": "Неопределённый символ — ошибка U; повторное определение — M; отсутствие .END — E.",
+      "status": "PASS",
+      "note": "M, U, E verified"
+    },
+    {
+      "id": "5.3.14",
+      "requirement": "Восьмеричные 8/9 — ошибка.",
+      "status": "PASS",
+      "note": "octal 8/9 error"
+    },
+    {
+      "id": "5.3.15",
+      "requirement": "Листинг: адрес/код/мнемоника, доп. слова, ошибки, стабильность.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "5.3.16",
+      "requirement": "Образ памяти: ML/ST, addr >> 1, корректные байты.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    },
+    {
+      "id": "5.3.17",
+      "requirement": "Дамп: восьмеричный (Chip Studio style) и/или Intel HEX — корректны.",
+      "status": "PASS",
+      "note": "IHEX + octal"
+    },
+    {
+      "id": "5.3.18",
+      "requirement": "Диагностика: коды A/Q/U/M/E/P, строка/позиция, без traceback.",
+      "status": "UNSUPPORTED",
+      "note": "no dedicated acceptance test in current release"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+.DSECT DATA
+START:  NOP
+        .END START

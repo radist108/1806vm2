@@ -1,0 +1,88 @@
+{
+  "total_cases": 45,
+  "native_raw": {
+    "E": 7,
+    "D": 53,
+    "O": 5,
+    "T": 4,
+    "U": 15,
+    "M": 2,
+    "I": 3,
+    "A": 2,
+    "Q": 3
+  },
+  "native_lst": {
+    "D": 53,
+    "T": 3,
+    "E": 8,
+    "U": 15,
+    "O": 5,
+    "M": 2,
+    "I": 3,
+    "A": 5,
+    "Q": 4
+  },
+  "final_raw": {
+    "E": 11,
+    "D": 53,
+    "O": 7,
+    "T": 8,
+    "U": 16,
+    "M": 7,
+    "I": 7,
+    "A": 8,
+    "B": 6,
+    "Q": 7,
+    "N": 6,
+    "P": 6,
+    "R": 6,
+    "Z": 6
+  },
+  "final_lst": {
+    "D": 38,
+    "T": 5,
+    "E": 6,
+    "U": 15,
+    "O": 5,
+    "M": 7,
+    "I": 4,
+    "A": 10,
+    "B": 6,
+    "Q": 4,
+    "N": 3,
+    "P": 6,
+    "R": 5
+  },
+  "flag_T_R_E_details": {
+    "T": [],
+    "R": [],
+    "E": []
+  },
+  "line_loss_cases": [],
+  "collision_cases": [
+    {
+      "case": "flag_Z_01",
+      "multi_flags_on_line": {},
+      "unmapped": [
+        "line 990: [Z] spaced check #1",
+        "line 991: [Z] spaced check #2"
+      ]
+    },
+    {
+      "case": "flag_Z_02",
+      "multi_flags_on_line": {},
+      "unmapped": [
+        "line 990: [Z] spaced check #1",
+        "line 991: [Z] spaced check #2"
+      ]
+    },
+    {
+      "case": "flag_Z_03",
+      "multi_flags_on_line": {},
+      "unmapped": [
+        "line 990: [Z] spaced check #1",
+        "line 991: [Z] spaced check #2"
+      ]
+    }
+  ]
+}

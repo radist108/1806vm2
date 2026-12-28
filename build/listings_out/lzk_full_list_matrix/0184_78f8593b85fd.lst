@@ -1,0 +1,9 @@
+LZK_78f8593b  CASE_0184                                                   PAGE 1
+ENTRY: 001000   WORDS: 2   DATA: 1
+
+000512                          .WORD 1+2
+000514                          HALT
+
+SYMBOL TABLE
+
+START   = 000512

@@ -1,0 +1,6 @@
+ORG 000000
+        .WORD 002000
+        .WORD 000340
+        ORG 002000
+START:  HALT
+        .END START

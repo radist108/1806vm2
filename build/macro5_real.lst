@@ -1,0 +1,15 @@
+1806VM2                     MACRO-11 1806VM2  27-DEC-26 04:18:43  PAGE 1
+
+   1 001000                               .ORG 001000
+   2 001000                               START: NOP
+   3 001002                               MOV #000123, R0
+   4 001006                               DONE: BR DONE
+
+SYMBOL TABLE
+
+DONE      001006   START     001000
+
+ERRORS DETECTED:  0
+TRANSFER ADDRESS: 001000
+EMITTED WORDS:    000004
+EMITTED BYTES:    000000

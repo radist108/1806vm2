@@ -1,0 +1,16 @@
+LZK_d17756de  CASE_0231                                                   PAGE 1
+
+000512                          START:  DIV R1, R2
+000514                          DIV R3, R4
+000516                          DIV R5, R6
+000520                          DIV R7, R0
+000520                          HALT
+
+SYMBOL TABLE
+
+START   = 000512
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000005

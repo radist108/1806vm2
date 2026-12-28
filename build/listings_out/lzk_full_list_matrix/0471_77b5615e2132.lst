@@ -1,0 +1,8 @@
+LZK_77b5615e  CASE_0471                              MACRO-11                                                     PAGE 1
+ENTRY: 001000   WORDS: 1   DATA: 0
+
+00001  000512                          START:  HALT
+
+SYMBOL TABLE
+
+START   = 000512

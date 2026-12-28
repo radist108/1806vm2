@@ -1,0 +1,8 @@
+FR2                                                        MACRO-11                                                           PAGE 1
+ENTRY: 000000   WORDS: 0   DATA: 0
+
+00001         R                         .TITLE FR2
+00002         R                         JMP R2
+00003                                   .END
+
+ERRORS DETECTED:  3

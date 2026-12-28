@@ -1,0 +1,10 @@
+LZK_9c50aba9                MACRO-11 1806VM2  CASE_0864           PAGE 1
+
+   1 000512                               START:  JSR R5, SUB1
+   2 000514                               HALT
+   3 000516                               SUB1:   RTS
+
+ERRORS DETECTED:  0
+TRANSFER ADDRESS: 001000
+EMITTED WORDS:    000002
+EMITTED BYTES:    000000

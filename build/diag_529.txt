@@ -1,0 +1,38 @@
+529:     try:
+530:         from macro11_compat import preprocess_macro11, normalize_radix_expr
+531:         for _ln_i, _ln in enumerate(source.splitlines(), 1):
+532:             _c = _ln.split(";", 1)[0].strip()
+533:             _m = re.match(r"^([A-Za-z_.$][A-Za-z0-9_.$]*)\s*=\s*(.+)$", _c)
+534:             if _m and not _c.startswith("."):
+535:                 try:
+536:                     _expr = re.sub(r"\b0([0-7]+)\b", lambda mm: str(int(mm.group(1), 8)), normalize_radix_expr(_m.group(2).strip()))
+537:                     # _DUP_EQ_M_CHECK
+538:                     _sym_k = _m.group(1).upper()
+539:                     _val_u16 = int(eval(_expr, {"__builtins__": {}}, _m11_consts)) & 0xFFFF
+540:                     if _sym_k in _m11_consts:
+541:                         _msg = f"line {_ln_i}: [M] duplicate symbol '{_m.group(1)}'"
+542:                         if _msg not in errs:
+543:                             _dup_eq_errs.append(_msg)
+544:                     else:
+545:                         _m11_consts[_sym_k] = _val_u16
+546:                     _m11_consts[_m.group(1)] = _val_u16
+547:                 except Exception:
+548:                     pass
+549:         source = preprocess_macro11(source)
+550:         _dup_local = [
+551:             f"line {_i}: {_m.group(0).strip()}"
+552:             for _i, _ln in enumerate(source.splitlines(), 1)
+553:             for _m in [re.search(r"\[E\]\s+duplicate local label\s+[^\r\n]+", _ln)]
+554:             if _m
+555:         ]
+556:         if _dup_local:
+557:             return False, "ASSEMBLE: FAIL\n" + "\n".join(_dup_local), None
+558:         if _m11_consts:
+559:             if initial_symbols is None:
+560:                 initial_symbols = dict(_m11_consts)
+561:             else:
+562:                 for _k, _v in _m11_consts.items():
+563:                     initial_symbols.setdefault(_k, _v)
+564:             _lines = []
+565:             for _l in source.splitlines():
+566:                 _c, _sep, _cm = _l.partition(";")

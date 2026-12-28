@@ -1,0 +1,9 @@
+LZK_fc5e7d9c  CASE_0350                              MACRO-11                                                     PAGE 1
+ENTRY: 001000   WORDS: 2   DATA: 0
+
+000512                          NOP
+000514                          HALT
+
+SYMBOL TABLE
+
+START   = 000512

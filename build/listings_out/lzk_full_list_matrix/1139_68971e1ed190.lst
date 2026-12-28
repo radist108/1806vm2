@@ -1,0 +1,19 @@
+LZK_68971e1e                MACRO-11 1806VM2  CASE_1139           PAGE 1
+
+   1 000512                               START:  MOV R0, R1
+   2 000514                               MOV (R0), R1
+   3 000516                               MOV (R0)+, R1
+   4 000520                               MOV @(R0)+, R1
+   5 000520                               MOV -(R0), R1
+   6 000522                               MOV @-(R0), R1
+   7 000524                               MOV 4(R0), R1
+   8 000526                               MOV @4(R0), R1
+   9 000532                               MOV #4, R1
+  10 000536                               MOV @#001000, R1
+  11 000540                               MOV L1, R1
+  12 000542                               L1:     NOP
+
+ERRORS DETECTED:  0
+TRANSFER ADDRESS: 001000
+EMITTED WORDS:    000020
+EMITTED BYTES:    000000

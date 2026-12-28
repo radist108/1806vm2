@@ -1,0 +1,9 @@
+LZK_80ed2588  CASE_0580                              MACRO-11                                                     PAGE 1
+ENTRY: 001000   WORDS: 2   DATA: 0
+
+000512  000240
+000514  000240
+
+SYMBOL TABLE
+
+1$      = 000514      START   = 000512

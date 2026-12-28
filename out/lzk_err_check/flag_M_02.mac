@@ -1,0 +1,4 @@
+.TITLE FM2
+SYM_M = 10
+SYM_M = 20
+.END

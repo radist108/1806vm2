@@ -1,0 +1,6 @@
+; T03.asm
+START:  BR LONGNAME123
+LONGNAME123: NOP
+1$:     NOP
+        BR 1$
+        .END START

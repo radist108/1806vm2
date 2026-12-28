@@ -1,0 +1,11 @@
+FB1                                                        MACRO-11                                                           PAGE 1
+ENTRY: 000000   WORDS: 0   DATA: 0
+
+00001         B                         .TITLE FB1
+00002         B                         .=1001
+00003                                   MOV R0, R1
+00004                                   .EVEN
+00005         E                         .BLKW -1
+00006                                   .END
+
+ERRORS DETECTED:  3

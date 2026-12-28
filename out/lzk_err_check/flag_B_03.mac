@@ -1,0 +1,4 @@
+.TITLE FB3
+.=1005
+CLR R2
+.END

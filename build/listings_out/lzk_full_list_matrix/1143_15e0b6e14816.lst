@@ -1,0 +1,14 @@
+LZK_15e0b6e1                MACRO-11 1806VM2  CASE_1143           PAGE 1
+
+   1 000512                               START:  MOV #1, R0
+   2 000516                               MOV #1, @#001000
+   3 000522                               MOV 4(R0), @4(R1)
+
+SYMBOL TABLE
+
+START     000512
+
+ERRORS DETECTED:  0
+TRANSFER ADDRESS: 001000
+EMITTED WORDS:    000010
+EMITTED BYTES:    000000

@@ -1,0 +1,13 @@
+LZK_38ac80e5  CASE_0417                              MACRO-11                                                     PAGE 1
+
+00001  000512                          START:  .WORD 1
+00002  000514                          .WORD 2
+
+SYMBOL TABLE
+
+START   = 000512
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000002

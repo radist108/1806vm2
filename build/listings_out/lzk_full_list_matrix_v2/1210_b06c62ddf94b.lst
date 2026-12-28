@@ -1,0 +1,9 @@
+LZK_b06c62dd  CASE_1210                                    MACRO-11                                                           PAGE 1
+ENTRY: 001000   WORDS: 2   DATA: 0
+
+00001  000512                          START:  BICB R0, R1
+00002  000514                          HALT
+
+SYMBOL TABLE
+
+START   = 000512

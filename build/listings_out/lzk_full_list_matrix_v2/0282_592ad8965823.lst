@@ -1,0 +1,14 @@
+LZK_592ad896  CASE_0282                                                   PAGE 1
+
+00001  000512  012700                  START:  MOV #10, R0
+00002  000516  012701                  MOV #255, R1
+00003  000520  000000                  HALT
+
+SYMBOL TABLE
+
+START   = 000512
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000005

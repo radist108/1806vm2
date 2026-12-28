@@ -1,0 +1,10 @@
+LZK_01a35070  CASE_0006                                    MACRO-11                                                           PAGE 1
+
+000512  000400                  START:  BR L12345
+000514  000240                  L12345: NOP
+000516  000000                  HALT
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000003

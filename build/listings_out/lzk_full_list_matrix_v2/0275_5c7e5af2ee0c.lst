@@ -1,0 +1,10 @@
+LZK_5c7e5af2  CASE_0275                                                   PAGE 1
+ENTRY: 001000   WORDS: 3   DATA: 0
+
+00001  040000  000000                  .ORG 040000
+00002  040002  012700                  START:  MOV #001234, R0
+00003  040004  000000                  HALT
+
+SYMBOL TABLE
+
+START   = 040000

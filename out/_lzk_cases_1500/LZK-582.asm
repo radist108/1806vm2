@@ -1,0 +1,3 @@
+; lzk582.asm
+START:  .WORD 177777&123456
+        .END START

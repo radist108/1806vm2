@@ -1,0 +1,3 @@
+START:  .ASCIIZ "UNCLOSED
+        HALT
+        .END START

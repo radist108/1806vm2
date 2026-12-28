@@ -1,0 +1,15 @@
+LZK_27cfb56e  CASE_1444                                                   PAGE 1
+
+000512  000401                  START:  BR L1
+000514  001004                  .WORD L1
+000516  000240                  L1:     NOP
+000520  000000                  HALT
+
+SYMBOL TABLE
+
+L1      = 000516      START   = 000512
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000004

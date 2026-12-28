@@ -1,0 +1,14 @@
+1806VM2 MACRO-11                                                                                                              PAGE 1
+
+001750  000000                  .ORG 1000
+001750  012700                  START: MOV #1,R0
+001754  000000                  HALT
+
+SYMBOL TABLE
+
+START   = 001750
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000003

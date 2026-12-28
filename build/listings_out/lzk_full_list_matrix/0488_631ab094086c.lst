@@ -1,0 +1,9 @@
+LZK_631ab094  CASE_0488                              MACRO-11                                                     PAGE 1
+
+000512  010001                  START:  MOV R0, R1
+000514  000000                  HALT
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000002

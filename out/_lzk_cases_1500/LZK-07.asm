@@ -1,0 +1,4 @@
+START:  BR L123456
+L123456: NOP
+        HALT
+        .END START

@@ -1,0 +1,11 @@
+LZK_0eeee39a  CASE_1136                                    MACRO-11                                                           PAGE 1
+ENTRY: 001000   WORDS: 4   DATA: 0
+
+00001  000512  070200                  START:  MUL R0, R2
+00002  000514  071200                  DIV R0, R2
+00003  000516  072200                  ASH R0, R2
+00004  000520  073200                  ASHC R0, R2
+
+SYMBOL TABLE
+
+START   = 000512

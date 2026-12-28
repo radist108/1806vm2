@@ -1,0 +1,13 @@
+1806VM2 MACRO-11                                                                                                              PAGE 1
+
+00001  000512 U 000000                  LOOP:   MOV UNDEF_SYM, R0
+00002  000514   000000                  DUP:    CLR R1
+00003  000516 M 000000                  DUP:    INC R1
+00004  000520 A 000000                          .EVEN
+00005  000520 Z 000000                          .WORD PHASE_SYM
+00006  000522   000000                          .END LOOP
+
+ERRORS DETECTED:  5
+
+ABS.   001000
+WORDS  000000

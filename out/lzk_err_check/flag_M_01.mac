@@ -1,0 +1,6 @@
+.TITLE FM1
+DUP_L:
+	NOP
+DUP_L:
+	NOP
+.END

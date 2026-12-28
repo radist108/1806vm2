@@ -1,0 +1,28 @@
+{
+  "alphabet": [
+    "A",
+    "B",
+    "D",
+    "E",
+    "I",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "T",
+    "U",
+    "Z"
+  ],
+  "unmapped_sections": 38,
+  "rendered_flag_parity": "787/828",
+  "flags_inferred_and_explicit": {
+    "U": 428,
+    "E": 253,
+    "Q": 76,
+    "A": 49,
+    "M": 14,
+    "P": 5
+  }
+}

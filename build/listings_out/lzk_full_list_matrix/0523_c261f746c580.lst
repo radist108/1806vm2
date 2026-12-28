@@ -1,0 +1,10 @@
+LZK_c261f746  CASE_0523                                                   PAGE 1
+ENTRY: 001000   WORDS: 3   DATA: 0
+
+00002  000512  000240                  L1:     NOP
+00003  000514  000776                  BR L1
+00004  000516  000000                  HALT
+
+SYMBOL TABLE
+
+L1      = 000512      START   = 000512

@@ -1,0 +1,10 @@
+FA2                                                        MACRO-11                                                           PAGE 1
+ENTRY: 000000   WORDS: 0   DATA: 0
+
+00001         A                         .TITLE FA2
+00002         A                         .=2000
+00003         U                         JMP @#UNDEF_JMP
+00004         E                         JSR PC, @#UNDEF_JSR
+00005                                   .END
+
+ERRORS DETECTED:  5

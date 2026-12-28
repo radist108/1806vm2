@@ -1,0 +1,20 @@
+LZK_02df89d6                MACRO-11 1806VM2  CASE_0260           PAGE 1
+
+   1 000512                               START:  COM R0
+   2 000514                               INC R1
+   3 000516                               DEC R2
+   4 000520                               NEG R3
+   5 000520                               COM (R0)
+   6 000522                               INC (R1)
+   7 000524                               DEC (R2)
+   8 000526                               NEG (R3)
+   9 000530                               HALT
+
+SYMBOL TABLE
+
+START     000512
+
+ERRORS DETECTED:  0
+TRANSFER ADDRESS: 001000
+EMITTED WORDS:    000011
+EMITTED BYTES:    000000

@@ -1,0 +1,3 @@
+.TITLE FT1
+.BYTE 512, -200
+.END

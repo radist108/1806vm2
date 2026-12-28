@@ -1,0 +1,9 @@
+LZK_4f0c8ee6  CASE_1174                                    MACRO-11                                                           PAGE 1
+ENTRY: 001000   WORDS: 2   DATA: 0
+
+00001  000512  005300                  START:  DEC R0
+00002  000514  000000                  HALT
+
+SYMBOL TABLE
+
+START   = 000512

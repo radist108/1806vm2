@@ -1,0 +1,4 @@
+LZK_cad0cc50  CASE_0889                                    MACRO-11                                                           PAGE 1
+ENTRY: 001000   WORDS: 1   DATA: 1
+
+00002  000512  000005                  .WORD 5

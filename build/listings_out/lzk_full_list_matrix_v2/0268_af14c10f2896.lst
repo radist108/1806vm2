@@ -1,0 +1,14 @@
+LZK_af14c10f  CASE_0268                                    MACRO-11                                                           PAGE 1
+
+00001  000512  000401                  START:  BR L1
+00002  000514  000001                  .WORD 1
+00003  000516  000000                  L1:     HALT
+
+SYMBOL TABLE
+
+L1      = 000516      START   = 000512
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000003

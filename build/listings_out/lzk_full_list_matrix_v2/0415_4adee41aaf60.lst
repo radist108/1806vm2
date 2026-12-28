@@ -1,0 +1,10 @@
+LZK_4adee41a  CASE_0415                              MACRO-11                                                     PAGE 1
+
+000512  000016                  START:  .WORD 2+3*4
+000514  000012                  .WORD 2*3+4
+000516  000000                  HALT
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000003

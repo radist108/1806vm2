@@ -1,0 +1,3 @@
+.PAGE
+START:  NOP
+        .END START

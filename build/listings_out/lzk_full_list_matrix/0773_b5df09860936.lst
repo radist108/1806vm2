@@ -1,0 +1,9 @@
+LZK_b5df0986  CASE_0773                                                   PAGE 1
+ENTRY: 001000   WORDS: 2   DATA: 0
+
+00001  000512                          START:  BVC L1
+00002  000514                          L1:     HALT
+
+SYMBOL TABLE
+
+L1      = 000514      START   = 000512

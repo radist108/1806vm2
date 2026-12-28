@@ -1,0 +1,4 @@
+.TITLE FA3
+.=3000
+ADD #1, @#BAD_DST_A
+.END

@@ -1,0 +1,15 @@
+LZK_cf4fde37                MACRO-11 1806VM2  CASE_0002           PAGE 1
+
+   1 000512                               START:  MOV R0, R1
+   2 000514                               ADD R2, R3
+   3 000516                               CLR R4
+   4 000520                               HALT
+
+SYMBOL TABLE
+
+START     000512
+
+ERRORS DETECTED:  0
+TRANSFER ADDRESS: 001000
+EMITTED WORDS:    000004
+EMITTED BYTES:    000000

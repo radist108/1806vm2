@@ -1,0 +1,10 @@
+FP3                                                        MACRO-11                                                           PAGE 1
+ENTRY: 000000   WORDS: 0   DATA: 0
+
+00001         P                         .TITLE FP3
+00002         P                         JMP @#PH3
+00003                                   PH3:
+00004                                   NOP
+00005                                   .END
+
+ERRORS DETECTED:  3

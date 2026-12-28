@@ -1,0 +1,10 @@
+FP1                                                        MACRO-11                                                           PAGE 1
+ENTRY: 000000   WORDS: 0   DATA: 0
+
+00001         P                         .TITLE FP1
+00002         P                         PH_SYM:
+00003                                   .BLKB PH_LEN
+00004                                   PH_LEN = 2
+00005                                   .END
+
+ERRORS DETECTED:  3

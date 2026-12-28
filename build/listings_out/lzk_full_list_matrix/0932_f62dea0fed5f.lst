@@ -1,0 +1,9 @@
+LZK_f62dea0f  CASE_0932                              MACRO-11                                                     PAGE 1
+ENTRY: 001000   WORDS: 2   DATA: 0
+
+000514                          .EVEN
+000514                          L1:     .WORD 2
+
+SYMBOL TABLE
+
+L1      = 000514

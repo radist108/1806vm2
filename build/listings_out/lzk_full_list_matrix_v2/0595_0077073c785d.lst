@@ -1,0 +1,4 @@
+LZK_0077073c  CASE_0595                              MACRO-11                                                     PAGE 1
+ENTRY: 001000   WORDS: 2   DATA: 0
+
+00001  000512  012700                  START:  MOV #10, R0

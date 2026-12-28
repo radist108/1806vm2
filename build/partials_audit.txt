@@ -1,0 +1,75 @@
+﻿2.3.5	fwd/U/M checked	╤шьтюы√ тяхЁ╕ф ш эрчрф; эхюяЁхфхы╕ээ√х (U) ш яютЄюЁэ√х (M).
+2.3.11	cycle check pending dedicated test	╓шъышўхёъшх чртшёшьюёЄш ёшьтюыют Ч ю°шсър.
+2.4.2	single .WORD ok; multi-operand list returns [Q]	.WORD: юфэю/ёяшёюъ/юЄЁшЎрЄхы№э√х/т√Ёрцхэш ; яєёЄющ ёяшёюъ Ч ю°шсър.
+2.4.17	.RADIX 16 / 7 smoke check	.RADIX, .PSECT/.CSECT/.DSECT, .ENABL/.DSABL (хёыш чр тыхэ√).
+2.6.2	pending dedicated acceptance test	╪ру ртЄюшэъЁхьхэЄр/ртЄюфхъЁхьхэЄр: ёыютю/срщЄ; SP/PC Ч +2.
+2.6.3	pending dedicated acceptance test	╬ЄэюёшЄхы№эюх ёьх∙хэшх юЄ ёыхфє■∙хую ёыютр.
+2.6.4	pending dedicated acceptance test	╧ЁютхЁър уЁрэшЎ ш эхў╕Єэ√ї ёьх∙хэшщ.
+2.6.5	pending dedicated acceptance test	PC/SP ъръ юс√ўэ√х ЁхушёЄЁ√.
+2.6.6	pending dedicated acceptance test	╨рчышўхэшх эхюфэючэрўэюёЄхщ @#/#, @(R)/(R), X(R)/(R), @X(R)/X(R).
+2.6.7	pending dedicated acceptance test	╧ЁютхЁър ў╕ЄэюёЄш рфЁхёр фы  срщЄют√ї/ёыютэ√ї юяхЁрЎшщ.
+3.1.1	pending dedicated acceptance test	╨рчьхЁ шэёЄЁєъЎшш 1/2/3 ёыютр фы  ърцфюую Ёхцшьр.
+3.1.2	pending dedicated acceptance test	╧юЁ фюъ фюяюыэшЄхы№э√ї ёыют: SS, чрЄхь DD.
+3.1.3	pending dedicated acceptance test	╙ў╕Є срщЄютюую трЁшрэЄр: ёЄрЁ°шщ сшЄ X=1, ёьх∙хэшх +1.
+3.1.4	pending dedicated acceptance test	╧ЁютхЁър фшрярчюэют яхЁхїюфют/SOB/эюьхЁют.
+3.1.5	pending dedicated acceptance test	╧ЁютхЁър ў╕ЄэюёЄш яЁш╕ьэшър MUL/DIV.
+3.1.6	pending dedicated acceptance test	╧ЁютхЁър ёў╕Єўшър ASH/ASHC.
+3.1.7	pending dedicated acceptance test	╘юЁьшЁютрэшх ъюфют PSW-ъюьрэф ш ёяхЎъюьрэф.
+3.1.8	pending dedicated acceptance test	╩юэЄЁюы№ яхЁхяюыэхэш  ёьх∙хэшщ/ышЄхЁрыют.
+3.2.3	pending dedicated acceptance test	╤ЄрсшышчрЎш  ЁрчьхЁют шэёЄЁєъЎшщ чр 2 яЁюїюфр.
+3.2.5	pending dedicated acceptance test	╩юэЄЁюы№ шчьхэхэш  ёшьтюыют ьхцфє яЁюїюфрьш.
+3.2.7	pending dedicated acceptance test	╙ў╕Є ORG ш ьхЄюъ фю/яюёых ORG.
+3.2.8	pending dedicated acceptance test	╬Єёыхцштрэшх яхЁхьх∙рхьюёЄш (рсёюы■Єэ√щ/яхЁхьх∙рхь√щ/тэх°эшщ/ёыюцэ√щ).
+3.3.2	pending dedicated acceptance test	╧юфёЄрэютър \N, \N1..\Nn, \NAME, \?, ъюэърЄхэрЎш  '.
+3.3.3	pending dedicated acceptance test	╩ы■ўхт√х рЁуєьхэЄ√ (хёыш чр тыхэ√).
+3.3.4	pending dedicated acceptance test	╙эшъры№э√х ыюъры№э√х ьхЄъш 1$..9$ яЁш ърцфюь т√чютх.
+3.3.5	pending dedicated acceptance test	┬ыюцхээ√х т√чют√ ш ьръЁюё√, юяЁхфхы ■∙шх ьръЁюё√.
+3.3.6	pending dedicated acceptance test	└ЁуєьхэЄ√ ё чря Є√ьш/яЁюсхырьш/єуыют√ьш ёъюсърьш <...>.
+3.3.7	pending dedicated acceptance test	.REPT/.ENDR, .IRP/.IRPC, .MEXIT.
+3.3.8	pending dedicated acceptance test	.NARG/.NCHR/.NTYPE.
+3.3.9	pending dedicated acceptance test	─шруэюёЄшър ю°шсюъ ўшёыр рЁуєьхэЄют, эхюяЁхфхы╕ээюую ьръЁюёр, юЄёєЄёЄтш  .ENDM, ЁхъєЁёшш.
+3.3.10	pending dedicated acceptance test	╨рчышўхэшх ёЄЁюъш т√чютр ш ёЄЁюъш Єхыр т фшруэюёЄшъх.
+3.4.3	covered by smoke/pipeline baseline	ML/ST: рфЁхё т срэъх = addr >> 1; ML Ч ьырф°шщ, ST Ч ёЄрЁ°шщ.
+3.4.6	covered by smoke/pipeline baseline	╩юэЄЁюы№ т√їюфр чр уЁрэшЎ√ ╧╟╙/╬╟╙.
+3.5.2	covered by smoke/pipeline baseline	─юя. ёыютр Ч юЄфхы№э√ьш ёЄЁюърьш.
+3.5.3	covered by smoke/pipeline baseline	╧юърч Ёрчт╕ЁЄъш фшЁхъЄшт ш ьръЁюёют.
+3.5.4	covered by smoke/pipeline baseline	╧юфртыхэшх/яюьхЄър ыюцэ√ї тхЄтхщ .IF.
+3.5.5	covered by smoke/pipeline baseline	╬°шсъш Ч Ё фюь ёю ёЄЁюъющ ш/шыш т ъюэЎх.
+3.5.8	covered by smoke/pipeline baseline	╟руюыютюъ: START_PC, INITIAL_CCP, TITLE/SBTTL, .IDENT.
+3.5.9	covered by smoke/pipeline baseline	╤хъЎшш л╚╤╒╬─═╚╩╗/л╬╪╚┴╩╚╗ ш ЁрчфхышЄхыш.
+3.5.10	covered by smoke/pipeline baseline	┬√Ёртэштрэшх ъюыюэюъ; 6 ЎшЇЁ рфЁхё, 6 ЎшЇЁ ъюф.
+3.5.11	covered by smoke/pipeline baseline	╩юЁЁхъЄэюх юЇюЁьыхэшх яєёЄюую ышёЄшэур (Єюы№ъю тхъЄюЁ ёсЁюёр).
+3.5.12	covered by smoke/pipeline baseline	.LIST/.NLIST, .PAGE, эєьхЁрЎш  ёЄЁюъ, .REM.
+3.5.13	covered by smoke/pipeline baseline	┴рщЄют√х ъюьрэф√ ё B; ёяхЎъюьрэф√ ё трЁшрэЄюь; яхЁхїюф√ ёю ёьх∙хэшхь.
+3.5.14	covered by smoke/pipeline baseline	╧юьхЄър ' фы  яхЁхьх∙рхь√ї ёыют; ЄрсышЎр ёшьтюыют.
+3.6.1	covered by smoke/pipeline baseline	╤ююс∙хэшх: ёЄЁюър, яючшЎш , ъюф (A/Q/U/M/E/P), ЄхъёЄ.
+3.6.2	covered by smoke/pipeline baseline	╧Ёюфюыцхэшх ёсюЁъш яюёых ю°шсъш (шыш юёЄрэютър Ч яю ёяхЎшЇшърЎшш).
+3.6.3	covered by smoke/pipeline baseline	╨рчышўхэшх яЁхфєяЁхцфхэшщ ш ю°шсюъ.
+3.6.4	covered by smoke/pipeline baseline	═хёъюы№ъю ю°шсюъ т ёЄЁюъх Ч юсЁрсрЄ√тр■Єё .
+3.6.5	covered by smoke/pipeline baseline	╬°шсъш фшЁхъЄшт юЄышўр■Єё  юЄ ю°шсюъ ъюьрэф.
+3.6.6	covered by smoke/pipeline baseline	╤ў╕Єўшъш ю°шсюъ/яЁхфєяЁхцфхэшщ ш шЄюуютр  ётюфър.
+3.6.7	covered by smoke/pipeline baseline	─шруэюёЄшър яхЁхяюыэхэшщ ш эхфюяєёЄшь√ї Ёхцшьют.
+3.6.9	covered by smoke/pipeline baseline	╧Ёхфхы√: фышэр ёЄЁюъш, ўшёыю ёшьтюыют, ўшёыю ю°шсюъ.
+3.6.10	covered by smoke/pipeline baseline	╤яхЎшЇшўэ√х фы  1806┬╠2: эхфюяєёЄшь√щ ёяхЎъюф, эхтхЁэ√щ трЁшрэЄ, срщЄютр  ъюьрэфр ё эхяюфїюф ∙шь Ёхцшьюь.
+4.2.1	pending dedicated acceptance test	╧юффхЁцър сюы№°шї эрсюЁют ьръЁюёют.
+4.2.2	pending dedicated acceptance test	┬ыюцхээюёЄ№ ьръЁюёют ш ухэхЁрЎш  ъюфр ьръЁюёрьш.
+4.2.3	pending dedicated acceptance test	╦юъры№э√х ьхЄъш ш єэшъры№эюёЄ№ яЁш ьрёёют√ї т√чютрї.
+4.2.4	pending dedicated acceptance test	╬уЁрэшўхэш  уыєсшэ√ ш фшруэюёЄшър.
+4.3.2	pending dedicated acceptance test	╧юфртыхэшх ыюцэ√ї тхЄтхщ.
+4.3.3	pending dedicated acceptance test	─шруэюёЄшър юЄёєЄёЄтш  .ENDC.
+4.4.1	pending dedicated acceptance test	.WORD/.BYTE/.BLKW/.BLKB/.ASCII/.ASCIZ.
+4.4.2	pending dedicated acceptance test	┬√Ёртэштрэшх .EVEN/.ODD.
+4.4.3	pending dedicated acceptance test	┴юы№°шх ЄрсышЎ√ ш ёЄЁюъш.
+4.5.1	pending dedicated acceptance test	┴юы№°шх шёїюфэшъш: тЁхь  ш ярь Є№.
+4.5.2	pending dedicated acceptance test	╧Ёхфхы√ ўшёыр ёшьтюыют/ьхЄюъ/ьръЁюёют Ч фшруэюёЄшЁє■Єё .
+4.5.3	pending dedicated acceptance test	─хЄхЁьшэшЁютрээюёЄ№ яЁш сюы№°шї юс·╕ьрї.
+5.2.2	covered by smoke/pipeline baseline	╧Ёхфхы√ тыюцхээюёЄш/ёшьтюыют/ю°шсюъ фшруэюёЄшЁє■Єё .
+5.3.5	pending dedicated acceptance test	╧хЁхїюф√: уЁрэшЎ√, эхў╕Єэ√х ёьх∙хэш , ю°шсър фшрярчюэр.
+5.3.6	pending dedicated acceptance test	MUL/DIV: эхў╕Єэ√щ яЁш╕ьэшъ Ч ю°шсър.
+5.3.7	pending dedicated acceptance test	XOR #imm, MOV #X,#Y Ч ю°шсър.
+5.3.8	pending dedicated acceptance test	╤яхЎъюьрэф√: тёх трЁшрэЄ√ ш уЁрэшЎ√.
+5.3.10	pending dedicated acceptance test	╙ёыютэр  ёсюЁър: тыюцхээюёЄ№, ыюцэ√х тхЄтш, юЄёєЄёЄтшх .ENDC.
+5.3.11	pending dedicated acceptance test	ORG: тяхЁ╕ф/эрчрф/яютЄюЁэю; т√їюф чр уЁрэшЎ√ Ч ю°шсър.
+5.3.15	pending dedicated acceptance test	╦шёЄшэу: рфЁхё/ъюф/ьэхьюэшър, фюя. ёыютр, ю°шсъш, ёЄрсшы№эюёЄ№.
+5.3.16	pending dedicated acceptance test	╬сЁрч ярь Єш: ML/ST, addr >> 1, ъюЁЁхъЄэ√х срщЄ√.
+5.3.18	pending dedicated acceptance test	─шруэюёЄшър: ъюф√ A/Q/U/M/E/P, ёЄЁюър/яючшЎш , схч traceback.

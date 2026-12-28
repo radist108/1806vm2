@@ -1,0 +1,12 @@
+LZK_d4e1faed  CASE_0130                                                   PAGE 1
+
+000512                          .WORD 1
+
+SYMBOL TABLE
+
+START   = 000512
+
+ERRORS DETECTED:  0
+
+ABS.   001000
+WORDS  000001

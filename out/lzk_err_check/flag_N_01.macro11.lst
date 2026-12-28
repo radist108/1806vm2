@@ -1,0 +1,8 @@
+FN1                                                        MACRO-11                                                           PAGE 1
+ENTRY: 000000   WORDS: 0   DATA: 0
+
+00001         D                         .TITLE FN1
+00002         N                         MOV #88, R0
+00003                                   .END
+
+ERRORS DETECTED:  4

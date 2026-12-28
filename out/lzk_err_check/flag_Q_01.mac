@@ -1,0 +1,3 @@
+.TITLE FQ1
+MOV R0,R1,R2
+.END

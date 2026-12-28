@@ -1,0 +1,18 @@
+LZK_SYM_ERR                                                MACRO-11                                                           PAGE 1
+ENTRY: 000000   WORDS: 0   DATA: 0
+
+00001         D                         .TITLE LZK_SYM_ERR
+00002                                   .ASECT
+00003                                   . = 1000
+00004         U                         START:  MOV     UNDEF_TAB, R0
+00005                                   LOOP:   CLR     R1
+00006         M                         LOOP:   INC     R1
+00007                                   BR      FAR_TARGET
+00008                                   .EVEN
+00009         U                         .WORD   PHASE_SYM
+00010         D                         .OFFSET 2000
+00011                                   FAR_TARGET:
+00012                                   HALT
+00013                                   .END    START
+
+ERRORS DETECTED:  5

@@ -1,0 +1,2 @@
+START:  NOP
+        HALT

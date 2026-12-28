@@ -35,3 +35,12 @@
 1. Run targeted smoke/regression checks and `python -B build/run_corpus.py`.
 2. Update the affected row (`MATCH` / `PARTIAL` / `DEVIATION` / `XFAIL`) and `HEAD` in `ISA_STATUS.md`.
 3. Stage `ISA_STATUS.md` together with the code fix commit.
+
+## Synced State (16890b4)
+- Corpus baseline: `PASS: 4537, FAIL: 0` (`11.623s`, `build/run_corpus.py`).
+- Listing flags (`core/listing_1806.py`):
+  - `bex` / `src` / `sym`: **MATCH** (verified on `format_listing_text`).
+  - `reloc_markers` / `reloc_addrs` / `.LIST` & `.NLIST` stack: **MATCH** (boolean `reloc_markers` guarded against `TypeError`; dict markers and relocation sets preserved across stack copies).
+  - `seq`: **PARTIAL** (`seq=False` does not alter formatter output yet).
+  - `_decode_row_addr`: **DEVIATION** (octal/decimal heuristic pending review).
+  - Local label synthetic keys (`1$#41e0b0` in `meta["symbols"]`): **DEVIATION** (known scoping artifact).

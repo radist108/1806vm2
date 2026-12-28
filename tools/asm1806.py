@@ -150,8 +150,8 @@ def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
             return str(int(val, 16))
         return m.group(0)
 
-    expr = re.sub(r"'([^'\\]|\\.)'", lambda m: str(ord(m.group(1).encode("utf-8").decode("unicode_escape")[0]) if m.group(1).startswith("\\") else ord(m.group(1))), expr)
     expr = re.sub(r"\^([AODX])([A-Za-z0-9_]+)", repl_caret, expr, flags=re.I)
+expr = re.sub(r"'([^'\\]|\\.)'", lambda m: str(ord(m.group(1).encode("utf-8").decode("unicode_escape")[0]) if m.group(1).startswith("\\") else ord(m.group(1))), expr)
 
     def repl_tok(m: re.Match[str]) -> str:
         tok = m.group(0)
@@ -565,9 +565,9 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     emit_word(w)
             elif mnem in REG_SRC_OP:
                 pc_now = cur_sec().pc
-                reg = REG_MAP[ops[0].strip().upper()]
-                dst_m, ext = encode_operand(ops[1], symbols, pc_now, radix, pass_num)
-                emit_word(REG_SRC_OP[mnem] | (reg << 6) | dst_m, line)
+                src_m, ext = encode_operand(ops[0], symbols, pc_now, radix, pass_num)
+                reg = REG_MAP[ops[1].strip().upper()]
+                emit_word(REG_SRC_OP[mnem] | (reg << 6) | src_m, line)
                 for w in ext:
                     emit_word(w)
             elif mnem == "JSR":

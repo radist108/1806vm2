@@ -411,19 +411,16 @@ def preprocess_macro11(source: str) -> str:
         masked_code = _mask_angles(code)
         masked_code = normalize_radix_expr(masked_code)
 
-        # ??????????? ?????? ???????? ?????????, ?? ?????? ????? ? ???????????
-        for k, v in consts.items():
-            if not v.isdigit():
-                continue
-            if re.match(rf"^\s*{re.escape(k)}\s*:", masked_code):
-                continue
-            masked_code = re.sub(
-                rf"(?<![A-Za-z0-9_.$]){re.escape(k)}(?![A-Za-z0-9_.$])",
-                v,
-                masked_code,
-            )
-
-        # ??? @SYM ????????????? ??????? ??????? ?? ????????? ???????/??????
+        num_consts = {k: v for k, v in consts.items() if v.isdigit()}
+        if num_consts and not re.match(r"^\s*[A-Za-z_.$][A-Za-z0-9_.$]*\s*=(?!=)", masked_code):
+            keys = sorted(num_consts.keys(), key=len, reverse=True)
+            pat = re.compile(rf"(?<![A-Za-z0-9_.$@])(" + "|".join(re.escape(k) for k in keys) + r")(?![A-Za-z0-9_.$])")
+            def _sub_const(mm):
+                name = mm.group(1)
+                if masked_code[mm.end():].lstrip().startswith(":"):
+                    return name
+                return num_consts[name]
+            masked_code = pat.sub(_sub_const, masked_code)
         def _sub_indirect(mm):
             sym = mm.group(1)
             target = _resolve_alias(sym)
@@ -434,5 +431,5 @@ def preprocess_macro11(source: str) -> str:
         restored = _unmask_angles(masked_code)
         norm_lines.append(restored + (sep + comment if sep else ""))
 
-    source = _strip_listing_directives(source)
-    return "\n".join(norm_lines)
+    out = _strip_listing_directives("\n".join(norm_lines))
+    return out

@@ -200,19 +200,21 @@ def _reloc_char(addr: int | None, idx: int, opts: ListingOptions) -> str:
 
 
 def _decode_row_addr(addr, prev_addr: int | None) -> int | None:
-    if isinstance(addr, bool) or addr is None or not isinstance(addr, int):
+    if isinstance(addr, bool) or addr is None:
         return None
-    s = str(addr)
-    cand: int
-    if s.isdigit() and len(s) >= 3:
-        try:
-            cand = int(s, 8) & 0o177777
-        except ValueError:
-            cand = ((prev_addr + 2) & 0o177777) if prev_addr is not None else (addr & 0o177777)
-    else:
+    if isinstance(addr, int):
         cand = addr & 0o177777
+    elif isinstance(addr, str):
+        raw = addr.strip()
+        if not raw:
+            return None
+        try:
+            cand = (int(raw, 8) if raw.startswith("0") else int(raw, 0)) & 0o177777
+        except ValueError:
+            return None
+    else:
+        return None
 
-    # ?????? ?? ??????-8-?????? ??????? ???? 1008 -> 001760 ????? 001010
     if prev_addr is not None and cand > prev_addr + 0o100:
         cand = (prev_addr + 2) & 0o177777
     if prev_addr is not None and cand < prev_addr and (prev_addr - cand) <= 0o1000:
@@ -224,17 +226,26 @@ def _meta_addr_to_oct(val) -> int | None:
     if isinstance(val, bool) or val is None:
         return None
     if isinstance(val, int):
-        s = str(val)
-        if s.isdigit() and len(s) >= 3:
-            try:
-                return int(s, 8) & 0o177777
-            except ValueError:
-                return val & 0o177777
         return val & 0o177777
+    if isinstance(val, str):
+        raw = val.strip()
+        if not raw:
+            return None
+        try:
+            return (int(raw, 8) if raw.startswith("0") else int(raw, 0)) & 0o177777
+        except ValueError:
+            return None
     return None
 
 
+def public_symbols(symbols: dict | None) -> dict:
+    if not isinstance(symbols, dict):
+        return {}
+    return {k: v for k, v in symbols.items() if isinstance(k, str) and "$#" not in k}
+
+
 def _format_symbol_table(symbols: dict, opts: ListingOptions) -> list[str]:
+    symbols = public_symbols(symbols)
     entries: list[str] = []
     for name in sorted(symbols):
         val = symbols[name]

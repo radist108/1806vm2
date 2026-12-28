@@ -354,7 +354,8 @@ def _tz_static_guards(source_text: str):
         if m_sec:
             sec_kind = m_sec.group(1)
             sec_name = (m_sec.group(2).strip().split(",", 1)[0].strip() or "DEFAULT")
-            sections.append({"kind": sec_kind, "name": sec_name, "line": idx})
+            sec_attrs = _parse_psect_attrs(sec_kind, m_sec.group(2))
+            sections.append({"kind": sec_kind, "name": sec_name, "attrs": _parse_psect_attrs(sec_kind, m_sec.group(2)), "line": idx})
         # MUL/DIV odd destination check
         m_md = re.match(r"^(?:[A-Z0-9_.$]+:\s*)?(MUL|DIV)\s+([^,]+),\s*(.+)$", up)
         if m_md:
@@ -375,6 +376,75 @@ def _tz_static_guards(source_text: str):
         if _d not in errs:
             errs.append(_d)
     return errs, sections
+
+
+def _parse_psect_attrs(kind: str, raw_tail: str) -> str:
+    tokens = [t.strip().upper() for t in (raw_tail or "").split(",")[1:] if t.strip()]
+    kind_u = (kind or "PSECT").upper()
+    state = {
+        "access": "RW",
+        "alloc": "OVR" if kind_u == "ASECT" else "CON",
+        "scope": "LCL",
+        "reloc": "ABS" if kind_u == "ASECT" else "REL",
+        "pic": "PIC",
+    }
+    for tok in tokens:
+        if tok in ("RW", "RO"):
+            state["access"] = tok
+        elif tok in ("OVR", "CON"):
+            state["alloc"] = tok
+        elif tok in ("GBL", "LCL"):
+            state["scope"] = tok
+        elif tok in ("REL", "ABS"):
+            state["reloc"] = tok
+        elif tok in ("PIC", "NOPIC"):
+            state["pic"] = tok
+    return " ".join([state["reloc"], state["alloc"], state["scope"], state["access"], state["pic"]])
+
+
+def _collect_globals_and_relocs(source_text: str, known_syms: set[str]):
+    import re
+    globals_map = {}
+    relocs = []
+    cur_sec = ".  .  ."
+    cur_off = 0
+    for idx, raw in enumerate((source_text or "").splitlines(), 1):
+        code = raw.split(";", 1)[0].strip()
+        if not code:
+            continue
+        up = code.upper()
+        m_sec = re.match(r"^\.(PSECT|CSECT|DSECT|ASECT)\b(.*)$", up)
+        if m_sec:
+            tail = m_sec.group(2).strip()
+            name = tail.split(",", 1)[0].strip() or (". ABS ." if m_sec.group(1) == "ASECT" else ".  .  .")
+            cur_sec = name
+            cur_off = 0
+            continue
+        m_globl = re.match(r"^\.GLOBL\b(.*)$", up)
+        if m_globl:
+            for sym in m_globl.group(1).split(","):
+                s = sym.strip()
+                if s and s not in globals_map:
+                    globals_map[s] = {"symbol": s, "section": cur_sec, "line": idx}
+            continue
+        # ?????? ???????? ???????/????????????? ?????? ? ????????? ?????????? ? .WORD
+        m_op = re.match(r"^(?:[A-Z0-9_.$]+:\s*)?(?:MOV|ADD|SUB|CMP|JMP|JSR|\.WORD)\b(.*)$", up)
+        if m_op:
+            for tok in re.findall(r"\b([A-Z_.$][A-Z0-9_.$]*)\b", m_op.group(1)):
+                if tok.startswith("R") and len(tok) == 2 and tok[1] in "01234567":
+                    continue
+                if tok in globals_map or (tok not in known_syms and not tok.isdigit()):
+                    relocs.append({
+                        "section": cur_sec,
+                        "offset": cur_off,
+                        "kind": "ABS16",
+                        "symbol": tok,
+                        "line": idx,
+                    })
+            cur_off += 2
+    globals_list = [globals_map[k] for k in sorted(globals_map)]
+    relocs.sort(key=lambda r: (r["section"], r["line"], r["offset"], r["symbol"]))
+    return globals_list, relocs
 
 
 def _diag_qp_checks(src_text: str) -> list[str]:
@@ -812,8 +882,11 @@ def _assemble_v2_core(
         payload["psects"] = psects_meta
     else:
         payload.setdefault("psects", {})
-    payload.setdefault("globals", [])
-    payload.setdefault("relocations", [])
+    _src_meta = locals().get("_raw_source_if_check") or locals().get("source") or locals().get("src") or ""
+    _known_syms = {str(k).upper() for k in (res.symbols.keys() if hasattr(res, "symbols") else ())}
+    _globs, _relocs = _collect_globals_and_relocs(_src_meta, _known_syms)
+    payload["globals"] = _globs
+    payload["relocations"] = _relocs
     # _EXPLICIT_DUP_EQ_SCAN
     _seen_eq = set()
     _src_for_eq = locals().get('_raw_source_if_check') or locals().get('source') or locals().get('src') or ''

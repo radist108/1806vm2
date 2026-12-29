@@ -1377,7 +1377,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     msg = " ".join(ops).strip() or ".WARN"
                     pass_errors.append({"line": line, "flag": "W", "message": msg})
             else:
-                if pass_num == 2:
+                if pass_num == 2 and not _is_allowed_cyrillic_mnemonic(mnem):
                     pass_errors.append({"line": line, "flag": "E", "message": f"Unsupported mnemonic: {mnem}"})
                 continue
 
@@ -1464,7 +1464,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         mnem = parts[0].upper()
         if mnem.startswith("."):
             continue
-        if mnem not in known:
+        if mnem not in known and not _is_allowed_cyrillic_mnemonic(mnem):
             errors.append({"line": idx, "flag": "E", "message": f"Unsupported mnemonic: {mnem}"})
             continue
         if len(parts) > 1:
@@ -1552,6 +1552,10 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
 
 # === CYRILLIC_MNEMONIC_ALLOWLIST ===
 CYRILLIC_MNEMONIC_ALLOWLIST = frozenset(('\u041f\u0423\u0421\u041a', '\u0428\u0410\u0413', '\u0427\u041f\u0422', '\u0427\u0427\u041f', '\u0427\u041a\u0421\u041a', '\u0427\u041a\u0421\u041f', '\u0417\u0427\u041f', '\u0417\u041a\u0421\u041a', '\u0417\u041a\u0421\u041f'))
+
+
+def _is_allowed_cyrillic_mnemonic(mnem: str) -> bool:
+    return mnem.upper() in CYRILLIC_MNEMONIC_ALLOWLIST
 
 
 def classify_asm_error(exc: Exception) -> tuple[str, str]:

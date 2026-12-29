@@ -313,5 +313,16 @@ class TestSpec80ChaptersComplete(unittest.TestCase):
         self.assertIn("ALIGNED", syms)
 
 
+
+    def test_14_listing_contract_and_error_flags(self) -> None:
+        import tools.asm1806 as asm
+
+        res = self._assemble("MOV #1, R0\nMOV UNDEF_SYM, R1\n.END\n")
+        listing = res.get("listing_text") or asm.format_macro11_listing(res)
+        self.assertIsInstance(listing, str)
+        self.assertIn("U", "".join(str(e.get("flag", "")) for e in res.get("errors", [])))
+        self.assertGreater(len(listing.splitlines()), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

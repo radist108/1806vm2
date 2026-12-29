@@ -251,5 +251,21 @@ class TestSpec80ChaptersComplete(unittest.TestCase):
         self.assertIn("START", res.get("symbols", {}))
 
 
+
+    def test_04_data_directives_rad50_ascii_and_blocks(self) -> None:
+        prog = (
+            ".ASCII \"AB\"\n"
+            ".ASCIZ \"CD\"\n"
+            ".RAD50 /ABC/\n"
+            ".BLKW 2\n"
+            ".BLKB 3\n"
+            ".END\n"
+        )
+        res = self._assemble(prog)
+        self.assertEqual(res.get("errors", []), [])
+        code = res.get("code", b"")
+        self.assertGreaterEqual(len(code), 12)
+
+
 if __name__ == "__main__":
     unittest.main()

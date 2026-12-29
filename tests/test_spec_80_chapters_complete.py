@@ -184,5 +184,20 @@ class TestSpec80ChaptersComplete(unittest.TestCase):
             self.assertIn("message", err)
 
 
+
+    def test_13_unmatched_endc_and_duplicate_u_dedup(self) -> None:
+        res_endc = self._assemble("NOP\n.ENDC\n.END\n")
+        self.assertTrue(any(e.get("flag") == "Z" for e in res_endc.get("errors", [])))
+
+        res_u = self._assemble("MOV MISSING_A, R0\n.END\n")
+        u_errs = [e for e in res_u.get("errors", []) if e.get("flag") == "U"]
+        self.assertEqual(len(u_errs), 1)
+
+    def test_43_error_list_is_list_of_dicts(self) -> None:
+        res = self._assemble("MOV #1, R0\n.END\n")
+        self.assertEqual(res.get("errors", []), [])
+        self.assertIsInstance(res.get("listing", []), list)
+
+
 if __name__ == "__main__":
     unittest.main()

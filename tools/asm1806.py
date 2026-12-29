@@ -1802,6 +1802,18 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             post_seen.add(_key)
             post_dedup.append(_item)
     errors = post_dedup
+    _by_fm: dict[tuple[str, str], dict] = {}
+    _order_fm: list[tuple[str, str]] = []
+    for _e in errors:
+        _k = (str(_e.get("flag", "")), str(_e.get("message", "")))
+        if _k not in _by_fm:
+            _by_fm[_k] = _e
+            _order_fm.append(_k)
+        else:
+            _prev = _by_fm[_k]
+            if isinstance(_prev.get("line"), int) and not isinstance(_e.get("line"), int):
+                _by_fm[_k] = _e
+    errors = [_by_fm[_k] for _k in _order_fm]
     result['errors'] = errors
 
     result["listing_text"] = format_macro11_listing(result)

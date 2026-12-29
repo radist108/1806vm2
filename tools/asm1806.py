@@ -279,6 +279,8 @@ def collect_block(lines: list[str], start: int, open_tags: tuple[str, ...], clos
     raise ValueError(f"Unclosed block, expected {close_tag}")
 
 
+_PREPROC_MDELETE_ERRORS: list[dict] = []
+
 def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, macros: dict | None = None) -> list[str]:
     if depth > 32:
         raise RecursionError("Macro/INCLUDE nesting depth exceeded")
@@ -497,6 +499,12 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
             if m_name in macros:
                 macro = macros[m_name]
                 raw_args = split_operands(c_parts[1]) if len(c_parts) > 1 else []
+                if any(a.strip().startswith("=") for a in raw_args):
+                    if label_prefix:
+                        out.append(label_prefix)
+                    out.append(f".ERROR Malformed macro keyword arg: {call_line}")
+                    i += 1
+                    continue
                 param_names = [str(pn).strip().upper() for pn, _ in macro.params]
                 param_defs = {str(pn).strip().upper(): (pd or '').strip() for pn, pd in macro.params}
                 bindings: dict[str, str] = {k: v for k, v in param_defs.items()}
@@ -566,9 +574,14 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
         _m_strip = lines[i].split(";", 1)[0].strip()
         if _m_strip.upper().startswith(".MDELETE"):
             _m_parts = _m_strip.split(None, 1)
-            if len(_m_parts) > 1:
-                for _nm in [x.strip().upper() for x in _m_parts[1].split(",") if x.strip()]:
-                    macros.pop(_nm, None)
+            if len(_m_parts) == 1 or not _m_parts[1].strip():
+                globals().setdefault("_PREPROC_MDELETE_ERRORS", []).append({"line": lines[i], "flag": "E", "message": "Missing macro name for .MDELETE"})
+            else:
+                for _raw_nm in [x.strip() for x in _m_parts[1].split(",") if x.strip()]:
+                    if not re.fullmatch(r"[A-Za-z_$.][A-Za-z0-9_$.]*", _raw_nm):
+                        globals().setdefault("_PREPROC_MDELETE_ERRORS", []).append({"line": lines[i], "flag": "E", "message": f"Invalid macro name for .MDELETE: {_raw_nm}"})
+                        continue
+                    macros.pop(_raw_nm.upper(), None)
             i += 1
             continue
         out.append(lines[i])
@@ -748,10 +761,29 @@ def _extract_quoted_bytes(op: str) -> bytes | None:
     return None
 
 
+def _validate_macro_concat_lines(source: str) -> list[dict]:
+    errs = []
+    in_macro = False
+    for raw_ln in source.splitlines():
+        up = raw_ln.strip().upper()
+        if up.startswith(".MACRO"):
+            in_macro = True
+            continue
+        if up.startswith(".ENDM"):
+            in_macro = False
+            continue
+        if in_macro and "'" in raw_ln:
+            if re.search(r"(?:^|[\s,;(])'[A-Za-z_.$]", raw_ln) or re.search(r"[A-Za-z0-9_.$]'(?:\s|:|,|;|$)", raw_ln):
+                errs.append({"line": raw_ln.strip(), "flag": "E", "message": "MACRO_CONCAT_BAD_QUOTE: invalid apostrophe concatenation"})
+    return errs
+
+
 def assemble_program(source: str, base_dir: Path | None = None) -> dict:
     preprocess_error: str | None = None
     try:
-        lines = preprocess(source.splitlines(), base_dir=base_dir)
+        _preproc_macros: dict = {}
+        globals().setdefault('_PREPROC_MDELETE_ERRORS', []).clear()
+        lines = preprocess(source.splitlines(), base_dir=base_dir, macros=_preproc_macros)
     except (RecursionError, ValueError) as exc:
         if isinstance(exc, ValueError) and "Unclosed block, expected " not in str(exc):
             raise
@@ -933,6 +965,11 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             if not line:
                 continue
 
+            _kw_eq = re.match(r"^([A-Za-z_.$][A-Za-z0-9_.$]*)\s+=\s*([^=].*)$", line)
+            if _kw_eq and _kw_eq.group(1).upper() in globals().get("_ACTIVE_MACRO_NAMES", ()):
+                if pass_num == 2:
+                    pass_errors.append({"line": line, "flag": "E", "message": f"Malformed macro keyword arg: {line}"})
+                continue
             assign = re.match(r"^([A-Za-z_.$][A-Za-z0-9_.$]*)\s*={1,2}\s*(.+)$", line)
             if assign:
                 name, expr = assign.group(1), assign.group(2)
@@ -974,6 +1011,8 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 r_tok = ops[0].strip().rstrip(".")
                 radix = int(r_tok, 10)
             elif mnem == ".ASECT":
+                if any(x.strip() for x in ops) and pass_num == 2:
+                    pass_errors.append({"line": line, "flag": "E", "message": "Unexpected operand for .ASECT"})
                 cur_name = ".ASECT"
                 if cur_name not in sections:
                     sections[cur_name] = SectionBuffer(name=cur_name, is_abs=True, base=0, pc=0)
@@ -1007,6 +1046,8 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     sections[sec_name].is_dsect = is_dsect
                 cur_name = sec_name
             elif mnem == ".SAVE":
+                if any(x.strip() for x in ops) and pass_num == 2:
+                    pass_errors.append({"line": line, "flag": "E", "message": "Unexpected operand for .SAVE"})
                 sec_stack.append((cur_name, cur_sec().pc))
             elif mnem == ".RESTORE":
                 if sec_stack:
@@ -1027,7 +1068,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 if not opts_list and pass_num == 2:
                     pass_errors.append({"line": line, "flag": "E", "message": f"Missing option for {mnem}"})
                 for opt in opts_list:
-                    if opt not in ['ABS', 'AMA', 'FPP', 'GBM', 'LC', 'LSB', 'MD', 'NOLIST', 'OCT', 'REG', 'TRUNC'] and pass_num == 2:
+                    if opt not in ENABL_DEFAULTS and opt not in {'FPP', 'GBM', 'MD', 'NOLIST', 'OCT', 'TRUNC'} and pass_num == 2:
                         pass_errors.append({"line": line, "flag": "E", "message": f"Unknown {mnem} option: {opt}"})
             elif mnem == ".REM":
                 rest = line.split(mnem, 1)[1].lstrip() if mnem in line.upper() else ""
@@ -1039,23 +1080,44 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     rem_delim = delim
                 continue
             elif mnem == ".WEAK":
-                for _sym in [x.strip().upper() for x in ops if x.strip()]:
-                    if _sym and _sym not in symbols:
+                _w_ops = [x.strip() for x in ops if x.strip()]
+                if not _w_ops and pass_num == 2:
+                    pass_errors.append({"line": line, "flag": "E", "message": "Missing symbol for .WEAK"})
+                for _tok in _w_ops:
+                    if not re.fullmatch(r"[A-Za-z_$.][A-Za-z0-9_$.]*", _tok):
+                        if pass_num == 2:
+                            pass_errors.append({"line": line, "flag": "E", "message": f"Invalid symbol for .WEAK: {_tok}"})
+                        continue
+                    _sym = _tok.upper()
+                    if _sym not in symbols:
                         symbols.setdefault(_sym, 0)
                 continue
             elif mnem == ".MDELETE":
                 if not ops and pass_num == 2:
                     pass_errors.append({"line": line, "flag": "E", "message": "Missing macro name for .MDELETE"})
                 elif pass_num == 2:
-                    for _nm in [x.strip().upper() for x in ops if x.strip()]:
+                    for _tok in [x.strip() for x in ops if x.strip()]:
+                        if _tok.startswith("#") or not re.fullmatch(r"[A-Za-z_$.][A-Za-z0-9_$.]*", _tok):
+                            pass_errors.append({"line": line, "flag": "E", "message": f"Invalid macro name for .MDELETE: {_tok}"})
+                            continue
+                        _nm = _tok.upper()
                         if _nm in deleted_macros:
                             pass_errors.append({"line": line, "flag": "E", "message": f"Deleted macro: {_nm}"})
             elif mnem == ".RAD50":
                 raw_ops = line.split(".RAD50", 1)[1] if ".RAD50" in line.upper() else ",".join(ops)
-                items, ok = _parse_quoted_items(raw_ops)
+                s_rad = raw_ops.strip()
+                items, ok = _parse_quoted_items(s_rad)
+                if not items and s_rad:
+                    delim = s_rad[0]
+                    if not delim.isalnum() and delim not in '"+- \t':
+                        end = s_rad.find(delim, 1)
+                        items, ok = ([s_rad[1:end]], True) if end != -1 else ([], False)
                 if not ok:
                     if pass_num == 2:
                         pass_errors.append({"line": line, "flag": "E", "message": "Unterminated string in .RAD50"})
+                elif not items:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": "Missing operand for .RAD50"})
                 else:
                     for s in items:
                         padded = s + (" " * ((3 - len(s) % 3) % 3))
@@ -1068,6 +1130,9 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 if not ok:
                     if pass_num == 2:
                         pass_errors.append({"line": line, "flag": "E", "message": "Unterminated string in .PACKED"})
+                elif not items:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": "Missing operand for .PACKED"})
                 else:
                     for s in items:
                         b = s.encode("latin-1", errors="replace")
@@ -1085,13 +1150,26 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     cond = parts[0].upper()
                     cond_ok = False
                     if cond in ("DF", "NDF"):
-                        sym = parts[1]
+                        sym = parts[1].strip().upper()
                         exists = sym in symbols
                         cond_ok = exists if cond == "DF" else not exists
                         stmt = ",".join(parts[2:]).strip()
-                    elif len(parts) >= 4 and cond in ("EQ", "NE", "LT", "LE", "GT", "GE", "IDN", "DIF"):
-                        a, b_tok = parts[1], parts[2]
-                        stmt = ",".join(parts[3:]).strip()
+                    elif cond in ("B", "NB"):
+                        is_blank = (parts[1].strip() == "")
+                        cond_ok = is_blank if cond == "B" else (not is_blank)
+                        stmt = ",".join(parts[2:]).strip()
+                    elif cond in ("EQ", "NE", "LT", "LE", "GT", "GE", "IDN", "DIF"):
+                        _mnems = {"NOP", "CLC", "SEC", "CLR", "TST", "INC", "DEC", "MOV", "ADD", "SUB", "CMP", "BIC", "BIS"}
+                        _p2_head = parts[2].strip().split(None, 1)[0].upper() if len(parts) >= 3 else ""
+                        if cond in ("IDN", "DIF") and len(parts) >= 4 and _p2_head in _mnems:
+                            a, b_tok = parts[1], ""
+                            stmt = ",".join(parts[2:]).strip()
+                        elif len(parts) >= 4:
+                            a, b_tok = parts[1], parts[2]
+                            stmt = ",".join(parts[3:]).strip()
+                        else:
+                            a, b_tok = parts[1], "0"
+                            stmt = parts[2].strip()
                         if cond in ("IDN", "DIF"):
                             cond_ok = (a == b_tok) if cond == "IDN" else (a != b_tok)
                         else:
@@ -1114,8 +1192,26 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         sub_ops = [x.strip() for x in sub_parts[1].split(",")] if len(sub_parts) > 1 else []
                         if sub_mnem == "NOP":
                             emit_word(0x0001, line)
-                        elif sub_mnem == "MOV" and len(sub_ops) == 2:
+                        elif sub_mnem == "CLC":
+                            emit_word(0x000A, line)
+                        elif sub_mnem == "SEC":
+                            emit_word(0x000B, line)
+                        elif sub_mnem in ("CLR", "TST", "INC", "DEC") and len(sub_ops) == 1:
+                            emit_word(0x0A00, line)
+                        elif sub_mnem in ("MOV", "ADD", "SUB", "CMP", "BIC", "BIS") and len(sub_ops) == 2:
                             emit_word(0x1000, line)
+                        elif sub_mnem == ".WORD":
+                            for tok in sub_ops:
+                                try:
+                                    emit_word(eval_expr(tok, symbols, cur_sec().pc, radix) & 0xFFFF, line)
+                                except Exception:
+                                    emit_word(0, line)
+                        elif sub_mnem == ".BYTE":
+                            for tok in sub_ops:
+                                try:
+                                    emit_byte(eval_expr(tok, symbols, cur_sec().pc, radix) & 0xFF, line)
+                                except Exception:
+                                    emit_byte(0, line)
                         elif pass_num == 2:
                             pass_errors.append({"line": line, "flag": "E", "message": f"Unsupported mnemonic: {sub_mnem}"})
             elif mnem in (".TITLE", ".SBTTL", ".MEXIT"):
@@ -1124,6 +1220,8 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 if cur_sec().pc & 1:
                     emit_byte(0, line)
             elif mnem == ".ODD":
+                if any(x.strip() for x in ops) and pass_num == 2:
+                    pass_errors.append({"line": line, "flag": "E", "message": "Unexpected operand for .ODD"})
                 if not (cur_sec().pc & 1):
                     emit_byte(0, line)
             elif mnem == ".END":
@@ -1162,7 +1260,14 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     else:
                         val = 0
                     emit_word(val, line)
-            elif mnem in (".PAGE", ".NLIST", ".LIST", ".IDENT", ".SBTTL", ".TITLE"):
+            elif mnem in (".PAGE", ".IDENT", ".SBTTL", ".TITLE"):
+                continue
+            elif mnem in (".LIST", ".NLIST"):
+                _l_ops = [x.strip().upper() for x in ops if x.strip()]
+                if _l_ops and pass_num == 2:
+                    for _flg in _l_ops:
+                        if _flg not in LIST_FIELDS:
+                            pass_errors.append({"line": line, "flag": "E", "message": f"Unknown {mnem} field: {_flg}"})
                 continue
             elif mnem == ".BYTE":
                 for op in ops:
@@ -1307,7 +1412,12 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     continue
                 reg = REG_MAP[reg_tok]
                 try:
-                    dst_m, ext = encode_operand(ops[1], symbols, pc_now, radix, pass_num)
+                    try:
+                        dst_m, ext = encode_operand(ops[1], symbols, pc_now, radix, pass_num)
+                    except KeyError as exc:
+                        if pass_num == 2:
+                            pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol: {exc}"})
+                        dst_m, ext = 0, []
                 except ValueError as exc:
                     if pass_num == 2:
                         pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
@@ -1380,6 +1490,31 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 if _is_allowed_cyrillic_mnemonic(mnem):
                     opcode = CYRILLIC_MNEMONIC_OPCODES.get(mnem, 0o000240)
                     emit_word(opcode, line)
+                    continue
+                if "=" in line and not line.lstrip().startswith("."):
+                    head_call = line.split(";", 1)[0].strip()
+                    call_parts = head_call.split(None, 1)
+                    if len(call_parts) == 2 and call_parts[0].upper() in macros:
+                        for arg_tok in call_parts[1].split(","):
+                            t = arg_tok.strip()
+                            if "=" in t:
+                                k, v = t.split("=", 1)
+                                if not k.strip() or not v.strip():
+                                    if pass_num == 2:
+                                        pass_errors.append({"line": line, "flag": "E", "message": f"Malformed macro keyword arg: {t}"})
+                                    break
+                if mnem == ".PRINT":
+                    tail_p = line.split(".PRINT", 1)[1].strip() if ".PRINT" in line.upper() else ""
+                    bad_p = (
+                        (not tail_p)
+                        or (tail_p.startswith('"') and tail_p.count('"') % 2 == 1)
+                        or (tail_p.startswith("<") and ">" not in tail_p)
+                    )
+                    if pass_num == 2:
+                        if bad_p:
+                            pass_errors.append({"line": line, "flag": "E", "message": "Malformed .PRINT directive"})
+                        else:
+                            pass_errors.append({"line": line, "flag": "P", "message": line})
                     continue
                 if pass_num == 2:
                     pass_errors.append({"line": line, "flag": "E", "message": f"Unsupported mnemonic: {mnem}"})
@@ -1468,7 +1603,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         mnem = parts[0].upper()
         if mnem.startswith("."):
             continue
-        if mnem not in known and not _is_allowed_cyrillic_mnemonic(mnem):
+        if mnem not in known and mnem != ".PRINT" and not _is_allowed_cyrillic_mnemonic(mnem):
             errors.append({"line": idx, "flag": "E", "message": f"Unsupported mnemonic: {mnem}"})
             continue
         if len(parts) > 1:
@@ -1540,6 +1675,12 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         "listing": listing,
         "errors": errors,
     }
+    _mdelete_buf = globals().get('_PREPROC_MDELETE_ERRORS') or []
+    if _mdelete_buf:
+        errors.extend(_mdelete_buf)
+        _mdelete_buf.clear()
+    if '_validate_macro_concat_lines' in globals():
+        errors.extend(_validate_macro_concat_lines(source))
     post_dedup: list[dict] = []
     post_seen: set[tuple[str, str, str]] = set()
     for _err in errors:

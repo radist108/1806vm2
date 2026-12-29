@@ -178,6 +178,12 @@ def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
             return str(symbols.get("NARG", 0))
         if re.fullmatch(r"[0-9A-Fa-f]+\.?", tok):
             return str(parse_number(tok, radix))
+        if tok == "$":
+            return str(pc)
+        if re.fullmatch(r"\d+\$", tok):
+            for key in (f"__LOCAL_{tok}", f"LOC_{tok}", tok):
+                if key in symbols:
+                    return str(symbols[key])
         raise KeyError(f"Unknown symbol: {tok}")
 
     py_expr = re.sub(r"\b[A-Za-z_$][A-Za-z0-9_$]*\.?|\.", repl_tok, expr)
@@ -231,21 +237,10 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
         for raw in body:
             line = raw
             for k, v in ordered:
-                # MACRO-11 parameter delimiter (') and word/identifier boundaries
-                line = re.sub(
-                    rf"(?<![A-Za-z0-9_$]){re.escape(k)}'(?![A-Za-z0-9_$])",
-                    v,
-                    line,
-                    flags=re.I,
-                )
-                line = re.sub(
-                    rf"(?<![A-Za-z0-9_$]){re.escape(k)}(?![A-Za-z0-9_$])",
-                    v,
-                    line,
-                    flags=re.I,
-                )
+                line = re.sub(rf"\\'?{re.escape(k)}(?![A-Za-z0-9_$])", v, line, flags=re.I)
+                line = re.sub(rf"(?<![A-Za-z0-9_$]){re.escape(k)}'(?![A-Za-z0-9_$])", v, line, flags=re.I)
+                line = re.sub(rf"(?<![A-Za-z0-9_$]){re.escape(k)}(?![A-Za-z0-9_$])", v, line, flags=re.I)
             line = re.sub(r"\\$", f"L{local_id}_", line)
-            # __LOCAL_LABEL_GLUE_FIX__
             line = re.sub(r"([A-Za-z0-9_$])'(?=[A-Za-z0-9_$])", r"\1", line)
             line = re.sub(r"(?<![A-Za-z0-9_])([0-9]+)\$", rf"L{local_id}_\1", line)
             expanded.append(line)
@@ -333,19 +328,35 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
             m_name = c_parts[0].upper()
             if m_name in macros:
                 macro = macros[m_name]
-                c_args = [unwrap_angle(a) for a in split_operands(c_parts[1])] if len(c_parts) > 1 else []
-                bindings: dict[str, str] = {"NARG": str(len(c_args))}
-                for idx, (p_name, p_def) in enumerate(macro.params):
-                    p_name = re.sub(r'[^A-Za-z0-9_$.]', '', p_name)
-                    if idx < len(c_args) and c_args[idx] != "":
-                        bindings[p_name] = c_args[idx]
-                    elif p_def is not None:
-                        bindings[p_name] = p_def
-                    else:
-                        bindings[p_name] = ""
-                seq += 1
+                raw_args = split_operands(c_parts[1]) if len(c_parts) > 1 else []
+                param_names = [str(pn).strip().upper() for pn, _ in macro.params]
+                param_defs = {str(pn).strip().upper(): (pd or '').strip() for pn, pd in macro.params}
+                bindings: dict[str, str] = {k: v for k, v in param_defs.items()}
+                pos_idx = 0
+                narg_cnt = 0
+                for raw_a in raw_args:
+                    a_str = raw_a.strip()
+                    if '=' in a_str:
+                        k_raw, v_raw = [x.strip() for x in a_str.split('=', 1)]
+                        k_up = re.sub(r'[^A-Za-z0-9_$.]', '', k_raw).upper()
+                        v_clean = unwrap_angle(v_raw).strip()
+                        if k_up in param_defs:
+                            if v_clean != '':
+                                bindings[k_up] = v_clean
+                                narg_cnt += 1
+                            else:
+                                bindings[k_up] = param_defs[k_up]
+                            continue
+                    v_clean = unwrap_angle(a_str).strip()
+                    if v_clean != '':
+                        narg_cnt += 1
+                        if pos_idx < len(param_names):
+                            bindings[param_names[pos_idx]] = v_clean
+                    pos_idx += 1
+                bindings['NARG'] = str(narg_cnt)
                 if label_prefix:
                     out.append(label_prefix)
+                seq += 1
                 out.extend(expand_body(macro.body, bindings, seq))
                 i += 1
                 continue
@@ -507,6 +518,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         order.append(cur_name)
         radix = 8
         cond_stack: list[tuple[bool, bool]] = []  # (active, seen_true)
+        local_gen = 0
 
         def is_active() -> bool:
             return all(a for a, _ in cond_stack)
@@ -590,7 +602,11 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 lbl, after = line.split(":", 1)
                 lbl = lbl.strip()
                 if lbl:
-                    symbols[lbl] = cur_sec().pc & 0xFFFF
+                    if re.fullmatch(r"\d+\$", lbl):
+                        symbols[f"__L{local_gen}_{lbl}"] = cur_sec().pc & 0xFFFF
+                    else:
+                        local_gen += 1
+                        symbols[lbl] = cur_sec().pc & 0xFFFF
                 line = after.strip()
                 if not line:
                     break
@@ -668,7 +684,14 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 base = BRANCH_OPCODES[mnem]
                 pc_now = cur_sec().pc
                 if pass_num == 2:
-                    target = eval_expr(ops[0], symbols, pc_now, radix)
+                    op0 = ops[0].strip()
+                    if re.fullmatch(r"\d+\$", op0) and f"__L{local_gen}_{op0}" in symbols:
+                        target = symbols[f"__L{local_gen}_{op0}"]
+                    else:
+                        if op0 in symbols:
+                            target = symbols[op0]
+                        else:
+                            target = eval_expr(ops[0], symbols, pc_now, radix)
                     offset = (target - (pc_now + 2)) // 2
                     if not (-128 <= offset <= 127):
                         raise ValueError(f"Branch out of range at {pc_now:o}: {ops[0]}")
@@ -783,7 +806,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 body = rest.strip()
             else:
                 break
-        if not body or "=" in body.split(None, 1)[0]:
+        if not body or re.match(r"^[A-Za-z_.$][A-Za-z0-9_.$]*\s*={1,2}\s*.+$", body):
             continue
         parts = body.split(None, 1)
         mnem = parts[0].upper()
@@ -800,7 +823,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 if token.startswith("'") or token.startswith("^"):
                     continue
                 up = token.upper()
-                if up in REG_MAP or token in symbols or up in symbols:
+                if up in REG_MAP or token in symbols or up in symbols or re.fullmatch(r"\d+\$", token):
                     continue
                 try:
                     parse_number(token, 8)

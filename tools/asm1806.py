@@ -138,15 +138,15 @@ def parse_number(token: str, default_radix: int) -> int:
 
 def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
     expr = expr.strip()
-    if "<" in expr and ">" in expr:
+    if "<" in expr or ">" in expr:
         expr_prot = expr.replace("<<", "__ASM_SHL__").replace(">>", "__ASM_SHR__")
         for _ in range(16):
             nxt = re.sub(r"<([^<>]+)>", r"(\1)", expr_prot)
             if nxt == expr_prot:
                 break
             expr_prot = nxt
-        expr_prot = re.sub(r"(?<!<)<(?!<)", "(", expr_prot)
-        expr_prot = re.sub(r"(?<!>)>(?!>)", ")", expr_prot)
+        if "<" in expr_prot or ">" in expr_prot:
+            raise ValueError(f"Unbalanced angle brackets in expression: {expr!r}")
         expr = expr_prot.replace("__ASM_SHL__", "<<").replace("__ASM_SHR__", ">>").strip()
     if expr == ".":
         return pc
@@ -216,7 +216,7 @@ def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
         return eval(expr_str, {"__builtins__": {}}, {})
     try:
         val = _eval_py_expr(py_expr)
-    except SyntaxError as exc:
+    except (SyntaxError, ZeroDivisionError, OverflowError, TypeError) as exc:
         raise ValueError(f"Bad expression {expr!r} -> {py_expr!r}: {exc}") from exc
     return int(val)
 
@@ -571,12 +571,19 @@ def _extract_quoted_bytes(op: str) -> bytes | None:
 
 
 def assemble_program(source: str, base_dir: Path | None = None) -> dict:
-    lines = preprocess(source.splitlines(), base_dir=base_dir)
+    preprocess_error: str | None = None
+    try:
+        lines = preprocess(source.splitlines(), base_dir=base_dir)
+    except RecursionError as exc:
+        preprocess_error = str(exc)
+        lines = []
     symbols: dict[str, int] = {}
     start_addr: int | None = None
     sections: dict[str, SectionBuffer] = {}
     order: list[str] = []
     pass_errors: list[dict] = []
+    if preprocess_error:
+        pass_errors.append({'line': '<preprocess>', 'flag': 'E', 'message': preprocess_error})
 
     def run_pass(pass_num: int) -> None:
         nonlocal start_addr
@@ -1013,6 +1020,9 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 except ValueError:
                     errors.append({"line": idx, "flag": "U", "message": f"Unknown symbol: {token}"})
 
+    if preprocess_error and not listing:
+        listing.append((0, b"", f"; ERROR: {preprocess_error}"))
+        errors.append({"line": 1, "flag": "E", "message": preprocess_error})
     result = {
         "code": bytes(merged),
         "symbols": symbols,

@@ -1,0 +1,14 @@
+﻿Продолжаем разработку полноценного макроассемблера PDP-11/1806 в репозитории C:\1806VM2.
+
+Текущая база:
+- Репозиторий: C:\1806VM2, ветка main, ориентир baseline-lzk-clean (проверь git log -n 3 --oneline --decorate и закоммить незафиксированные правки JMP/.DSECT, если они ещё в working tree).
+- Архитектура: tools/asm1806.py (SectionBuffer, run_pass, SINGLE_OP/DOUBLE_OP, диспетчер), tools/corpus_metrics.py, тесты в tests/.
+- Подтверждённое состояние lzk_master: actionable_bugs = 0, compat_gaps = 0, expected_negatives = 178, unittest = 36/36 OK.
+
+Правила работы:
+1. Не ронять 36/36 unittest и не возвращать actionable_bugs / compat_gaps в lzk_master.
+2. Перед крупными правками читать актуальные отчёты docs/status_report.txt и docs/roadmap_and_progress.txt.
+3. После каждого слоя проверять PYTHONPATH=C:\1806VM2, corpus_metrics и unittest, фиксировать коммит и обновлять тег baseline-lzk-clean при стабилизации.
+
+Следующая задача:
+Реализовать и покрыть тестами следующий слой макродвижка в tools/asm1806.py (начни с .MEXIT, вложенных раскрытий, локальных меток макросов и .IRP/.IRPC, затем .NARG/.NCHR/.NTYPE и стек условий .IF/.ELSE/.ELSEIF/.ENDC).

@@ -1,0 +1,84 @@
+﻿STATUS REPORT — 1806VM2 MACRO ASSEMBLER
+Timestamp: 2026-12-29 23:40:28
+Branch/Tag: main / baseline-lzk-clean
+
+== GIT LOG ==
+cb6a771 (HEAD -> main, tag: baseline-lzk-clean) Add JMP opcode and .DSECT dummy section support in asm1806
+ac6cf87 Classify .ERROR/.WARN, accept .ORG/.HALT in asm1806
+d9a462d Zero actionable_bugs and add compat handlers for .GLOBL/.ERROR/.WARN
+ba7d577 Normalize whitespace before autoincrement plus in asm1806
+7a40f50 Classify remaining lzk_master negative symbol and expression cases
+2663504 (tag: baseline-lzk-65) Normalize macro counters, quoted NCHR/NTYPE, and corpus metrics buckets
+
+== GIT STATUS ==
+
+== CORPUS METRICS (RAW) ==
+{'root': 'corpus/macro_matrix/cases', 'raw_files': 380, 'clean_files': 0, 'dropped_errors': 760, 'top_mnems': [], 'dir_candidates': {}, 'top_others': [], 'buckets': {}}
+{'root': 'corpus/lzk_master/cases', 'raw_files': 201, 'clean_files': 118, 'dropped_errors': 761, 'top_mnems': [('1.', 2), ('2>,', 2), ('L', 2), ('R1', 2), ('20', 1), ('20.', 1), ('2.', 1), ('8.', 1), ('4.', 1), ('177773.', 1), ('8', 1), ('101', 1), ('102101', 1), ('U.', 1), ('M.', 1)], 'dir_candidates': {}, 'top_others': [('Unknown symbol', 63), ('Unmatched .ENDC', 13), ('Unbalanced angle brackets in expression', 9), ('Macro/INCLUDE nesting depth exceeded', 7), ("Bad expression '1/0' -> '1/0'", 7), ('Expected two operands in MOV', 6), ('Branch out of range at 0', 5), ('Invalid register in autoincrement', 4), ('Unclosed block, expected .ENDM', 4), ('"msg"', 4), ("Bad expression '1 2' -> '1 2'", 4), ('Invalid register', 4)], 'buckets': {'expected_negatives': 178}}
+
+== UNITTEST (VERBOSE) ==
+python : test_error_fixtures_report_flags_in_listing (test_asm1806.TestAsm1806Corpus.test_error_fixtures_report_flags_in_li
+sting) ... ok
+строка:9 знак:15
++ $testsOut   = python -m unittest discover -s tests -v 2>&1 | Out-Stri ...
++               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_error_fixt...listing) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_positive_fixtures_corpus (test_asm1806.TestAsm1806Corpus.test_positive_fixtures_corpus) ... ok
+test_assemble_program_basic_mov_and_branch (test_asm1806_functions.TestAsm1806Functions.test_assemble_program_basic_mov_and
+_branch) ... ok
+test_assemble_program_data_directives (test_asm1806_functions.TestAsm1806Functions.test_assemble_program_data_directives) .
+.. ok
+test_assemble_program_listing_contract_and_macro_diagnostics (test_asm1806_functions.TestAsm1806Functions.test_assemble_pro
+gram_listing_contract_and_macro_diagnostics) ... ok
+test_assemble_program_macro_expansion (test_asm1806_functions.TestAsm1806Functions.test_assemble_program_macro_expansion) .
+.. ok
+test_assemble_program_reports_unknown_symbol (test_asm1806_functions.TestAsm1806Functions.test_assemble_program_reports_unk
+nown_symbol) ... ok
+test_encode_operand_addressing_modes (test_asm1806_functions.TestAsm1806Functions.test_encode_operand_addressing_modes) ...
+ ok
+test_encode_operand_autodecrement_edge_cases (test_asm1806_functions.TestAsm1806Functions.test_encode_operand_autodecrement
+_edge_cases) ... ok
+test_eval_expr_macro_counter_and_bang_variants (test_asm1806_functions.TestAsm1806Functions.test_eval_expr_macro_counter_an
+d_bang_variants) ... ok
+test_eval_expr_unary_bang_and_guards (test_asm1806_functions.TestAsm1806Functions.test_eval_expr_unary_bang_and_guards) ...
+ ok
+test_eval_py_expr_isolation_and_guards (test_asm1806_functions.TestAsm1806Functions.test_eval_py_expr_isolation_and_guards)
+ ... ok
+test_lzk_diagnostic_regressions (test_asm1806_functions.TestAsm1806Functions.test_lzk_diagnostic_regressions) ... ok
+test_parse_number_radixes (test_asm1806_functions.TestAsm1806Functions.test_parse_number_radixes) ... ok
+test_listing_flag_formatting_contract (test_asm1806_syntax_errors_100.TestAsm1806SyntaxErrors100.test_listing_flag_formatti
+ng_contract) ... ok
+test_macro_and_rept_error_cases_reported (test_asm1806_syntax_errors_100.TestAsm1806SyntaxErrors100.test_macro_and_rept_err
+or_cases_reported) ... ok
+test_non_macro_error_cases_and_listing_flags (test_asm1806_syntax_errors_100.TestAsm1806SyntaxErrors100.test_non_macro_erro
+r_cases_and_listing_flags) ... ok
+test_byte_and_word_quoted_literals_and_irpc_chars (test_checkpoint_asm1806.TestCheckpointAsm1806.test_byte_and_word_quoted_
+literals_and_irpc_chars) ... ok
+test_corpus_audit_checkpoint_baseline (test_checkpoint_asm1806.TestCheckpointAsm1806.test_corpus_audit_checkpoint_baseline)
+ ... ok
+test_fuzzer_checkpoint_smoke (test_checkpoint_asm1806.TestCheckpointAsm1806.test_fuzzer_checkpoint_smoke) ... ok
+test_listing_directives_are_noop (test_checkpoint_asm1806.TestCheckpointAsm1806.test_listing_directives_are_noop) ... ok
+test_word_string_too_long_raises (test_checkpoint_asm1806.TestCheckpointAsm1806.test_word_string_too_long_raises) ... ok
+test_bootstrap_loads_vectors_and_clears_sel (test_core.TestCorePrimitives.test_bootstrap_loads_vectors_and_clears_sel) ... 
+ok
+test_memory_word_wrap (test_core.TestCorePrimitives.test_memory_word_wrap) ... ok
+test_1806vm2_special_eis_and_control (test_decoder.TestDecoder.test_1806vm2_special_eis_and_control) ... ok
+test_emt_and_branch (test_decoder.TestDecoder.test_emt_and_branch) ... ok
+test_mov_immediate_to_reg (test_decoder.TestDecoder.test_mov_immediate_to_reg) ... ok
+test_boot_block_loads_and_halts (test_disk_boot.TestDiskBoot.test_boot_block_loads_and_halts) ... ok
+test_eis_mul_div_ash_ashc (test_executor.TestExecutor.test_eis_mul_div_ash_ashc) ... ok
+test_jsr_rts_and_emt_rti (test_executor.TestExecutor.test_jsr_rts_and_emt_rti) ... ok
+test_mov_add_beq_halt (test_executor.TestExecutor.test_mov_add_beq_halt) ... ok
+test_xor_mtps_mfps (test_executor.TestExecutor.test_xor_mtps_mfps) ... ok
+test_console_tx_rx_and_irq_priority (test_io.TestIoBus.test_console_tx_rx_and_irq_priority) ... ok
+test_disk_csr_irq (test_io.TestIoBus.test_disk_csr_irq) ... ok
+test_console_mmio_and_interrupt_handler (test_runner.TestRunner.test_console_mmio_and_interrupt_handler) ... ok
+test_skeleton_imports (test_smoke.TestSkeleton.test_skeleton_imports) ... ok
+
+----------------------------------------------------------------------
+Ran 36 tests in 36.843s
+
+OK
+

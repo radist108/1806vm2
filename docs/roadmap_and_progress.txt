@@ -1,0 +1,14 @@
+﻿DONE (verified in session)
+- LZK-427: пробел перед '+' в автоинкременте нормализован (ba7d577).
+- Директивы .GLOBL / .GLOBAL, .ERROR, .WARN в tools/asm1806.py (d9a462d).
+- Классификация диагностик .ERROR / .WARN и Unknown symbol: L1 в tools/corpus_metrics.py (ac6cf87).
+- Поддержка .ORG и .HALT (0o000000) в tools/asm1806.py (ac6cf87).
+- JMP в SINGLE_OP (0o000100) и dummy-секция .DSECT (SectionBuffer.is_dsect, без эмиссии в бинарник).
+- Corpus lzk_master: actionable_bugs = 0, compat_gaps = 0, expected_negatives = 178.
+- Unit tests: 36/36 OK.
+
+REMAINING (roadmap to full macro assembler)
+- Макроядро: .MEXIT, вложенные макросы с параметрами по умолчанию/ключевыми, локальные метки, .IRP/.IRPC, .NARG/.NCHR/.NTYPE, защита от зацикливания и корректная обработка кавычек/<...>/; при подстановке.
+- Условия и выражения: полный стек .IF/.ELSE/.ELSEIF/.ENDC, .IIF, forward-references без ложных Unknown symbol, проверки переполнения и выравнивания.
+- Модульность и вывод: разделение локальных/глобальных/внешних символов (.GLOBL/.EXTERN), листинг с адресами и машкодом, строгий режим (--strict) vs совместимость.
+- Корпус macro_matrix/cases: аудит и разбор 380 файлов (сейчас raw_files=380, clean_files=0, dropped_errors=760).

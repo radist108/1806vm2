@@ -323,10 +323,39 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
             line = re.sub(r"\\N([1-9][0-9]*)(?![A-Za-z0-9_$])", _repl_npos, line, flags=re.I)
             line = re.sub(r"\\N(?![A-Za-z0-9_$])", str(narg), line, flags=re.I)
             line = line.replace(r"\?", str(local_id))
-            for k, v in ordered:
-                line = re.sub(rf"\\'?{re.escape(k)}(?![A-Za-z0-9_$])", v, line, flags=re.I)
-                line = re.sub(rf"(?<![A-Za-z0-9_$]){re.escape(k)}'(?![A-Za-z0-9_$])", v, line, flags=re.I)
-                line = re.sub(rf"(?<![A-Za-z0-9_$]){re.escape(k)}(?![A-Za-z0-9_$])", v, line, flags=re.I)
+            # ????????????? ??????????? ????? ???????????? (??? ????????? ?????????? ????????)
+            _code_part, _sep_part, _cmt_part = line.partition(";")
+            _placeholders: dict[str, str] = {}
+            _ph_idx = 0
+
+            def _put_ph(val: str) -> str:
+                nonlocal _ph_idx
+                key = f"\x00MPRM{_ph_idx}\x00"
+                _ph_idx += 1
+                _placeholders[key] = val
+                return key
+
+            if ordered:
+                _keys_pat = "|".join(re.escape(k) for k, _ in ordered)
+                _param_re = re.compile(
+                    rf"\\'?(?:{_keys_pat})(?![A-Za-z0-9_$])|(?<![A-Za-z0-9_$])(?:{_keys_pat})'?(?![A-Za-z0-9_$])",
+                    flags=re.I,
+                )
+
+                def _sub_param(match: re.Match[str]) -> str:
+                    tok = match.group(0)
+                    raw_key = tok.lstrip("\\").rstrip("'").upper()
+                    if raw_key in norm_bindings:
+                        return _put_ph(norm_bindings[raw_key])
+                    return tok
+
+                _code_part = _param_re.sub(_sub_param, _code_part)
+
+            line = _code_part + _sep_part + _cmt_part
+            # --- restore macro param placeholders ---
+            if _placeholders:
+                for _ph_k, _ph_v in _placeholders.items():
+                    line = line.replace(_ph_k, _ph_v)
             line = re.sub(r"\\$", f"L{local_id}_", line)
             line = re.sub(r"([A-Za-z0-9_$])'(?=[A-Za-z0-9_$])", r"\1", line)
             line = re.sub(r"(?<![A-Za-z0-9_])([0-9]+)\$", rf"L{local_id}_\1", line)
@@ -400,10 +429,38 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
                 out.extend(expand_body(body, {}, seq))
             continue
 
+        def _split_irp_items(raw_items: list[str]) -> list[str]:
+            if len(raw_items) == 1:
+                s = raw_items[0].strip()
+                if len(s) >= 2 and s.startswith("<") and s.endswith(">"):
+                    inner = s[1:-1]
+                    parts: list[str] = []
+                    buf: list[str] = []
+                    depth = 0
+                    in_quote = False
+                    for ch in inner:
+                        if ch == '"':
+                            in_quote = not in_quote
+                            buf.append(ch)
+                        elif not in_quote and ch == "<":
+                            depth += 1
+                            buf.append(ch)
+                        elif not in_quote and ch == ">":
+                            depth = max(0, depth - 1)
+                            buf.append(ch)
+                        elif not in_quote and depth == 0 and ch == ",":
+                            parts.append("".join(buf).strip())
+                            buf.clear()
+                        else:
+                            buf.append(ch)
+                    if buf or inner.strip():
+                        parts.append("".join(buf).strip())
+                    return [unwrap_angle(x) for x in parts if x.strip()]
+            return [unwrap_angle(x) for x in raw_items]
         if head == ".IRP":
             args = split_operands(rest)
             sym = args[0].strip()
-            items = [unwrap_angle(x) for x in args[1:]]
+            items = _split_irp_items(args[1:])
             body, i = collect_block(lines, i + 1, (".REPT", ".IRP", ".IRPC"), ".ENDR")
             if prep_label:
                 out.append(prep_label)

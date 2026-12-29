@@ -110,9 +110,13 @@ def unwrap_angle(s: str) -> str:
 
 def parse_number(token: str, default_radix: int) -> int:
     t = token.strip()
+    if not t:
+        raise ValueError("Empty numeric token")
     sign = -1 if t.startswith("-") else 1
     if t[0:1] in "+-":
         t = t[1:].strip()
+    if not t:
+        raise ValueError("Empty numeric token")
     up = t.upper()
     if up.startswith("0X"):
         return sign * int(t[2:], 16)
@@ -134,6 +138,16 @@ def parse_number(token: str, default_radix: int) -> int:
 
 def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
     expr = expr.strip()
+    if "<" in expr and ">" in expr:
+        expr_prot = expr.replace("<<", "__ASM_SHL__").replace(">>", "__ASM_SHR__")
+        for _ in range(16):
+            nxt = re.sub(r"<([^<>]+)>", r"(\1)", expr_prot)
+            if nxt == expr_prot:
+                break
+            expr_prot = nxt
+        expr_prot = re.sub(r"(?<!<)<(?!<)", "(", expr_prot)
+        expr_prot = re.sub(r"(?<!>)>(?!>)", ")", expr_prot)
+        expr = expr_prot.replace("__ASM_SHL__", "<<").replace("__ASM_SHR__", ">>").strip()
     if expr == ".":
         return pc
 
@@ -186,9 +200,18 @@ def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
                     return str(symbols[key])
         raise KeyError(f"Unknown symbol: {tok}")
 
-    py_expr = re.sub(r"\b[A-Za-z_$][A-Za-z0-9_$]*\.?|\.", repl_tok, expr)
-    py_expr = py_expr.replace("!", "|").replace("&", "&")
-    return int(eval(py_expr, {"__builtins__": {}}, {}))
+    expr_clean = expr.split(";", 1)[0].strip()
+    expr_clean = re.sub(r"\\+\s*$", "", expr_clean)
+    py_expr = re.sub(r"\b[A-Za-z_$][A-Za-z0-9_$]*\.?|\.", repl_tok, expr_clean)
+    py_expr = py_expr.replace("!", "|").replace("&", "&").replace("\\", "")
+    py_expr = re.sub(r"(?<![0-9A-Za-z_])0+([0-9]+)", lambda m: m.group(1), py_expr)
+    if not py_expr.strip():
+        raise ValueError(f"Empty expression: {expr!r}")
+    try:
+        val = eval(py_expr, {"__builtins__": {}}, {})
+    except SyntaxError as exc:
+        raise ValueError(f"Bad expression {expr!r} -> {py_expr!r}: {exc}") from exc
+    return int(val)
 
 def parse_macro_params(raw_params: str) -> list[tuple[str, str | None]]:
     result: list[tuple[str, str | None]] = []
@@ -306,8 +329,11 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
 
         if head == ".IRPC":
             args = split_operands(rest)
-            sym = args[0].strip()
-            chars = unwrap_angle(args[1])
+            sym = args[0].strip() if args else ""
+            raw_chars = args[1].strip() if len(args) > 1 else ""
+            if len(raw_chars) >= 2 and raw_chars[0] == raw_chars[-1] and raw_chars[0] in ("\"", "'"):
+                raw_chars = raw_chars[1:-1]
+            chars = unwrap_angle(raw_chars)
             body, i = collect_block(lines, i + 1, (".REPT", ".IRP", ".IRPC"), ".ENDR")
             if prep_label:
                 out.append(prep_label)
@@ -435,25 +461,50 @@ def encode_operand(
         val = eval_expr(s[1:], symbols, pc + 2, radix) if pass_num == 2 else 0
         return 0o27, [val & 0xFFFF]
     if s.startswith("@(") and s.endswith(")+"):
-        return 0o30 | REG_MAP[s[2:-2].strip().upper()], []
+        inner = s[2:-2].strip().upper()
+        if inner not in REG_MAP:
+            raise ValueError(f"Invalid register in indirect autoincrement: {op}")
+        return 0o30 | REG_MAP[inner], []
     if s.endswith(")+") and "(" in s:
         inner = s[s.index("(") + 1 : -2].strip().upper()
+        if inner not in REG_MAP:
+            raise ValueError(f"Invalid register in autoincrement: {op}")
         return 0o20 | REG_MAP[inner], []
     if s.startswith("@-(") and s.endswith(")"):
-        return 0o50 | REG_MAP[s[3:-1].strip().upper()], []
+        inner = s[3:-1].strip().upper()
+        if inner not in REG_MAP:
+            raise ValueError(f"Invalid register in indirect autodecrement: {op}")
+        return 0o50 | REG_MAP[inner], []
     if s.startswith("-(") and s.endswith(")"):
-        return 0o40 | REG_MAP[s[2:-1].strip().upper()], []
+        inner = s[2:-1].strip().upper()
+        if inner not in REG_MAP:
+            raise ValueError(f"Invalid register in autodecrement: {op}")
+        return 0o40 | REG_MAP[inner], []
     if s.startswith("@") and "(" in s and s.endswith(")"):
         idx = s.index("(")
-        disp = eval_expr(s[1:idx], symbols, pc + 2, radix) if pass_num == 2 else 0
-        return 0o70 | REG_MAP[s[idx + 1 : -1].strip().upper()], [disp & 0xFFFF]
+        inner = s[idx + 1 : -1].strip().upper()
+        if inner not in REG_MAP:
+            raise ValueError(f"Invalid register in indexed indirect: {op}")
+        disp_expr = s[1:idx].strip()
+        if not disp_expr:
+            return 0o70 | REG_MAP[inner], []
+        disp = eval_expr(disp_expr, symbols, pc + 2, radix) if pass_num == 2 else 0
+        return 0o70 | REG_MAP[inner], [disp & 0xFFFF]
     if "(" in s and s.endswith(")"):
         idx = s.index("(")
-        disp = eval_expr(s[:idx], symbols, pc + 2, radix) if pass_num == 2 else 0
-        return 0o60 | REG_MAP[s[idx + 1 : -1].strip().upper()], [disp & 0xFFFF]
+        inner = s[idx + 1 : -1].strip().upper()
+        if inner not in REG_MAP:
+            raise ValueError(f"Invalid register in indexed operand: {op}")
+        disp_expr = s[:idx].strip()
+        if not disp_expr:
+            return 0o10 | REG_MAP[inner], []
+        disp = eval_expr(disp_expr, symbols, pc + 2, radix) if pass_num == 2 else 0
+        return 0o60 | REG_MAP[inner], [disp & 0xFFFF]
     if s.startswith("@"):
         target = eval_expr(s[1:], symbols, pc + 2, radix) if pass_num == 2 else 0
         return 0o67, [(target - (pc + 4)) & 0xFFFF]
+    if re.fullmatch(r"R\d+", s, flags=re.I) and s.upper() not in REG_MAP:
+        raise ValueError(f"Invalid register: {op}")
     target = eval_expr(s, symbols, pc + 2, radix) if pass_num == 2 else 0
     return 0o67, [(target - (pc + 4)) & 0xFFFF]
 
@@ -502,17 +553,28 @@ def _expand_macro_def_v3(macro_def, args: list[str], macros: dict, depth: int = 
     return out
 
 
+def _extract_quoted_bytes(op: str) -> bytes | None:
+    s = op.strip()
+    if len(s) >= 2 and s[0] == '"' and s[-1] == '"':
+        inner = s[1:-1]
+        return inner.encode("ascii", errors="replace")
+    return None
+
+
 def assemble_program(source: str, base_dir: Path | None = None) -> dict:
     lines = preprocess(source.splitlines(), base_dir=base_dir)
     symbols: dict[str, int] = {}
     start_addr: int | None = None
     sections: dict[str, SectionBuffer] = {}
     order: list[str] = []
+    pass_errors: list[dict] = []
 
     def run_pass(pass_num: int) -> None:
         nonlocal start_addr
         sections.clear()
         order.clear()
+        if pass_num == 1:
+            pass_errors.clear()
         cur_name = ".MAIN"
         sections[cur_name] = SectionBuffer(name=cur_name, is_abs=False, base=0, pc=0)
         order.append(cur_name)
@@ -589,7 +651,13 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     ok = rest.strip() not in symbols
                     cond_stack.append((ok, ok))
                 else:
-                    val = eval_expr(rest, symbols, cur_sec().pc, radix)
+                    try:
+                        val = eval_expr(rest, symbols, cur_sec().pc, radix)
+                    except KeyError as exc:
+                        if pass_num == 2:
+                            pass_errors.append({"line": clean, "flag": "U", "message": f"Unknown symbol in {head}: {exc}"})
+                        cond_stack.append((False, False))
+                        continue
                     ok = (val != 0) if head == ".IF" else (val == 0)
                     cond_stack.append((ok, ok))
                 continue
@@ -623,6 +691,18 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     symbols[name] = val & 0xFFFF
                 continue
 
+            set_match = re.match(r"^([A-Za-z_.$][A-Za-z0-9_.$]*)\s+(?:\.SET|\.EQU|\.ASSIGN)\s+(.+)$", line, flags=re.I)
+            if set_match:
+                sym_name = set_match.group(1).strip()
+                sym_expr = set_match.group(2).strip()
+                try:
+                    val = eval_expr(sym_expr, symbols, cur_sec().pc, radix)
+                    symbols[sym_name] = val
+                    symbols[sym_name.upper()] = val
+                except KeyError:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol in .SET: {sym_expr}"})
+                continue
             parts = line.split(None, 1)
             mnem = parts[0].upper()
             rest = parts[1].strip() if len(parts) > 1 else ""
@@ -637,12 +717,15 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     sections[cur_name] = SectionBuffer(name=cur_name, is_abs=True, base=0, pc=0)
                     order.append(cur_name)
                 sections[cur_name].pc = 0
-            elif mnem == ".CSECT":
-                sec_name = ops[0].strip() if ops else ".CSECT"
+            elif mnem in (".CSECT", ".PSECT"):
+                sec_name = ops[0].strip().split(",", 1)[0] if ops else mnem
                 if sec_name not in sections:
-                    sections[sec_name] = SectionBuffer(name=sec_name, is_abs=False, base=sections[cur_name].pc, pc=0)
+                    base_pc = sections[cur_name].pc if cur_name in sections else 0
+                    sections[sec_name] = SectionBuffer(name=sec_name, is_abs=False, base=base_pc, pc=0)
                     order.append(sec_name)
                 cur_name = sec_name
+            elif mnem in (".TITLE", ".SBTTL", ".MEXIT"):
+                pass
             elif mnem == ".EVEN":
                 if cur_sec().pc & 1:
                     emit_byte(0, line)
@@ -651,22 +734,69 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     emit_byte(0, line)
             elif mnem == ".END":
                 if ops and pass_num == 2:
-                    start_addr = eval_expr(ops[0], symbols, cur_sec().pc, radix) & 0xFFFF
+                    try:
+                        start_addr = eval_expr(ops[0], symbols, cur_sec().pc, radix) & 0xFFFF
+                    except KeyError:
+                        start_addr = 0
                 break
             elif mnem == ".WORD":
                 for op in ops:
-                    val = eval_expr(op, symbols, cur_sec().pc, radix) if pass_num == 2 else 0
+                    if not op.strip():
+                        continue
+                    qbytes = _extract_quoted_bytes(op)
+                    if qbytes is not None:
+                        if len(qbytes) > 2:
+                            raise ValueError(f"String literal too long for .WORD: {op!r}")
+                        val = qbytes[0] | (qbytes[1] << 8 if len(qbytes) == 2 else 0)
+                        emit_word(val, line)
+                        continue
+                    if pass_num == 2:
+                        try:
+                            val = eval_expr(op, symbols, cur_sec().pc, radix)
+                        except KeyError as exc:
+                            pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol: {exc}"})
+                            val = 0
+                        except ValueError:
+                            tok = op.strip()
+                            if len(tok) == 1 and tok.isalpha() and tok.upper() not in symbols and tok not in symbols:
+                                val = tok.encode("ascii", errors="replace")[0]
+                            else:
+                                raise
+                    else:
+                        val = 0
                     emit_word(val, line)
+            elif mnem in (".PAGE", ".NLIST", ".LIST", ".IDENT", ".SBTTL", ".TITLE"):
+                continue
             elif mnem == ".BYTE":
                 for op in ops:
-                    val = eval_expr(op, symbols, cur_sec().pc, radix) if pass_num == 2 else 0
+                    if not op.strip():
+                        continue
+                    qbytes = _extract_quoted_bytes(op)
+                    if qbytes is not None:
+                        for idx, b in enumerate(qbytes):
+                            emit_byte(b, line if idx == 0 else "")
+                        continue
+                    if pass_num == 2:
+                        try:
+                            val = eval_expr(op, symbols, cur_sec().pc, radix)
+                        except KeyError as exc:
+                            pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol: {exc}"})
+                            val = 0
+                        except ValueError:
+                            tok = op.strip()
+                            if len(tok) == 1 and tok.isalpha() and tok.upper() not in symbols and tok not in symbols:
+                                val = tok.encode("ascii", errors="replace")[0]
+                            else:
+                                raise
+                    else:
+                        val = 0
                     emit_byte(val, line)
-            elif mnem in (".ASCII", ".ASCIZ"):
+            elif mnem in (".ASCII", ".ASCIZ", ".ASCIIZ"):
                 text = rest.strip().strip('"')
-                raw_bytes = text.encode("ascii")
+                raw_bytes = text.encode("ascii", errors="replace")
                 for idx, b in enumerate(raw_bytes):
                     emit_byte(b, line if idx == 0 else "")
-                if mnem == ".ASCIZ":
+                if mnem in (".ASCIZ", ".ASCIIZ"):
                     emit_byte(0)
                 if cur_sec().pc & 1:
                     emit_byte(0)
@@ -688,13 +818,20 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     if re.fullmatch(r"\d+\$", op0) and f"__L{local_gen}_{op0}" in symbols:
                         target = symbols[f"__L{local_gen}_{op0}"]
                     else:
-                        if op0 in symbols:
-                            target = symbols[op0]
-                        else:
-                            target = eval_expr(ops[0], symbols, pc_now, radix)
+                        try:
+                            if op0 in symbols:
+                                target = symbols[op0]
+                            else:
+                                target = eval_expr(ops[0], symbols, pc_now, radix)
+                        except KeyError as exc:
+                            pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol: {exc}"})
+                            emit_word(base, line)
+                            continue
                     offset = (target - (pc_now + 2)) // 2
                     if not (-128 <= offset <= 127):
-                        raise ValueError(f"Branch out of range at {pc_now:o}: {ops[0]}")
+                        pass_errors.append({"line": line, "flag": "A", "message": f"Branch out of range at {pc_now:o}: {ops[0]}"})
+                        emit_word(base, line)
+                        continue
                     emit_word(base | (offset & 0xFF), line)
                 else:
                     emit_word(base)
@@ -716,19 +853,39 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             elif mnem in REG_SRC_OP:
                 pc_now = cur_sec().pc
                 src_m, ext = encode_operand(ops[0], symbols, pc_now, radix, pass_num)
-                reg = REG_MAP[ops[1].strip().upper()]
+                reg_tok = ops[1].strip().upper() if len(ops) > 1 else ""
+                if reg_tok not in REG_MAP:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": f"Invalid register in {mnem}: {ops[1] if len(ops) > 1 else ''}"})
+                    emit_word(REG_SRC_OP[mnem] | src_m, line)
+                    for w in ext:
+                        emit_word(w)
+                    continue
+                reg = REG_MAP[reg_tok]
                 emit_word(REG_SRC_OP[mnem] | (reg << 6) | src_m, line)
                 for w in ext:
                     emit_word(w)
             elif mnem == "JSR":
                 pc_now = cur_sec().pc
-                reg = REG_MAP[ops[0].strip().upper()]
+                reg_tok = ops[0].strip().upper() if ops else ""
+                if reg_tok not in REG_MAP:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": f"Invalid register in JSR: {ops[0] if ops else ''}"})
+                    emit_word(0o004000, line)
+                    continue
+                reg = REG_MAP[reg_tok]
                 dst_m, ext = encode_operand(ops[1], symbols, pc_now, radix, pass_num)
                 emit_word(0o004000 | (reg << 6) | dst_m, line)
                 for w in ext:
                     emit_word(w)
             elif mnem == "RTS":
-                emit_word(0o000200 | REG_MAP[ops[0].strip().upper()], line)
+                reg_tok = ops[0].strip().upper() if ops else ""
+                if reg_tok not in REG_MAP:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": f"Invalid register in RTS: {ops[0] if ops else ''}"})
+                    emit_word(0o000200, line)
+                    continue
+                emit_word(0o000200 | REG_MAP[reg_tok], line)
             elif mnem == "MARK":
                 n = eval_expr(ops[0], symbols, cur_sec().pc, radix) & 0o77
                 emit_word(0o006400 | n, line)
@@ -736,11 +893,24 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 pc_now = cur_sec().pc
                 reg = REG_MAP[ops[0].strip().upper()]
                 if pass_num == 2:
-                    target = eval_expr(ops[1], symbols, pc_now, radix)
+                    try:
+                        target = eval_expr(ops[1], symbols, pc_now, radix)
+                    except KeyError as exc:
+                        pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol: {exc}"})
+                        emit_word(0o077000 | (reg << 6), line)
+                        continue
                     disp = ((pc_now + 2) - target) // 2
                     emit_word(0o077000 | (reg << 6) | (disp & 0o77), line)
                 else:
                     emit_word(0o077000 | (reg << 6))
+            elif mnem == "ORG":
+                if ops:
+                    sec = cur_sec()
+                    try:
+                        sec.pc = eval_expr(ops[0], symbols, sec.pc, radix) & 0xFFFF
+                    except KeyError:
+                        if pass_num == 2:
+                            raise
             elif mnem in ("EMT", "TRAP"):
                 base = 0o104000 if mnem == "EMT" else 0o104400
                 code = eval_expr(ops[0], symbols, cur_sec().pc, radix) & 0xFF if ops else 0
@@ -759,7 +929,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             merged.extend(sec.data)
             listing.extend(sec.listing)
 
-    errors: list[dict] = []
+    errors: list[dict] = list(pass_errors)
     cond_depth = 0
     first_if_line = 0
     src_lines = source.splitlines()
@@ -793,7 +963,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         | set(SINGLE_OP)
         | set(DOUBLE_OP)
         | set(REG_SRC_OP)
-        | {"JSR", "RTS", "MARK", "SOB", "EMT", "TRAP"}
+        | {"JSR", "RTS", "MARK", "SOB", "EMT", "TRAP", "ORG"}
     )
     for idx, raw_line in enumerate(lines, 1):
         clean = strip_comment(raw_line).strip()
@@ -806,7 +976,11 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 body = rest.strip()
             else:
                 break
-        if not body or re.match(r"^[A-Za-z_.$][A-Za-z0-9_.$]*\s*={1,2}\s*.+$", body):
+        if (
+            not body
+            or re.match(r"^[A-Za-z_.$][A-Za-z0-9_.$]*\s*={1,2}\s*.+$", body)
+            or re.match(r"^[A-Za-z_.$][A-Za-z0-9_.$]*\s+(?:\.SET|\.EQU|\.ASSIGN)\s+.+$", body, flags=re.I)
+        ):
             continue
         parts = body.split(None, 1)
         mnem = parts[0].upper()

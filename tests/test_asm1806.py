@@ -83,6 +83,46 @@ START:  M
         words = [line for line in listing_lines if line.strip().startswith(".WORD")]
         self.assertEqual(words, [".WORD 10", ".WORD 20", ".WORD 10", ".WORD 5", ".WORD 1", ".WORD 2"])
 
+    def test_cyrillic_allowlist_and_diag_dedup(self):
+        from tools import asm1806
+
+        allowed = (
+            "\u041f\u0423\u0421\u041a",
+            "\u0428\u0410\u0413",
+            "\u0427\u041f\u0422",
+            "\u0427\u0427\u041f",
+            "\u0427\u041a\u0421\u041a",
+            "\u0427\u041a\u0421\u041f",
+            "\u0417\u0427\u041f",
+            "\u0417\u041a\u0421\u041a",
+            "\u0417\u041a\u0421\u041f",
+        )
+        for mnem in allowed:
+            res = asm1806.assemble_program(f"START: {mnem}\n.END START\n")
+            bad = [e for e in res.get("errors", []) if "Unsupported mnemonic" in e.get("message", "")]
+            self.assertFalse(bad, f"Allowed mnemonic rejected: {mnem} -> {bad}")
+
+        bad_res = asm1806.assemble_program("START: \u041e\u0428\u0418\u0411\u041a\u0410\n.END START\n")
+        self.assertTrue(
+            any("Unsupported mnemonic" in e.get("message", "") for e in bad_res.get("errors", [])),
+            "Expected rejection for non-allowlisted Cyrillic mnemonic",
+        )
+
+        macro_src = (
+            ".MACRO M_TMP X\n"
+            "        MOV X, R0\n"
+            ".ENDM\n"
+            ".MDELETE M_TMP\n"
+            "START:  M_TMP #1\n"
+            "        .END START\n"
+        )
+        errs = asm1806.assemble_program(macro_src).get("errors", [])
+        keys = [(e.get("flag"), e.get("line"), e.get("message")) for e in errs]
+        self.assertEqual(len(keys), len(set(keys)), f"Duplicate diagnostics: {keys}")
+        for e in errs:
+            msg = str(e.get("message", ""))
+            self.assertNotIn("Unknown symbol in .:", msg)
+            self.assertFalse(msg.startswith("'") and msg.endswith("'"), f"Quoted diag: {msg}")
 
 if __name__ == "__main__":
     unittest.main()

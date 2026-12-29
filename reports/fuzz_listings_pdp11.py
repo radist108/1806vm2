@@ -1,12 +1,21 @@
 ﻿import random
 import re
 from dataclasses import dataclass
+import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 try:
     from tools import asm1806
 except ImportError:
-    asm1806 = None
+    _spec = importlib.util.spec_from_file_location('asm1806', ROOT / 'tools' / 'asm1806.py')
+    if _spec and _spec.loader:
+        asm1806 = importlib.util.module_from_spec(_spec)
+        _spec.loader.exec_module(asm1806)
+    else:
+        asm1806 = None
 
 
 @dataclass

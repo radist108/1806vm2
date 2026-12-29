@@ -203,12 +203,19 @@ def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
     expr_clean = expr.split(";", 1)[0].strip()
     expr_clean = re.sub(r"\\+\s*$", "", expr_clean)
     py_expr = re.sub(r"\b[A-Za-z_$][A-Za-z0-9_$]*\.?|\.", repl_tok, expr_clean)
-    py_expr = py_expr.replace("!", "|").replace("&", "&").replace("\\", "")
+    py_expr = re.sub(r"!\s*(?=[0-9A-Za-z_(~-])", "~", py_expr)
+    py_expr = py_expr.replace("!", "|").replace("\\", "")
+    if re.search(r"\b[0-9A-Fa-f]+\s+[0-9A-Fa-f]+\b", py_expr):
+        raise ValueError(f"Bad expression {expr!r} -> {py_expr!r}: missing separator")
     py_expr = re.sub(r"(?<![0-9A-Za-z_])0+([0-9]+)", lambda m: m.group(1), py_expr)
+    if "?" in py_expr:
+        raise ValueError(f"Unexpanded macro counter or invalid token in expression: {expr!r}")
     if not py_expr.strip():
         raise ValueError(f"Empty expression: {expr!r}")
+    def _eval_py_expr(expr_str: str):
+        return eval(expr_str, {"__builtins__": {}}, {})
     try:
-        val = eval(py_expr, {"__builtins__": {}}, {})
+        val = _eval_py_expr(py_expr)
     except SyntaxError as exc:
         raise ValueError(f"Bad expression {expr!r} -> {py_expr!r}: {exc}") from exc
     return int(val)
@@ -498,6 +505,8 @@ def encode_operand(
         disp_expr = s[:idx].strip()
         if not disp_expr:
             return 0o10 | REG_MAP[inner], []
+        if disp_expr == "-":
+            raise ValueError(f"Invalid register in autodecrement: {op}")
         disp = eval_expr(disp_expr, symbols, pc + 2, radix) if pass_num == 2 else 0
         return 0o60 | REG_MAP[inner], [disp & 0xFFFF]
     if s.startswith("@"):

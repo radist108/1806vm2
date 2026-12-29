@@ -1255,6 +1255,16 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
                     code = 0
                 emit_word(base | code, line)
+            elif mnem in (".GLOBL", ".GLOBAL"):
+                symbols.setdefault("__globals__", 0)
+            elif mnem == ".ERROR":
+                if pass_num == 2:
+                    msg = " ".join(ops).strip() or ".ERROR"
+                    pass_errors.append({"line": line, "flag": "E", "message": msg})
+            elif mnem == ".WARN":
+                if pass_num == 2:
+                    msg = " ".join(ops).strip() or ".WARN"
+                    pass_errors.append({"line": line, "flag": "W", "message": msg})
             else:
                 if pass_num == 2:
                     pass_errors.append({"line": line, "flag": "E", "message": f"Unsupported mnemonic: {mnem}"})

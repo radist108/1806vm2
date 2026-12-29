@@ -59,9 +59,20 @@ EXPECTED_NEGATIVE_SUBSTRS = (
     "Bad expression '1 2'",
     "Bad expression '1 ! 0'",
     "Bad expression '0A'",
-    "Bad expression '(R0) +'",
+    "Bad expression '(R0')",
     "Non-integer expression '()'",
     "Non-integer expression '1,2'",
+    "Unknown symbol: UNKNOWN",
+    "Unknown symbol: L1_1",
+    "Unknown symbol: L2_1",
+    "Unknown symbol: SUB1",
+    "Unknown symbol: EXT",
+    "Unknown symbol: R8",
+    "Unknown symbol: N",
+    "Unknown symbol: NTYPE",
+    "Non-integer expression '1<<3, 8>>1' -> (8, 4)",
+    "Bad expression '#001000' -> '#1000'",
+    'Bad expression "\'\'65\'"',
 )
 
 COMPAT_MNEMS = {".HALT", "JMP", ".DSECT", ".ERROR", ".WARN", ".ORG", ".GLOBL"}

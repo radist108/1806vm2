@@ -1536,14 +1536,18 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         "listing": listing,
         "errors": errors,
     }
+    post_dedup: list[dict] = []
+    post_seen: set[tuple[str, str, str]] = set()
     for _err in errors:
-        _msg = str(_err.get("message", ""))
-        if "Unknown symbol:" in _msg:
-            _err["message"] = re.sub(
-                r"(Unknown symbol(?:\s+in\s+\.[A-Z]+)?[:\s]+)'?Unknown symbol[:\s]+([^']+)'?",
-                r"\1\2",
-                _msg,
-            )
+        _norm = _normalize_diag_message(str(_err.get('message', '')))
+        _item = dict(_err)
+        _item['message'] = _norm
+        _key = (str(_item.get('flag', '')), str(_item.get('line', '')), _norm)
+        if _key not in post_seen:
+            post_seen.add(_key)
+            post_dedup.append(_item)
+    errors = post_dedup
+    result['errors'] = errors
 
     result["listing_text"] = format_macro11_listing(result)
     return result
@@ -1552,6 +1556,15 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
 
 # === CYRILLIC_MNEMONIC_ALLOWLIST ===
 CYRILLIC_MNEMONIC_ALLOWLIST = frozenset(('\u041f\u0423\u0421\u041a', '\u0428\u0410\u0413', '\u0427\u041f\u0422', '\u0427\u0427\u041f', '\u0427\u041a\u0421\u041a', '\u0427\u041a\u0421\u041f', '\u0417\u0427\u041f', '\u0417\u041a\u0421\u041a', '\u0417\u041a\u0421\u041f'))
+
+
+def _normalize_diag_message(msg: str) -> str:
+    s = (msg or '').strip()
+    if len(s) >= 2 and s[0] == s[-1] and s[0] in ("'", '"'):
+        s = s[1:-1].strip()
+    s = re.sub(r'Unknown symbol in \.[^:]+:\s*(?:Unknown symbol:\s*)+', 'Unknown symbol: ', s)
+    s = re.sub(r'^(?:Unknown symbol:\s*){2,}', 'Unknown symbol: ', s)
+    return s
 
 
 def _is_allowed_cyrillic_mnemonic(mnem: str) -> bool:

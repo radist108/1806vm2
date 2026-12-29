@@ -4,6 +4,7 @@ import io
 import sys
 import time
 import unittest
+from collections import OrderedDict
 
 
 def iter_tests(suite: unittest.TestSuite) -> list[unittest.TestCase]:
@@ -22,41 +23,60 @@ def pct(done_count: int, total: int) -> str:
     return f"{(done_count * 100.0) / total:.1f}%"
 
 
+def group_by_class(tests: list[unittest.TestCase]) -> list[tuple[type, list[unittest.TestCase]]]:
+    groups: OrderedDict[type, list[unittest.TestCase]] = OrderedDict()
+    for test in tests:
+        groups.setdefault(type(test), []).append(test)
+    return list(groups.items())
+
+
 def main() -> int:
     loader = unittest.TestLoader()
     suite = loader.discover("tests", pattern="test_*.py")
     tests = iter_tests(suite)
     total = len(tests)
+    groups = group_by_class(tests)
 
     ok = fail = err = skip = 0
+    done = 0
     t_all = time.perf_counter()
 
-    for idx, test in enumerate(tests, 1):
-        full_id = test.id()
-        print(f"[{idx}/{total}] {full_id} ...", flush=True)
-
+    for cls, cls_tests in groups:
+        cls_suite = unittest.TestSuite(cls_tests)
         t0 = time.perf_counter()
         buf = io.StringIO()
-        res = unittest.TextTestRunner(stream=buf, verbosity=0).run(test)
+        res = unittest.TextTestRunner(stream=buf, verbosity=0).run(cls_suite)
         dt = time.perf_counter() - t0
 
-        if res.errors:
-            status = "ERROR"
-            err += 1
-        elif res.failures:
-            status = "FAIL"
-            fail += 1
-        elif res.skipped:
-            status = "SKIP"
-            skip += 1
-        else:
-            status = "OK"
-            ok += 1
+        failed_ids = {t.id(): tb for t, tb in res.failures}
+        error_ids = {t.id(): tb for t, tb in res.errors}
+        skipped_ids = {t.id(): reason for t, reason in res.skipped}
 
-        print(f"[{idx}/{total}] {full_id} -> {status} ({pct(idx, total)}, {dt:.2f}s)", flush=True)
-        if status in ("FAIL", "ERROR"):
-            for _, tb in res.failures + res.errors:
-                print(tb, flush=True)
+        per_test_dt = dt / max(len(cls_tests), 1)
+        for test in cls_tests:
+            done += 1
+            full_id = test.id()
+            if full_id in error_ids:
+                status = "ERROR"
+                err += 1
+            elif full_id in failed_ids:
+                status = "FAIL"
+                fail += 1
+            elif full_id in skipped_ids:
+                status = "SKIP"
+                skip += 1
+            else:
+                status = "OK"
+                ok += 1
+
+            print(
+                f"[{done}/{total}] {full_id} -> {status} ({pct(done, total)}, {per_test_dt:.2f}s)",
+                flush=True,
+            )
+            if full_id in failed_ids:
+                print(failed_ids[full_id], flush=True)
+            if full_id in error_ids:
+                print(error_ids[full_id], flush=True)
 
     total_dt = time.perf_counter() - t_all
     print(

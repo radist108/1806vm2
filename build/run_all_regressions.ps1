@@ -46,7 +46,7 @@ foreach ($extra in @(
 }
 $liveRunner = "tools\run_tests_live.py"
 if (Test-Path $liveRunner) {
-    Invoke-Step "diagnostic: $liveRunner" @("python", $liveRunner) -NonBlocking
+    Invoke-Step "extra: $liveRunner" @("python", $liveRunner)
 } else {
     $lines.Add("[SKIP] Missing $liveRunner")
 }

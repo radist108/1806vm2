@@ -1,0 +1,4 @@
+; TODO item 16: **Назначение**: принудительное выравнивание текущего счётчика адреса по нечётному адресу (case 20/20, expected DIAG)
+        .ASORG 1000
+START:  MOV MISSING_TODO_16_20, R0
+        .END START

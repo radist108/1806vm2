@@ -281,7 +281,7 @@ def collect_block(lines: list[str], start: int, open_tags: tuple[str, ...], clos
 
 _PREPROC_MDELETE_ERRORS: list[dict] = []
 
-def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, macros: dict | None = None) -> list[str]:
+def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, macros: dict | None = None, mdelete_errors: list[dict] | None = None) -> list[str]:
     if depth > 32:
         raise RecursionError("Macro/INCLUDE nesting depth exceeded")
     if macros is None:
@@ -575,11 +575,11 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
         if _m_strip.upper().startswith(".MDELETE"):
             _m_parts = _m_strip.split(None, 1)
             if len(_m_parts) == 1 or not _m_parts[1].strip():
-                globals().setdefault("_PREPROC_MDELETE_ERRORS", []).append({"line": lines[i], "flag": "E", "message": "Missing macro name for .MDELETE"})
+                (mdelete_errors if mdelete_errors is not None else globals().setdefault("_PREPROC_MDELETE_ERRORS", [])).append({"line": lines[i], "flag": "E", "message": "Missing macro name for .MDELETE"})
             else:
                 for _raw_nm in [x.strip() for x in _m_parts[1].split(",") if x.strip()]:
                     if not re.fullmatch(r"[A-Za-z_$.][A-Za-z0-9_$.]*", _raw_nm):
-                        globals().setdefault("_PREPROC_MDELETE_ERRORS", []).append({"line": lines[i], "flag": "E", "message": f"Invalid macro name for .MDELETE: {_raw_nm}"})
+                        (mdelete_errors if mdelete_errors is not None else globals().setdefault("_PREPROC_MDELETE_ERRORS", [])).append({"line": lines[i], "flag": "E", "message": f"Invalid macro name for .MDELETE: {_raw_nm}"})
                         continue
                     macros.pop(_raw_nm.upper(), None)
             i += 1
@@ -710,6 +710,19 @@ def encode_operand(
 
 
 
+def _fmt_undef_msg(exc: Exception) -> str:
+    msg = str(exc).strip()
+    while len(msg) >= 2 and msg[0] == msg[-1] and msg[0] in ("'", '"'):
+        msg = msg[1:-1].strip()
+    while True:
+        nxt = re.sub(r"^(?:Unknown symbol:\s*)+", "", msg).strip()
+        nxt = re.sub(r"^['\"]+|['\"]+$", "", nxt).strip()
+        if nxt == msg:
+            break
+        msg = nxt
+    return f"Unknown symbol: {msg}"
+
+
 def _expand_macro_def_v3(macro_def, args: list[str], macros: dict, depth: int = 0) -> list[str]:
     # nested_macro_fix_v3
     raw_body = list(getattr(macro_def, "body", getattr(macro_def, "lines", [])))
@@ -782,8 +795,8 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
     preprocess_error: str | None = None
     try:
         _preproc_macros: dict = {}
-        globals().setdefault('_PREPROC_MDELETE_ERRORS', []).clear()
-        lines = preprocess(source.splitlines(), base_dir=base_dir, macros=_preproc_macros)
+        _mdelete_errors: list[dict] = []
+        lines = preprocess(source.splitlines(), base_dir=base_dir, macros=_preproc_macros, mdelete_errors=_mdelete_errors)
     except (RecursionError, ValueError) as exc:
         if isinstance(exc, ValueError) and "Unclosed block, expected " not in str(exc):
             raise
@@ -1246,7 +1259,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         try:
                             val = eval_expr(op, symbols, cur_sec().pc, radix)
                         except KeyError as exc:
-                            pass_errors.append({"line": line, "flag": "U", "message": (str(exc) if str(exc).startswith("Unknown symbol:") else f"Unknown symbol: {exc}")})
+                            pass_errors.append({"line": line, "flag": "U", "message": _fmt_undef_msg(exc)})
                             val = 0
                         except ValueError as exc:
                             tok = op.strip()
@@ -1282,7 +1295,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         try:
                             val = eval_expr(op, symbols, cur_sec().pc, radix)
                         except KeyError as exc:
-                            pass_errors.append({"line": line, "flag": "U", "message": (str(exc) if str(exc).startswith("Unknown symbol:") else f"Unknown symbol: {exc}")})
+                            pass_errors.append({"line": line, "flag": "U", "message": _fmt_undef_msg(exc)})
                             val = 0
                         except (ValueError, KeyError):
                             tok = op.strip()
@@ -1317,9 +1330,11 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             elif mnem == ".BLKB":
                 try:
                     cnt = eval_expr(ops[0], symbols, cur_sec().pc, radix)
-                except ValueError as exc:
+                except (ValueError, KeyError) as exc:
                     if pass_num == 2:
-                        pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
+                        flag = "U" if isinstance(exc, KeyError) else "E"
+                        msg = _fmt_undef_msg(exc) if flag == "U" else str(exc)
+                        pass_errors.append({"line": line, "flag": flag, "message": msg})
                     continue
                 for _ in range(max(0, cnt)):
                     emit_byte(0)
@@ -1339,7 +1354,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                             else:
                                 target = eval_expr(ops[0], symbols, pc_now, radix)
                         except KeyError as exc:
-                            pass_errors.append({"line": line, "flag": "U", "message": (str(exc) if str(exc).startswith("Unknown symbol:") else f"Unknown symbol: {exc}")})
+                            pass_errors.append({"line": line, "flag": "U", "message": _fmt_undef_msg(exc)})
                             emit_word(base, line)
                             continue
                     offset = (target - (pc_now + 2)) // 2
@@ -1354,9 +1369,11 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 pc_now = cur_sec().pc
                 try:
                     dst_m, ext = encode_operand(ops[0], symbols, pc_now, radix, pass_num)
-                except ValueError as exc:
+                except (ValueError, KeyError) as exc:
                     if pass_num == 2:
-                        pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
+                        flag = "U" if isinstance(exc, KeyError) else "E"
+                        msg = _fmt_undef_msg(exc) if flag == "U" else str(exc)
+                        pass_errors.append({"line": line, "flag": flag, "message": msg})
                     emit_word(SINGLE_OP[mnem], line)
                     continue
                 emit_word(SINGLE_OP[mnem] | dst_m, line)
@@ -1416,7 +1433,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         dst_m, ext = encode_operand(ops[1], symbols, pc_now, radix, pass_num)
                     except KeyError as exc:
                         if pass_num == 2:
-                            pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol: {exc}"})
+                            pass_errors.append({"line": line, "flag": "U", "message": _fmt_undef_msg(exc)})
                         dst_m, ext = 0, []
                 except ValueError as exc:
                     if pass_num == 2:
@@ -1445,12 +1462,18 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 emit_word(0o006400 | n, line)
             elif mnem == "SOB":
                 pc_now = cur_sec().pc
-                reg = REG_MAP[ops[0].strip().upper()]
+                reg_tok = ops[0].strip().upper()
+                reg_ok = reg_tok in REG_MAP
+                reg = REG_MAP.get(reg_tok, 0)
                 if pass_num == 2:
+                    if not reg_ok:
+                        pass_errors.append({"line": line, "flag": "R", "message": f"Invalid register: {ops[0].strip()}"})
+                        emit_word(0o077000, line)
+                        continue
                     try:
                         target = eval_expr(ops[1], symbols, pc_now, radix)
                     except KeyError as exc:
-                        pass_errors.append({"line": line, "flag": "U", "message": (str(exc) if str(exc).startswith("Unknown symbol:") else f"Unknown symbol: {exc}")})
+                        pass_errors.append({"line": line, "flag": "U", "message": _fmt_undef_msg(exc)})
                         emit_word(0o077000 | (reg << 6), line)
                         continue
                     disp = ((pc_now + 2) - target) // 2
@@ -1608,11 +1631,12 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             continue
         if len(parts) > 1:
             src_text = listing[idx - 1][2].strip() if 0 < idx <= len(listing) else ""
-            has_e_on_line = any(
-                e.get("flag") == "E" and (e.get("line") == idx or (src_text and str(e.get("line", "")).strip() == src_text))
+            has_e_or_r_on_line = any(
+                e.get("flag") in ("E", "R") and (e.get("line") == idx or (src_text and str(e.get("line", "")).strip() == src_text))
                 for e in errors
             )
-            if not has_e_on_line:
+            existing_u_msgs = {str(e.get("message", "")).strip() for e in errors if e.get("flag") == "U"}
+            if not has_e_or_r_on_line:
                 for op in split_operands(parts[1]):
                     token = op.lstrip("@#").split("(", 1)[0].strip()
                     if not token or token == ".":
@@ -1631,7 +1655,10 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     try:
                         parse_number(token, 8)
                     except ValueError:
-                        errors.append({"line": idx, "flag": "U", "message": f"Unknown symbol: {token}"})
+                        msg = f"Unknown symbol: {token}"
+                        if msg not in existing_u_msgs:
+                            errors.append({"line": idx, "flag": "U", "message": msg})
+                            existing_u_msgs.add(msg)
 
     if preprocess_error and not listing:
         listing.append((0, b"", f"; ERROR: {preprocess_error}"))
@@ -1657,6 +1684,20 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 if tok in e_line_texts or tok in e_arity_tails:
                     continue
         filtered_errors.append(e)
+    invalid_regs = {
+        str(e.get("message", "")).removeprefix("Invalid register:").strip().upper()
+        for e in filtered_errors
+        if e.get("flag") == "R" and "Invalid register:" in str(e.get("message", ""))
+    }
+    if invalid_regs:
+        filtered_errors = [
+            e for e in filtered_errors
+            if not (
+                e.get("flag") == "U"
+                and str(e.get("message", "")).startswith("Unknown symbol: ")
+                and str(e.get("message", "")).removeprefix("Unknown symbol:").strip().upper() in invalid_regs
+            )
+        ]
     errors = filtered_errors
 
     dedup_errors: list[dict] = []
@@ -1675,6 +1716,9 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         "listing": listing,
         "errors": errors,
     }
+    if '_mdelete_errors' in locals() and _mdelete_errors:
+        errors.extend(_mdelete_errors)
+        _mdelete_errors.clear()
     _mdelete_buf = globals().get('_PREPROC_MDELETE_ERRORS') or []
     if _mdelete_buf:
         errors.extend(_mdelete_buf)
@@ -1708,7 +1752,8 @@ def _normalize_diag_message(msg: str) -> str:
     if len(s) >= 2 and s[0] == s[-1] and s[0] in ("'", '"'):
         s = s[1:-1].strip()
     s = re.sub(r'Unknown symbol in \.[^:]+:\s*(?:Unknown symbol:\s*)+', 'Unknown symbol: ', s)
-    s = re.sub(r'^(?:Unknown symbol:\s*){2,}', 'Unknown symbol: ', s)
+    s = re.sub(r"(?:Unknown symbol:\s*['\"]*){2,}", 'Unknown symbol: ', s)
+    s = re.sub(r"^(Unknown symbol: )['\"]+(.*?)['\"]+$", r'\1\2', s)
     return s
 
 

@@ -158,8 +158,8 @@ def build_randomized_variants(rng: random.Random) -> list[tuple[str, str, bool]]
     override_mode = rng.choice(["empty_key", "explicit_val", "positional"])
     call_line = {
         "empty_key": "        M A=",
-        "explicit_val": f"        M A={rng.randint(1, 77)}",
-        "positional": f"        M {rng.randint(1, 77)}",
+        "explicit_val": f"        M A={rng.randint(1, 7)}{rng.randint(0, 7)}",
+        "positional": f"        M {rng.randint(1, 7)}{rng.randint(0, 7)}",
     }[override_mode]
     prog_lzk_1060 = "\n".join([
         f"{default_sym} = 100",

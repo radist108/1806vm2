@@ -139,12 +139,36 @@ def parse_number(token: str, default_radix: int) -> int:
 def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
     expr = expr.strip()
     if "<" in expr or ">" in expr:
-        expr_prot = expr.replace("<<", "__ASM_SHL__").replace(">>", "__ASM_SHR__")
-        for _ in range(16):
-            nxt = re.sub(r"<([^<>]+)>", r"(\1)", expr_prot)
-            if nxt == expr_prot:
-                break
-            expr_prot = nxt
+        # ??????? ???????? ????????? ?????? << ? >>, ???? ??? ?? ???????? ?????????? <...><...>
+        expr_work = expr
+        if "<<" in expr_work:
+            expr_work = expr_work.replace("<<", "__ASM_SHL__")
+        if ">>" in expr_work:
+            expr_work = expr_work.replace(">>", "__ASM_SHR__")
+
+        chars = list(expr_work)
+        stack: list[int] = []
+        pairs: list[tuple[int, int]] = []
+        i = 0
+        while i < len(chars):
+            ch = chars[i]
+            if ch == "<":
+                stack.append(i)
+            elif ch == ">":
+                if stack:
+                    open_i = stack.pop()
+                    pairs.append((open_i, i))
+                else:
+                    break
+            i += 1
+        if stack:
+            raise ValueError(f"Unbalanced angle brackets in expression: {expr!r}")
+        if pairs:
+            for open_i, close_i in pairs:
+                chars[open_i] = "("
+                chars[close_i] = ")"
+            expr_work = "".join(chars).strip()
+        expr_prot = expr_work.replace("<<", "__ASM_SHL__").replace(">>", "__ASM_SHR__")
         if "<" in expr_prot or ">" in expr_prot:
             raise ValueError(f"Unbalanced angle brackets in expression: {expr!r}")
         expr = expr_prot.replace("__ASM_SHL__", "<<").replace("__ASM_SHR__", ">>").strip()
@@ -203,8 +227,8 @@ def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
     expr_clean = expr.split(";", 1)[0].strip()
     expr_clean = re.sub(r"\\+\s*$", "", expr_clean)
     py_expr = re.sub(r"\b[A-Za-z_$][A-Za-z0-9_$]*\.?|\.", repl_tok, expr_clean)
-    py_expr = re.sub(r"!\s*(?=[0-9A-Za-z_(~-])", "~", py_expr)
-    py_expr = py_expr.replace("!", "|").replace("\\", "")
+    py_expr = re.sub(r"!+", lambda m: "~" * len(m.group(0)), py_expr)
+    py_expr = py_expr.replace("\\", "")
     if re.search(r"\b[0-9A-Fa-f]+\s+[0-9A-Fa-f]+\b", py_expr):
         raise ValueError(f"Bad expression {expr!r} -> {py_expr!r}: missing separator")
     py_expr = re.sub(r"(?<![0-9A-Za-z_])0+([0-9]+)", lambda m: m.group(1), py_expr)
@@ -263,12 +287,33 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
     seq = 0
     i = 0
 
-    def expand_body(body: list[str], bindings: dict[str, str], local_id: int) -> list[str]:
+    def expand_body(body: list[str], bindings: dict[str, str], local_id: int, narg: int = 0, pos_args: list[str] | None = None) -> list[str]:
         expanded: list[str] = []
         norm_bindings = {k.upper(): v for k, v in bindings.items() if k}
         ordered = sorted(norm_bindings.items(), key=lambda kv: -len(kv[0]))
+        def _ntype_code(val: str) -> str:
+            s = val.strip()
+            if not s:
+                return "0"
+            if s.upper() in REG_MAP:
+                return "3"
+            if re.fullmatch(r"[+-]?[0-9]+\.?", s):
+                return "1"
+            if s.startswith("'") or s.startswith('"'):
+                return "2"
+            return "5"
+
         for raw in body:
             line = raw
+            line = re.sub(r"\\NARG(?![A-Za-z0-9_$])", str(narg), line, flags=re.I)
+            def _repl_npos(m: re.Match[str]) -> str:
+                idx_p = int(m.group(1)) - 1
+                if pos_args and 0 <= idx_p < len(pos_args):
+                    return pos_args[idx_p]
+                return m.group(0)
+            line = re.sub(r"\\N([1-9][0-9]*)(?![A-Za-z0-9_$])", _repl_npos, line, flags=re.I)
+            line = re.sub(r"\\N(?![A-Za-z0-9_$])", str(narg), line, flags=re.I)
+            line = line.replace(r"\?", str(local_id))
             for k, v in ordered:
                 line = re.sub(rf"\\'?{re.escape(k)}(?![A-Za-z0-9_$])", v, line, flags=re.I)
                 line = re.sub(rf"(?<![A-Za-z0-9_$]){re.escape(k)}'(?![A-Za-z0-9_$])", v, line, flags=re.I)
@@ -276,6 +321,27 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
             line = re.sub(r"\\$", f"L{local_id}_", line)
             line = re.sub(r"([A-Za-z0-9_$])'(?=[A-Za-z0-9_$])", r"\1", line)
             line = re.sub(r"(?<![A-Za-z0-9_])([0-9]+)\$", rf"L{local_id}_\1", line)
+            def _resolve_macro_arg(m: re.Match[str]) -> str:
+                raw = (
+                    m.group(1)
+                    if m.group(1) is not None
+                    else (m.group(2) if m.group(2) is not None else (m.group(3) or ""))
+                )
+                arg = unwrap_angle(raw)
+                arg = norm_bindings.get(arg.upper(), arg)
+                if len(arg) >= 2 and arg[0] == arg[-1] and arg[0] in ('"', "'"):
+                    arg = arg[1:-1]
+                return arg
+
+            def _repl_nchr(m: re.Match[str]) -> str:
+                return str(len(_resolve_macro_arg(m)))
+
+            def _repl_ntype(m: re.Match[str]) -> str:
+                return _ntype_code(_resolve_macro_arg(m))
+
+            arg_pat = r'(?:<([^>]*)>|"([^"]*)"|([A-Za-z0-9_$.+-]+))'
+            line = re.sub(rf"\.NCHR\s+{arg_pat}", _repl_nchr, line, flags=re.I)
+            line = re.sub(rf"\.NTYPE\s+{arg_pat}", _repl_ntype, line, flags=re.I)
             expanded.append(line)
         return preprocess(expanded, base_dir=base_dir, depth=depth + 1, macros=macros)
 
@@ -370,6 +436,7 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
                 bindings: dict[str, str] = {k: v for k, v in param_defs.items()}
                 pos_idx = 0
                 narg_cnt = 0
+                pos_args: list[str] = []
                 for raw_a in raw_args:
                     a_str = raw_a.strip()
                     if '=' in a_str:
@@ -384,6 +451,7 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
                                 bindings[k_up] = param_defs[k_up]
                             continue
                     v_clean = unwrap_angle(a_str).strip()
+                    pos_args.append(v_clean)
                     if v_clean != '':
                         narg_cnt += 1
                         if pos_idx < len(param_names):
@@ -393,7 +461,7 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
                 if label_prefix:
                     out.append(label_prefix)
                 seq += 1
-                out.extend(expand_body(macro.body, bindings, seq))
+                out.extend(expand_body(macro.body, bindings, seq, narg=narg_cnt, pos_args=pos_args))
                 i += 1
                 continue
 
@@ -733,7 +801,12 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                             val = 0
                     except KeyError as exc:
                         if pass_num == 2:
-                            pass_errors.append({"line": clean, "flag": "U", "message": f"Unknown symbol in {head}: {exc}"})
+                            err_txt = str(exc).strip()
+                            if err_txt.startswith("'") and err_txt.endswith("'"):
+                                err_txt = err_txt[1:-1]
+                            if err_txt.startswith("Unknown symbol:"):
+                                err_txt = err_txt.removeprefix("Unknown symbol:").strip()
+                            pass_errors.append({"line": clean, "flag": "U", "message": f"Unknown symbol in {head}: {err_txt}"})
                         cond_stack.append((False, False))
                         continue
                     ok = (val != 0) if head == ".IF" else (val == 0)
@@ -763,7 +836,11 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             if assign:
                 name, expr = assign.group(1), assign.group(2)
                 if name == ".":
-                    cur_sec().pc = eval_expr(expr, symbols, cur_sec().pc, radix) & 0xFFFF
+                    try:
+                        cur_sec().pc = eval_expr(expr, symbols, cur_sec().pc, radix) & 0xFFFF
+                    except KeyError:
+                        if pass_num == 2:
+                            raise
                 else:
                     val = eval_expr(expr, symbols, cur_sec().pc, radix) if pass_num == 2 or "." not in expr else cur_sec().pc
                     symbols[name] = val & 0xFFFF
@@ -850,6 +927,12 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         pass_errors.append({"line": line, "flag": "E", "message": "Missing delimiter for .REM"})
                 elif rest.count(delim) < 2:
                     rem_delim = delim
+                continue
+            elif mnem == ".WEAK":
+                for _sym in [x.strip().upper() for x in ops if x.strip()]:
+                    if _sym and _sym not in symbols:
+                        symbols.setdefault(_sym, 0)
+                continue
             elif mnem == ".MDELETE":
                 if not ops and pass_num == 2:
                     pass_errors.append({"line": line, "flag": "E", "message": "Missing macro name for .MDELETE"})
@@ -955,7 +1038,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         try:
                             val = eval_expr(op, symbols, cur_sec().pc, radix)
                         except KeyError as exc:
-                            pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol: {exc}"})
+                            pass_errors.append({"line": line, "flag": "U", "message": (str(exc) if str(exc).startswith("Unknown symbol:") else f"Unknown symbol: {exc}")})
                             val = 0
                         except ValueError as exc:
                             tok = op.strip()
@@ -984,7 +1067,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         try:
                             val = eval_expr(op, symbols, cur_sec().pc, radix)
                         except KeyError as exc:
-                            pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol: {exc}"})
+                            pass_errors.append({"line": line, "flag": "U", "message": (str(exc) if str(exc).startswith("Unknown symbol:") else f"Unknown symbol: {exc}")})
                             val = 0
                         except (ValueError, KeyError):
                             tok = op.strip()
@@ -1041,7 +1124,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                             else:
                                 target = eval_expr(ops[0], symbols, pc_now, radix)
                         except KeyError as exc:
-                            pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol: {exc}"})
+                            pass_errors.append({"line": line, "flag": "U", "message": (str(exc) if str(exc).startswith("Unknown symbol:") else f"Unknown symbol: {exc}")})
                             emit_word(base, line)
                             continue
                     offset = (target - (pc_now + 2)) // 2
@@ -1147,7 +1230,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     try:
                         target = eval_expr(ops[1], symbols, pc_now, radix)
                     except KeyError as exc:
-                        pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol: {exc}"})
+                        pass_errors.append({"line": line, "flag": "U", "message": (str(exc) if str(exc).startswith("Unknown symbol:") else f"Unknown symbol: {exc}")})
                         emit_word(0o077000 | (reg << 6), line)
                         continue
                     disp = ((pc_now + 2) - target) // 2
@@ -1225,9 +1308,23 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         | set(REG_SRC_OP)
         | {"JSR", "RTS", "MARK", "SOB", "EMT", "TRAP", "ORG"}
     )
+    rem_delim = ""
     for idx, raw_line in enumerate(lines, 1):
+        if rem_delim:
+            if rem_delim in raw_line:
+                rem_delim = ""
+            continue
         clean = strip_comment(raw_line).strip()
-        if not clean or clean.startswith("."):
+        if not clean:
+            continue
+        head_tok = clean.split(None, 1)[0].upper()
+        if head_tok == ".REM":
+            rest_rem = clean[len(head_tok):].lstrip()
+            delim = rest_rem[:1]
+            if delim and rest_rem.count(delim) < 2:
+                rem_delim = delim
+            continue
+        if clean.startswith("."):
             continue
         body = clean
         while ":" in body:
@@ -1266,6 +1363,10 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     if up in REG_MAP or token in symbols or up in symbols or re.fullmatch(r"\d+\$", token):
                         continue
                     if token in ("-", "+", "-(", "+("):
+                        continue
+                    if any(ch in token for ch in "+-*/&|^~<>"):
+                        continue
+                    if re.fullmatch(r"0*[0-9]+\.?", token):
                         continue
                     try:
                         parse_number(token, 8)
@@ -1314,6 +1415,15 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         "listing": listing,
         "errors": errors,
     }
+    for _err in errors:
+        _msg = str(_err.get("message", ""))
+        if "Unknown symbol:" in _msg:
+            _err["message"] = re.sub(
+                r"(Unknown symbol(?:\s+in\s+\.[A-Z]+)?[:\s]+)'?Unknown symbol[:\s]+([^']+)'?",
+                r"\1\2",
+                _msg,
+            )
+
     result["listing_text"] = format_macro11_listing(result)
     return result
 

@@ -93,12 +93,10 @@ class TestAsm1806Functions(unittest.TestCase):
 
 
     def test_eval_py_expr_isolation_and_guards(self):
-        eval_py = getattr(asm1806, "_eval_py_expr", None)
-        if eval_py is None:
-            self.skipTest("_eval_py_expr not exposed")
-        self.assertEqual(eval_py("1 + 2 * 3"), 7)
+        symbols = {}
+        self.assertEqual(asm1806.eval_expr("1 + 2 * 3", symbols, pc=0, radix=10), 7)
         with self.assertRaises((ValueError, SyntaxError, NameError, TypeError)):
-            eval_py("__import__('os')")
+            asm1806.eval_expr("__import__('os')", symbols, pc=0, radix=10)
 
     def test_eval_expr_macro_counter_and_bang_variants(self):
         symbols = {"BASE": 0x10, "NARG": 2}

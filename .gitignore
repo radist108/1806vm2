@@ -12,3 +12,5 @@ reports/fuzz_listings/manifest.json
 reports/*.log
 reports/*.pyc
 __pycache__/
+reports/corpus_audit/
+reports/fuzz_listings_hard/

@@ -267,5 +267,28 @@ class TestSpec80ChaptersComplete(unittest.TestCase):
         self.assertGreaterEqual(len(code), 12)
 
 
+
+    def test_03_expressions_radix_and_assignments(self) -> None:
+        prog = "\n".join([
+            "BASE = 10",
+            "MASK == 0377",
+            ".RADIX 10",
+            "DECVAL = 26",
+            ".RADIX 8",
+            "HEXVAL = 0x1A",
+            "MOV #BASE, R0",
+            "MOV #MASK, R1",
+            "MOV #DECVAL, R2",
+            "MOV #HEXVAL, R3",
+            ".END",
+        ]) + "\n"
+        res = self._assemble(prog)
+        self.assertEqual(res.get("errors", []), [])
+        syms = res.get("symbols", {})
+        self.assertEqual(syms.get("BASE"), 10)
+        self.assertEqual(syms.get("MASK"), 377)
+        self.assertEqual(syms.get("DECVAL"), 26)
+        self.assertEqual(syms.get("HEXVAL"), 0x1A)
+
 if __name__ == "__main__":
     unittest.main()

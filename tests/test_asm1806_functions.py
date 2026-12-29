@@ -85,9 +85,9 @@ class TestAsm1806Functions(unittest.TestCase):
             "START:  MOV MISSING_SYM, R0\n"
             "        .END START\n"
         )
-        with self.assertRaises(KeyError) as ctx:
-            asm1806.assemble_program(src, base_dir=ROOT)
-        self.assertIn("MISSING_SYM", str(ctx.exception))
+        res = asm1806.assemble_program(src, base_dir=ROOT)
+        errs = res.get("errors") or []
+        self.assertTrue(any(e.get("flag") == "U" and "MISSING_SYM" in str(e.get("message", "")) for e in errs))
 
 
 

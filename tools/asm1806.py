@@ -666,8 +666,11 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     prev_ok = cond_stack[-1][1] if cond_stack else False
                     cond_stack.append((prev_ok, prev_ok))
                 elif head == ".IFF":
-                    prev_ok = cond_stack[-1][1] if cond_stack else False
-                    cond_stack.append((not prev_ok, prev_ok))
+                    if cond_stack:
+                        prev_active, prev_ok = cond_stack[-1]
+                        cond_stack[-1] = (prev_active and (not prev_ok), prev_ok)
+                    else:
+                        cond_stack.append((False, False))
                 elif head == ".IFTF":
                     cond_stack.append((True, True))
                 elif head == ".IFDEF":
@@ -817,12 +820,15 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         except KeyError as exc:
                             pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol: {exc}"})
                             val = 0
-                        except ValueError:
+                        except (ValueError, KeyError):
                             tok = op.strip()
                             if len(tok) == 1 and tok.isalpha() and tok.upper() not in symbols and tok not in symbols:
                                 val = tok.encode("ascii", errors="replace")[0]
                             else:
-                                raise
+                                if len(tok) == 2 and tok.startswith("'") and tok[1].isalpha():
+                                    val = ord(tok[1])
+                                else:
+                                    raise
                     else:
                         val = 0
                     emit_byte(val, line)
@@ -901,9 +907,9 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 try:
                     src_m, src_ext = encode_operand(ops[0], symbols, pc_now, radix, pass_num)
                     dst_m, dst_ext = encode_operand(ops[1], symbols, pc_now + 2 + 2 * len(src_ext), radix, pass_num)
-                except ValueError as exc:
+                except (ValueError, KeyError) as exc:
                     if pass_num == 2:
-                        pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
+                        pass_errors.append({"line": line, "flag": ("U" if isinstance(exc, KeyError) else "E"), "message": str(exc)})
                     emit_word(DOUBLE_OP[mnem], line)
                     continue
                 emit_word(DOUBLE_OP[mnem] | (src_m << 6) | dst_m, line)
@@ -1031,7 +1037,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             else:
                 break
         head = _body.split(None, 1)[0].upper() if _body else ""
-        if head in (".IF", ".IFN", ".IFDEF", ".IFNDEF", ".IFT", ".IFF", ".IFTF"):
+        if head in (".IF", ".IFN", ".IFDEF", ".IFNDEF"):
             if cond_depth == 0:
                 first_if_line = idx
             cond_depth += 1
@@ -1091,6 +1097,8 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     up = token.upper()
                     if up in REG_MAP or token in symbols or up in symbols or re.fullmatch(r"\d+\$", token):
                         continue
+                    if token in ("-", "+", "-(", "+("):
+                        continue
                     try:
                         parse_number(token, 8)
                     except ValueError:
@@ -1115,6 +1123,8 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             msg = str(e.get("message", ""))
             if msg.startswith("Unknown symbol: "):
                 tok = msg.removeprefix("Unknown symbol: ").strip()
+                if tok in ("-", "+"):
+                    continue
                 if tok in e_line_texts or tok in e_arity_tails:
                     continue
         filtered_errors.append(e)

@@ -98,6 +98,11 @@ def classify_error_bucket(err: dict) -> str:
         tail = msg.split(":", 1)[1].strip()
         if "Unknown symbol:" in tail or msg.startswith("Unknown symbol in .IF"):
             return "expected_negatives"
+    flag = str(err.get("flag", "")).strip().upper()
+    if flag == "W" or line.startswith(".WARN"):
+        return "expected_negatives"
+    if line.startswith(".ERROR") and not msg.startswith(("Unsupported mnemonic:", "Unknown symbol:")):
+        return "expected_negatives"
     if any(msg.endswith(f": {m}") for m in COMPAT_MNEMS) or line in COMPAT_MNEMS:
         return "compat_gaps"
     return "actionable_bugs"

@@ -1238,7 +1238,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     emit_word(0o077000 | (reg << 6) | (disp & 0o77), line)
                 else:
                     emit_word(0o077000 | (reg << 6))
-            elif mnem == "ORG":
+            elif mnem in ("ORG", ".ORG"):
                 if ops:
                     sec = cur_sec()
                     try:
@@ -1257,6 +1257,8 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 emit_word(base | code, line)
             elif mnem in (".GLOBL", ".GLOBAL"):
                 symbols.setdefault("__globals__", 0)
+            elif mnem == ".HALT":
+                emit_word(0o000000, line)
             elif mnem == ".ERROR":
                 if pass_num == 2:
                     msg = " ".join(ops).strip() or ".ERROR"

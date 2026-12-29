@@ -18,6 +18,7 @@ class MacroDef:
 class SectionBuffer:
     name: str
     is_abs: bool = False
+    is_dsect: bool = False
     base: int = 0
     pc: int = 0
     data: bytearray = field(default_factory=bytearray)
@@ -41,7 +42,7 @@ SINGLE_OP = {
     "CLR": 0o005000, "COM": 0o005100, "INC": 0o005200, "DEC": 0o005300,
     "NEG": 0o005400, "ADC": 0o005500, "SBC": 0o005600, "TST": 0o005700,
     "ROR": 0o006000, "ROL": 0o006100, "ASR": 0o006200, "ASL": 0o006300,
-    "SXT": 0o006700, "SWAB": 0o000300,
+    "SXT": 0o006700, "SWAB": 0o000300, "JMP": 0o000100,
     "CLRB": 0o105000, "COMB": 0o105100, "INCB": 0o105200, "DECB": 0o105300,
     "NEGB": 0o105400, "ADCB": 0o105500, "SBCB": 0o105600, "TSTB": 0o105700,
     "RORB": 0o106000, "ROLB": 0o106100, "ASRB": 0o106200, "ASLB": 0o106300,
@@ -721,7 +722,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             sec = cur_sec()
             addr = sec.pc & 0xFFFF
             raw = (w & 0xFFFF).to_bytes(2, "little")
-            if pass_num == 2 and (not sec.is_abs or sec.name == ".ASORG"):
+            if pass_num == 2 and (not sec.is_dsect) and (not sec.is_abs or sec.name == ".ASORG"):
                 sec.data.extend(raw)
                 sec.listing.append((addr, raw, src_line))
             sec.pc = (sec.pc + 2) & 0xFFFF
@@ -730,7 +731,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             sec = cur_sec()
             addr = sec.pc & 0xFFFF
             raw = bytes([b & 0xFF])
-            if pass_num == 2 and (not sec.is_abs or sec.name == ".ASORG"):
+            if pass_num == 2 and (not sec.is_dsect) and (not sec.is_abs or sec.name == ".ASORG"):
                 sec.data.extend(raw)
                 sec.listing.append((addr, raw, src_line))
             sec.pc = (sec.pc + 1) & 0xFFFF
@@ -890,12 +891,15 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                             pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
                 else:
                     sections[cur_name].pc = 0
-            elif mnem in (".CSECT", ".PSECT"):
+            elif mnem in (".CSECT", ".PSECT", ".DSECT"):
+                is_dsect = (mnem == ".DSECT")
                 sec_name = ops[0].strip().split(",", 1)[0] if ops else mnem
                 if sec_name not in sections:
                     base_pc = sections[cur_name].pc if cur_name in sections else 0
-                    sections[sec_name] = SectionBuffer(name=sec_name, is_abs=False, base=base_pc, pc=0)
+                    sections[sec_name] = SectionBuffer(name=sec_name, is_abs=False, is_dsect=is_dsect, base=base_pc, pc=0)
                     order.append(sec_name)
+                else:
+                    sections[sec_name].is_dsect = is_dsect
                 cur_name = sec_name
             elif mnem == ".SAVE":
                 sec_stack.append((cur_name, cur_sec().pc))
@@ -1281,7 +1285,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
     listing: list[tuple[int, bytes, str]] = []
     for name in order:
         sec = sections[name]
-        if not sec.is_abs or name == ".ASORG":
+        if not sec.is_dsect and (not sec.is_abs or name == ".ASORG"):
             merged.extend(sec.data)
             listing.extend(sec.listing)
 

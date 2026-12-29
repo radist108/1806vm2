@@ -128,3 +128,30 @@ class TestAsm1806Functions(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_lzk_diagnostic_regressions(self):
+        cases = [
+            ("57727cc31bed_LZK-569.asm", ".WORD <1+2\n.END\n", "Unbalanced angle brackets"),
+            ("6c2f030510e5_LZK-831.asm", ".MACRO M\nMOV R0 R1\n.ENDM\nM\n.END\n", "Expected two operands"),
+            ("0e227017659c_LZK-826.asm", ".MACRO R\nR\n.ENDM\nR\n.END\n", "nesting depth"),
+            ("0f5400edf540_LZK-559.asm", ".WORD 1/0\n.END\n", "division by zero"),
+        ]
+        corpus_dir = Path(__file__).resolve().parents[1] / "corpus" / "lzk_master" / "cases"
+        for filename, fallback_src, expected_substr in cases:
+            with self.subTest(case=filename):
+                path = corpus_dir / filename
+                source = path.read_text(encoding="utf-8", errors="replace") if path.exists() else fallback_src
+                res = asm1806.assemble_program(source, base_dir=corpus_dir.parent.parent if path.exists() else None)
+                errs = res.get("errors") or []
+                self.assertTrue(errs, f"Expected diagnostics for {filename}")
+                e_errs = [e for e in errs if e.get("flag") == "E"]
+                self.assertTrue(e_errs, f"Expected E flag for {filename}, got {errs}")
+                keys = [(e.get("flag"), str(e.get("line")), e.get("message")) for e in errs]
+                self.assertEqual(len(keys), len(set(keys)), f"Duplicate errors for {filename}: {errs}")
+                self.assertTrue(
+                    any(expected_substr.lower() in str(e.get("message", "")).lower() for e in e_errs),
+                    f"Missing {expected_substr!r} in {e_errs}",
+                )
+                if filename.endswith("LZK-831.asm"):
+                    u_msgs = [e.get("message", "") for e in errs if e.get("flag") == "U"]
+                    self.assertFalse(any("R0 R1" in m for m in u_msgs), f"Secondary U leaked: {u_msgs}")

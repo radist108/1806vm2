@@ -1013,23 +1013,59 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             errors.append({"line": idx, "flag": "E", "message": f"Unsupported mnemonic: {mnem}"})
             continue
         if len(parts) > 1:
-            for op in split_operands(parts[1]):
-                token = op.lstrip("@#").split("(", 1)[0].strip()
-                if not token or token == ".":
-                    continue
-                if token.startswith("'") or token.startswith("^"):
-                    continue
-                up = token.upper()
-                if up in REG_MAP or token in symbols or up in symbols or re.fullmatch(r"\d+\$", token):
-                    continue
-                try:
-                    parse_number(token, 8)
-                except ValueError:
-                    errors.append({"line": idx, "flag": "U", "message": f"Unknown symbol: {token}"})
+            src_text = listing[idx - 1][2].strip() if 0 < idx <= len(listing) else ""
+            has_e_on_line = any(
+                e.get("flag") == "E" and (e.get("line") == idx or (src_text and str(e.get("line", "")).strip() == src_text))
+                for e in errors
+            )
+            if not has_e_on_line:
+                for op in split_operands(parts[1]):
+                    token = op.lstrip("@#").split("(", 1)[0].strip()
+                    if not token or token == ".":
+                        continue
+                    if token.startswith("'") or token.startswith("^"):
+                        continue
+                    up = token.upper()
+                    if up in REG_MAP or token in symbols or up in symbols or re.fullmatch(r"\d+\$", token):
+                        continue
+                    try:
+                        parse_number(token, 8)
+                    except ValueError:
+                        errors.append({"line": idx, "flag": "U", "message": f"Unknown symbol: {token}"})
 
     if preprocess_error and not listing:
         listing.append((0, b"", f"; ERROR: {preprocess_error}"))
         errors.append({"line": 1, "flag": "E", "message": preprocess_error})
+    e_line_texts = {
+        str(e.get("line", "")).strip()
+        for e in errors
+        if e.get("flag") == "E" and isinstance(e.get("line"), str)
+    }
+    e_arity_tails = {
+        str(e.get("message", "")).split(":", 1)[1].strip()
+        for e in errors
+        if e.get("flag") == "E" and "Expected two operands in " in str(e.get("message", "")) and ":" in str(e.get("message", ""))
+    }
+    filtered_errors: list[dict] = []
+    for e in errors:
+        if e.get("flag") == "U":
+            msg = str(e.get("message", ""))
+            if msg.startswith("Unknown symbol: "):
+                tok = msg.removeprefix("Unknown symbol: ").strip()
+                if tok in e_line_texts or tok in e_arity_tails:
+                    continue
+        filtered_errors.append(e)
+    errors = filtered_errors
+
+    dedup_errors: list[dict] = []
+    seen_err: set[tuple[str, str, str]] = set()
+    for err in errors:
+        key = (str(err.get("flag", "")), str(err.get("line", "")), str(err.get("message", "")))
+        if key not in seen_err:
+            seen_err.add(key)
+            dedup_errors.append(err)
+    errors = dedup_errors
+
     result = {
         "code": bytes(merged),
         "symbols": symbols,

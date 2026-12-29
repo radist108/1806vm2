@@ -324,5 +324,27 @@ class TestSpec80ChaptersComplete(unittest.TestCase):
         self.assertGreater(len(listing.splitlines()), 1)
 
 
+
+    def test_02_branch_offsets_and_global_symbols(self) -> None:
+        prog = "\n".join([
+            ".GLOBL ENTRY",
+            "ENTRY:",
+            "   CLR R0",
+            "   INC R0",
+            "   CMP #1, R0",
+            "   BEQ DONE",
+            "   BR ENTRY",
+            "DONE:",
+            "   HALT",
+            "   .END ENTRY",
+        ]) + "\n"
+        res = self._assemble(prog)
+        self.assertEqual(res.get("errors", []), [])
+        syms = res.get("symbols", {})
+        self.assertIn("ENTRY", syms)
+        self.assertIn("DONE", syms)
+        self.assertGreater(syms["DONE"], syms["ENTRY"])
+
+
 if __name__ == "__main__":
     unittest.main()

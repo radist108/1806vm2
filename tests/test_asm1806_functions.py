@@ -125,10 +125,6 @@ class TestAsm1806Functions(unittest.TestCase):
         self.assertTrue(unclosed_res.get("errors"), unclosed_res)
         self.assertIn(".ENDM", unclosed_res.get("listing_text", "") + str(unclosed_res.get("errors")))
 
-
-if __name__ == "__main__":
-    unittest.main()
-
     def test_lzk_diagnostic_regressions(self):
         cases = [
             ("57727cc31bed_LZK-569.asm", ".WORD <1+2\n.END\n", "Unbalanced angle brackets"),
@@ -155,3 +151,7 @@ if __name__ == "__main__":
                 if filename.endswith("LZK-831.asm"):
                     u_msgs = [e.get("message", "") for e in errs if e.get("flag") == "U"]
                     self.assertFalse(any("R0 R1" in m for m in u_msgs), f"Secondary U leaked: {u_msgs}")
+
+
+if __name__ == "__main__":
+    unittest.main()

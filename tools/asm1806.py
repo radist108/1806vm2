@@ -772,12 +772,15 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         except KeyError as exc:
                             pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol: {exc}"})
                             val = 0
-                        except ValueError:
+                        except ValueError as exc:
                             tok = op.strip()
+                            if "too long" in str(exc).lower():
+                                raise
                             if len(tok) == 1 and tok.isalpha() and tok.upper() not in symbols and tok not in symbols:
                                 val = tok.encode("ascii", errors="replace")[0]
                             else:
-                                raise
+                                pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
+                                val = 0
                     else:
                         val = 0
                     emit_word(val, line)
@@ -859,6 +862,10 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     emit_word(w)
             elif mnem in DOUBLE_OP:
                 pc_now = cur_sec().pc
+                if len(ops) < 2:
+                    pass_errors.append({"line": line, "flag": "E", "message": f"Expected two operands in {mnem}: {rest}"})
+                    emit_word(base if 'base' in locals() else 0, line)
+                    continue
                 src_m, src_ext = encode_operand(ops[0], symbols, pc_now, radix, pass_num)
                 dst_m, dst_ext = encode_operand(ops[1], symbols, pc_now + 2 + 2 * len(src_ext), radix, pass_num)
                 emit_word(DOUBLE_OP[mnem] | (src_m << 6) | dst_m, line)

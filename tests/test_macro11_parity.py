@@ -7,7 +7,7 @@ if str(ROOT) not in sys.path:
 
 from core.listing_1806 import ListingOptions, _format_macro5_listing, format_listing_text
 from core.pipeline_1806 import _collect_globals_and_relocs, _parse_psect_attrs
-from core.sym_cond_1806 import filter_conditionals_and_collect_equ
+from core.sym_cond_1806 import FrameItem, filter_conditionals_and_collect_equ
 
 
 def test_psect_attrs():
@@ -63,7 +63,11 @@ def test_conditionals_ift_iff_iftf():
     .ENDC
     .END
     """
-    kept, syms = filter_conditionals_and_collect_equ(src, {})
+    items = [
+        FrameItem(line_no=idx, text=line, frame_id=0, origin="src")
+        for idx, line in enumerate(src.splitlines(), start=1)
+    ]
+    kept, syms = filter_conditionals_and_collect_equ(items, {})
     assert not syms.errors
     joined = "\n".join(it.text for it in kept)
     for tok in (".WORD 1", ".WORD 2", ".WORD 4"):

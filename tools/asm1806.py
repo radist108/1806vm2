@@ -937,19 +937,85 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     ok = rest.strip() not in symbols
                     cond_stack.append((ok, ok))
                 else:
+                    cond_parts = [x.strip() for x in rest.split(",")] if rest else []
+                    cond_name = cond_parts[0].upper() if cond_parts else ""
+                    cond_map = {
+                        "EQ": "EQ", "Z": "EQ",
+                        "NE": "NE", "NZ": "NE",
+                        "GT": "GT", "G": "GT",
+                        "LT": "LT", "L": "LT",
+                        "GE": "GE",
+                        "LE": "LE",
+                        "DF": "DF",
+                        "NDF": "NDF",
+                        "B": "B",
+                        "NB": "NB",
+                        "IDN": "IDN",
+                        "DIF": "DIF",
+                    }
+                    if head == ".IF" and cond_name in cond_map and len(cond_parts) >= 2:
+                        op = cond_map[cond_name]
+                        a1 = cond_parts[1]
+                        a2 = cond_parts[2] if len(cond_parts) >= 3 else ""
+                        if op == "DF":
+                            ok = a1 in symbols
+                        elif op == "NDF":
+                            ok = a1 not in symbols
+                        elif op == "B":
+                            ok = (a1 == "")
+                        elif op == "NB":
+                            ok = (a1 != "")
+                        elif op in ("IDN", "DIF"):
+                            same = (a1 == a2)
+                            ok = same if op == "IDN" else (not same)
+                        else:
+                            try:
+                                v1 = eval_expr(a1, symbols, cur_sec().pc, radix)
+                                v2 = eval_expr(a2, symbols, cur_sec().pc, radix) if a2 != "" else 0
+                                if v1 >= 0x8000:
+                                    v1 -= 0x10000
+                                if v2 >= 0x8000:
+                                    v2 -= 0x10000
+                                if op == "EQ":
+                                    ok = (v1 == v2)
+                                elif op == "NE":
+                                    ok = (v1 != v2)
+                                elif op == "GT":
+                                    ok = (v1 > v2)
+                                elif op == "LT":
+                                    ok = (v1 < v2)
+                                elif op == "GE":
+                                    ok = (v1 >= v2)
+                                else:
+                                    ok = (v1 <= v2)
+                            except ValueError as exc:
+                                if pass_num == 2:
+                                    err_line = locals().get("line", rest)
+                                    pass_errors.append({"line": err_line, "flag": "E", "message": str(exc)})
+                                cond_stack.append((False, False))
+                                continue
+                            except KeyError as exc:
+                                if pass_num == 2:
+                                    err_txt = str(exc).strip("'")
+                                    if err_txt.startswith("Unknown symbol:"):
+                                        err_txt = err_txt.removeprefix("Unknown symbol:").strip()
+                                    pass_errors.append({"line": clean, "flag": "U", "message": f"Unknown symbol in {head}: {err_txt}"})
+                                cond_stack.append((False, False))
+                                continue
+                        cond_stack.append((ok, ok))
+                        continue
                     try:
                         try:
                             val = eval_expr(rest, symbols, cur_sec().pc, radix)
                         except ValueError as exc:
                             if pass_num == 2:
-                                err_line = locals().get('line', rest)
-                                pass_errors.append({'line': err_line, 'flag': 'E', 'message': str(exc)})
-                            val = 0
+                                err_line = locals().get("line", rest)
+                                pass_errors.append({"line": err_line, "flag": "E", "message": str(exc)})
+                            cond_stack.append((False, False))
+                            continue
                     except KeyError as exc:
                         if pass_num == 2:
-                            err_txt = str(exc).strip()
-                            if err_txt.startswith("'") and err_txt.endswith("'"):
-                                err_txt = err_txt[1:-1]
+                            err_txt = str(exc).strip("'")
                             if err_txt.startswith("Unknown symbol:"):
                                 err_txt = err_txt.removeprefix("Unknown symbol:").strip()
                             pass_errors.append({"line": clean, "flag": "U", "message": f"Unknown symbol in {head}: {err_txt}"})

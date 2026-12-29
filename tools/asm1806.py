@@ -546,6 +546,7 @@ def encode_operand(
     if s.startswith("#"):
         val = eval_expr(s[1:], symbols, pc + 2, radix) if pass_num == 2 else 0
         return 0o27, [val & 0xFFFF]
+    s = re.sub(r"\)\s+\+$", ")+", s)
     if s.startswith("@(") and s.endswith(")+"):
         inner = s[2:-2].strip().upper()
         if inner not in REG_MAP:

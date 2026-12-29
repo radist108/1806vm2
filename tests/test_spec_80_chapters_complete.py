@@ -241,5 +241,15 @@ class TestSpec80ChaptersComplete(unittest.TestCase):
         self.assertIsInstance(res.get("errors", []), list)
 
 
+
+    def test_05_even_odd_and_end_entry_symbol(self) -> None:
+        prog = "START:\n.BYTE 1\n.EVEN\nNOP\n.ODD\n.BYTE 2\n.END START\n"
+        res = self._assemble(prog)
+        self.assertEqual(res.get("errors", []), [])
+        code = res.get("code", b"")
+        self.assertGreaterEqual(len(code), 4)
+        self.assertIn("START", res.get("symbols", {}))
+
+
 if __name__ == "__main__":
     unittest.main()

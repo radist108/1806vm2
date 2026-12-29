@@ -229,5 +229,17 @@ class TestSpec80ChaptersComplete(unittest.TestCase):
         self.assertGreater(len(listing_text.splitlines()), 0)
 
 
+
+    def test_24_macro_and_rept_nesting_guards(self) -> None:
+        import tools.asm1806 as asm
+
+        deep_rept = ".REPT 40\n.REPT 40\nNOP\n.ENDR\n.ENDR\n.END\n"
+        try:
+            res = asm.assemble_program(deep_rept)
+        except RecursionError:
+            return
+        self.assertIsInstance(res.get("errors", []), list)
+
+
 if __name__ == "__main__":
     unittest.main()

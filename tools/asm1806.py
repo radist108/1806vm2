@@ -503,14 +503,46 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
                 pos_idx = 0
                 narg_cnt = 0
                 pos_args: list[str] = []
+                expanded_args: list[str] = []
                 for raw_a in raw_args:
+                    s_a = raw_a.strip()
+                    if len(s_a) >= 2 and s_a.startswith("<") and s_a.endswith(">") and "=" in s_a:
+                        inner = s_a[1:-1]
+                        # ????????? ?? ??????? ???????? ?????? ?????? <A=1, B=2>
+                        depth = 0
+                        in_q = False
+                        buf: list[str] = []
+                        parts: list[str] = []
+                        for ch in inner:
+                            if ch == "'":
+                                in_q = not in_q
+                                buf.append(ch)
+                            elif not in_q and ch == "<":
+                                depth += 1
+                                buf.append(ch)
+                            elif not in_q and ch == ">":
+                                depth = max(0, depth - 1)
+                                buf.append(ch)
+                            elif not in_q and depth == 0 and ch == ",":
+                                parts.append("".join(buf).strip())
+                                buf.clear()
+                            else:
+                                buf.append(ch)
+                        if buf or inner.strip():
+                            parts.append("".join(buf).strip())
+                        if parts and all("=" in x for x in parts):
+                            expanded_args.extend(parts)
+                            continue
+                    expanded_args.append(s_a)
+
+                for raw_a in expanded_args:
                     a_str = raw_a.strip()
-                    if '=' in a_str:
-                        k_raw, v_raw = [x.strip() for x in a_str.split('=', 1)]
-                        k_up = re.sub(r'[^A-Za-z0-9_$.]', '', k_raw).upper()
+                    if "=" in a_str and not a_str.startswith("<"):
+                        k_raw, v_raw = [x.strip() for x in a_str.split("=", 1)]
+                        k_up = re.sub(r"[^A-Za-z0-9_$.]", "", k_raw).upper()
                         v_clean = unwrap_angle(v_raw).strip()
                         if k_up in param_defs:
-                            if v_clean != '':
+                            if v_clean != "":
                                 bindings[k_up] = v_clean
                                 narg_cnt += 1
                             else:
@@ -518,7 +550,7 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
                             continue
                     v_clean = unwrap_angle(a_str).strip()
                     pos_args.append(v_clean)
-                    if v_clean != '':
+                    if v_clean != "":
                         narg_cnt += 1
                         if pos_idx < len(param_names):
                             bindings[param_names[pos_idx]] = v_clean

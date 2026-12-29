@@ -218,7 +218,10 @@ def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
         val = _eval_py_expr(py_expr)
     except (SyntaxError, ZeroDivisionError, OverflowError, TypeError) as exc:
         raise ValueError(f"Bad expression {expr!r} -> {py_expr!r}: {exc}") from exc
-    return int(val)
+    try:
+        return int(val)
+    except TypeError as exc:
+        raise ValueError(f"Non-integer expression {expr!r} -> {val!r}: {exc}") from exc
 
 def parse_macro_params(raw_params: str) -> list[tuple[str, str | None]]:
     result: list[tuple[str, str | None]] = []
@@ -646,7 +649,12 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     for lbl_c in pending_labels:
                         symbols[lbl_c] = cur_sec().pc & 0xFFFF
                 if head == ".ENDC":
-                    cond_stack.pop()
+                    if cond_stack:
+                        cond_stack.pop()
+                    else:
+                        if pass_num == 2:
+                            err_line = locals().get("line", locals().get("clean", ""))
+                            pass_errors.append({"line": err_line, "flag": "Z", "message": "Unmatched .ENDC"})
                     continue
                 parent_active = is_active()
                 if not parent_active:
@@ -668,7 +676,13 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     cond_stack.append((ok, ok))
                 else:
                     try:
-                        val = eval_expr(rest, symbols, cur_sec().pc, radix)
+                        try:
+                            val = eval_expr(rest, symbols, cur_sec().pc, radix)
+                        except ValueError as exc:
+                            if pass_num == 2:
+                                err_line = locals().get('line', rest)
+                                pass_errors.append({'line': err_line, 'flag': 'E', 'message': str(exc)})
+                            val = 0
                     except KeyError as exc:
                         if pass_num == 2:
                             pass_errors.append({"line": clean, "flag": "U", "message": f"Unknown symbol in {head}: {exc}"})
@@ -820,12 +834,22 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 if cur_sec().pc & 1:
                     emit_byte(0)
             elif mnem == ".BLKW":
-                cnt = eval_expr(ops[0], symbols, cur_sec().pc, radix)
-                for _ in range(cnt):
+                try:
+                    cnt = eval_expr(ops[0], symbols, cur_sec().pc, radix)
+                except ValueError as exc:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
+                    continue
+                for _ in range(max(0, cnt)):
                     emit_word(0)
             elif mnem == ".BLKB":
-                cnt = eval_expr(ops[0], symbols, cur_sec().pc, radix)
-                for _ in range(cnt):
+                try:
+                    cnt = eval_expr(ops[0], symbols, cur_sec().pc, radix)
+                except ValueError as exc:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
+                    continue
+                for _ in range(max(0, cnt)):
                     emit_byte(0)
             elif mnem in FIXED_OP:
                 emit_word(FIXED_OP[mnem], line)
@@ -856,7 +880,13 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     emit_word(base)
             elif mnem in SINGLE_OP:
                 pc_now = cur_sec().pc
-                dst_m, ext = encode_operand(ops[0], symbols, pc_now, radix, pass_num)
+                try:
+                    dst_m, ext = encode_operand(ops[0], symbols, pc_now, radix, pass_num)
+                except ValueError as exc:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
+                    emit_word(SINGLE_OP[mnem], line)
+                    continue
                 emit_word(SINGLE_OP[mnem] | dst_m, line)
                 for w in ext:
                     emit_word(w)
@@ -866,8 +896,14 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     pass_errors.append({"line": line, "flag": "E", "message": f"Expected two operands in {mnem}: {rest}"})
                     emit_word(base if 'base' in locals() else 0, line)
                     continue
-                src_m, src_ext = encode_operand(ops[0], symbols, pc_now, radix, pass_num)
-                dst_m, dst_ext = encode_operand(ops[1], symbols, pc_now + 2 + 2 * len(src_ext), radix, pass_num)
+                try:
+                    src_m, src_ext = encode_operand(ops[0], symbols, pc_now, radix, pass_num)
+                    dst_m, dst_ext = encode_operand(ops[1], symbols, pc_now + 2 + 2 * len(src_ext), radix, pass_num)
+                except ValueError as exc:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
+                    emit_word(DOUBLE_OP[mnem], line)
+                    continue
                 emit_word(DOUBLE_OP[mnem] | (src_m << 6) | dst_m, line)
                 for w in src_ext:
                     emit_word(w)
@@ -875,7 +911,13 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     emit_word(w)
             elif mnem in REG_SRC_OP:
                 pc_now = cur_sec().pc
-                src_m, ext = encode_operand(ops[0], symbols, pc_now, radix, pass_num)
+                try:
+                    src_m, ext = encode_operand(ops[0], symbols, pc_now, radix, pass_num)
+                except ValueError as exc:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
+                    emit_word(0, line)
+                    continue
                 reg_tok = ops[1].strip().upper() if len(ops) > 1 else ""
                 if reg_tok not in REG_MAP:
                     if pass_num == 2:
@@ -897,7 +939,13 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     emit_word(0o004000, line)
                     continue
                 reg = REG_MAP[reg_tok]
-                dst_m, ext = encode_operand(ops[1], symbols, pc_now, radix, pass_num)
+                try:
+                    dst_m, ext = encode_operand(ops[1], symbols, pc_now, radix, pass_num)
+                except ValueError as exc:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
+                    emit_word(0o004000 | (reg << 6), line)
+                    continue
                 emit_word(0o004000 | (reg << 6) | dst_m, line)
                 for w in ext:
                     emit_word(w)
@@ -910,7 +958,13 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     continue
                 emit_word(0o000200 | REG_MAP[reg_tok], line)
             elif mnem == "MARK":
-                n = eval_expr(ops[0], symbols, cur_sec().pc, radix) & 0o77
+                try:
+                    n = eval_expr(ops[0], symbols, cur_sec().pc, radix) & 0o77
+                except ValueError as exc:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
+                    emit_word(0o006400, line)
+                    continue
                 emit_word(0o006400 | n, line)
             elif mnem == "SOB":
                 pc_now = cur_sec().pc
@@ -936,10 +990,17 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                             raise
             elif mnem in ("EMT", "TRAP"):
                 base = 0o104000 if mnem == "EMT" else 0o104400
-                code = eval_expr(ops[0], symbols, cur_sec().pc, radix) & 0xFF if ops else 0
+                try:
+                    code = eval_expr(ops[0], symbols, cur_sec().pc, radix) & 0xFF if ops else 0
+                except ValueError as exc:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
+                    code = 0
                 emit_word(base | code, line)
             else:
-                raise ValueError(f"Unsupported mnemonic: {mnem}")
+                if pass_num == 2:
+                    pass_errors.append({"line": line, "flag": "E", "message": f"Unsupported mnemonic: {mnem}"})
+                continue
 
     run_pass(1)
     run_pass(2)

@@ -848,7 +848,9 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         prev_active, prev_ok = cond_stack[-1]
                         cond_stack[-1] = (prev_active and (not prev_ok), prev_ok)
                     else:
-                        cond_stack.append((False, False))
+                        if pass_num == 2:
+                            err_line = locals().get("line", locals().get("clean", ""))
+                            pass_errors.append({"line": err_line, "flag": "Z", "message": "Unmatched .IFF"})
                 elif head == ".IFTF":
                     cond_stack.append((True, True))
                 elif head == ".IFDEF":
@@ -1370,14 +1372,13 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             else:
                 break
         head = _body.split(None, 1)[0].upper() if _body else ""
-        if head in (".IF", ".IFN", ".IFDEF", ".IFNDEF"):
-            if cond_depth == 0:
+        if head in (".IF", ".IFN", ".IFDEF", ".IFNDEF", ".IFT", ".IFF", ".IFTF"):
+            if cond_depth == 0 and head != ".IFF":
                 first_if_line = idx
-            cond_depth += 1
+            if head != ".IFF":
+                cond_depth += 1
         elif head == ".ENDC":
-            if cond_depth == 0:
-                errors.append({"line": idx, "flag": "Z", "message": "Unmatched .ENDC"})
-            else:
+            if cond_depth > 0:
                 cond_depth -= 1
     if cond_depth > 0:
         errors.append({"line": first_if_line or len(src_lines), "flag": "Z", "message": "Unclosed .IF/.ENDC block"})

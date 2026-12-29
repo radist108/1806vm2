@@ -1,0 +1,4 @@
+.IRP REG, R0, R1, R2, R3
+    CLR REG
+.ENDR
+.END

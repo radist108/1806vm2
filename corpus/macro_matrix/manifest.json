@@ -1,0 +1,105 @@
+{
+  "corpus": "macro_matrix",
+  "cases": [
+    {
+      "name": "01_macro_basic_ok",
+      "path": "cases/01_macro_basic_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "02_macro_default_params_ok",
+      "path": "cases/02_macro_default_params_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "03_macro_local_labels_ok",
+      "path": "cases/03_macro_local_labels_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "04_macro_nested_ok",
+      "path": "cases/04_macro_nested_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "05_rept_basic_ok",
+      "path": "cases/05_rept_basic_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "06_irp_list_ok",
+      "path": "cases/06_irp_list_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "07_irpc_chars_ok",
+      "path": "cases/07_irpc_chars_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "08_if_cond_ok",
+      "path": "cases/08_if_cond_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "09_ifdef_ifndef_ok",
+      "path": "cases/09_ifdef_ifndef_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "10_nested_conditionals_ok",
+      "path": "cases/10_nested_conditionals_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "11_radixes_expr_ok",
+      "path": "cases/11_radixes_expr_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "12_dot_align_blocks_ok",
+      "path": "cases/12_dot_align_blocks_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "13_forward_ref_ok",
+      "path": "cases/13_forward_ref_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "14_addr_modes_ok",
+      "path": "cases/14_addr_modes_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "15_ascii_strings_ok",
+      "path": "cases/15_ascii_strings_ok.asm",
+      "expected": "OK"
+    },
+    {
+      "name": "16_unclosed_macro_diag",
+      "path": "cases/16_unclosed_macro_diag.asm",
+      "expected": "DIAG"
+    },
+    {
+      "name": "17_unclosed_rept_diag",
+      "path": "cases/17_unclosed_rept_diag.asm",
+      "expected": "DIAG"
+    },
+    {
+      "name": "18_unclosed_if_diag",
+      "path": "cases/18_unclosed_if_diag.asm",
+      "expected": "DIAG"
+    },
+    {
+      "name": "19_undef_symbol_diag",
+      "path": "cases/19_undef_symbol_diag.asm",
+      "expected": "DIAG"
+    },
+    {
+      "name": "20_bad_expr_diag",
+      "path": "cases/20_bad_expr_diag.asm",
+      "expected": "DIAG"
+    }
+  ]
+}

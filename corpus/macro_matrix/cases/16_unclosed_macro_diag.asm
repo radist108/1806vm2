@@ -1,0 +1,3 @@
+.MACRO BROKEN X
+    MOV X, R0
+.END

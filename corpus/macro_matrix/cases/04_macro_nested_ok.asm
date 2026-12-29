@@ -1,0 +1,9 @@
+.MACRO INNER X
+    INC X
+.ENDM
+.MACRO OUTER Y
+    INNER Y
+    ADD Y, R0
+.ENDM
+    OUTER R1
+.END

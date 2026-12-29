@@ -1,0 +1,4 @@
+.IRPC CH, ABC
+    .BYTE 'CH
+.ENDR
+.END

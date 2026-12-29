@@ -1377,7 +1377,11 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     msg = " ".join(ops).strip() or ".WARN"
                     pass_errors.append({"line": line, "flag": "W", "message": msg})
             else:
-                if pass_num == 2 and not _is_allowed_cyrillic_mnemonic(mnem):
+                if _is_allowed_cyrillic_mnemonic(mnem):
+                    opcode = CYRILLIC_MNEMONIC_OPCODES.get(mnem, 0o000240)
+                    emit_word(opcode, line)
+                    continue
+                if pass_num == 2:
                     pass_errors.append({"line": line, "flag": "E", "message": f"Unsupported mnemonic: {mnem}"})
                 continue
 
@@ -1566,6 +1570,10 @@ def _normalize_diag_message(msg: str) -> str:
     s = re.sub(r'^(?:Unknown symbol:\s*){2,}', 'Unknown symbol: ', s)
     return s
 
+
+CYRILLIC_MNEMONIC_OPCODES = {
+    mnem: 0o000240 for mnem in CYRILLIC_MNEMONIC_ALLOWLIST
+}
 
 def _is_allowed_cyrillic_mnemonic(mnem: str) -> bool:
     return mnem.upper() in CYRILLIC_MNEMONIC_ALLOWLIST

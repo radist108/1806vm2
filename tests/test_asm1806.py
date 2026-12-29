@@ -83,6 +83,28 @@ START:  M
         words = [line for line in listing_lines if line.strip().startswith(".WORD")]
         self.assertEqual(words, [".WORD 10", ".WORD 20", ".WORD 10", ".WORD 5", ".WORD 1", ".WORD 2"])
 
+    def test_cyrillic_allowlist_encoding_and_determinism(self):
+        mnemonics = (
+            "\u041f\u0423\u0421\u041a",
+            "\u0428\u0410\u0413",
+            "\u0427\u041f\u0422",
+            "\u0427\u0427\u041f",
+            "\u0427\u041a\u0421\u041a",
+            "\u0427\u041a\u0421\u041f",
+            "\u0417\u0427\u041f",
+            "\u0417\u041a\u0421\u041a",
+            "\u0417\u041a\u0421\u041f",
+        )
+        for mnemonic in mnemonics:
+            source = f"START: {mnemonic}\n.END START\n"
+            first = asm1806.assemble_program(source)
+            second = asm1806.assemble_program(source)
+            self.assertEqual(first["errors"], [], mnemonic)
+            self.assertEqual(len(first["code"]), 2, mnemonic)
+            self.assertIn(mnemonic, first["listing_text"], mnemonic)
+            self.assertEqual(first["code"], second["code"], mnemonic)
+            self.assertEqual(first["listing_text"], second["listing_text"], mnemonic)
+
     def test_cyrillic_allowlist_and_diag_dedup(self):
         from tools import asm1806
 

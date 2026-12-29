@@ -279,7 +279,7 @@ def eval_expr(expr: str, ctx: AssemblerContext, line_no: int) -> int:
     if s == ".":
         return ctx.loc
 
-    token_re = re.compile(r"(0[xXoObB][0-9A-Fa-f]+|\^?[xXdDoObB][0-9A-Fa-f]+|[1-9][0-9]*\$|\d+\.?|[A-Za-z_.$][A-Za-z0-9_.$]*)")
+    token_re = re.compile(r"(?<![A-Za-z0-9_.$])(?:0[xXoObB][0-9A-Fa-f]+|\^?[xXdDoObB][0-9A-Fa-f]+|[1-9][0-9]*\$|\d+\.?)(?![A-Za-z0-9_.$])|[A-Za-z_.$][A-Za-z0-9_.$]*")
 
     def _sub_tok(m: re.Match[str]) -> str:
         tok = m.group(0)
@@ -436,12 +436,21 @@ def expand_macro_body(body: list[str], bindings: dict[str, str], suffix: str) ->
     sorted_keys = sorted(bindings.keys(), key=len, reverse=True)
     for line in body:
         expanded = line
+        # 1) ?????????? ??????? ???? 'CH -> 'A (????????? ??????? ??? .BYTE/.WORD)
         for k in sorted_keys:
             v = bindings[k]
-            expanded = re.sub(rf"'{re.escape(k)}'?", v, expanded, flags=re.IGNORECASE)
+            expanded = re.sub(rf"(?<![A-Za-z0-9_.$])'{re.escape(k)}(?=\s|,|;|$|\))", f"'{v}", expanded, flags=re.IGNORECASE)
+        # 2) ???????? ???????????? ' (MACRO-11 / 1806): ??????? ' ?????? ??????????? ?????????
         for k in sorted_keys:
             v = bindings[k]
-            expanded = re.sub(rf"\b{re.escape(k)}\b", v, expanded, flags=re.IGNORECASE)
+            expanded = re.sub(rf"'{re.escape(k)}'", v, expanded, flags=re.IGNORECASE)
+            expanded = re.sub(rf"'{re.escape(k)}(?=[A-Za-z0-9_.$])", v, expanded, flags=re.IGNORECASE)
+            expanded = re.sub(rf"(?<=[A-Za-z0-9_.$])'{re.escape(k)}", v, expanded, flags=re.IGNORECASE)
+        # 3) ??????? ??????????? ?????????? ?? ???????? ??????
+        for k in sorted_keys:
+            v = bindings[k]
+            expanded = re.sub(rf"(?<![A-Za-z0-9_.$]){re.escape(k)}(?![A-Za-z0-9_.$])", v, expanded, flags=re.IGNORECASE)
+        # 4) ????????? ????? ???? LAB? -> LAB_<suffix>
         expanded = re.sub(r"([A-Za-z_.$][A-Za-z0-9_.$]*)\?", rf"\1_{suffix}", expanded)
         out.append(expanded)
     return out
@@ -717,11 +726,19 @@ def build_registry() -> DirectiveRegistry:
 DEFAULT_REGISTRY = build_registry()
 
 
-def _collect_block(lines: list[str], start_i: int, open_prefixes: tuple[str, ...], close_prefix: str) -> tuple[list[str], int]:
+def _collect_block(
+    lines: list[str],
+    start_i: int,
+    open_prefixes: tuple[str, ...],
+    close_prefix: str,
+    *,
+    return_closed: bool = False,
+) -> tuple[list[str], int] | tuple[list[str], int, bool]:
     body: list[str] = []
     depth = 1
     i = start_i + 1
     n = len(lines)
+    closed = False
     while i < n and depth > 0:
         s = lines[i].strip().upper()
         if s.startswith(open_prefixes):
@@ -729,9 +746,12 @@ def _collect_block(lines: list[str], start_i: int, open_prefixes: tuple[str, ...
         elif s.startswith(close_prefix):
             depth -= 1
             if depth == 0:
+                closed = True
                 break
         body.append(lines[i])
         i += 1
+    if return_closed:
+        return body, i, closed
     return body, i
 
 
@@ -767,7 +787,9 @@ def preprocess_macros_and_blocks(lines: list[str], ctx: AssemblerContext) -> lis
                     params.append((k, v))
                 else:
                     params.append((p, ""))
-            body, i = _collect_block(lines, i, (".MACRO",), ".ENDM")
+            body, i, closed = _collect_block(lines, i, (".MACRO",), ".ENDM", return_closed=True)
+            if not closed:
+                ctx.diag(line_no, "E", f"Unclosed .MACRO {name} (missing .ENDM)")
             macro_def = MacroDef(name=name, params=params, body=body)
             ctx.macros[name] = macro_def
             macro_def_line = getattr(ctx, "_macro_def_line", None)
@@ -786,7 +808,9 @@ def preprocess_macros_and_blocks(lines: list[str], ctx: AssemblerContext) -> lis
         m_rept = re.match(r"^\.REPT\s+(.+)$", stripped, flags=re.IGNORECASE)
         if m_rept:
             count = eval_expr(m_rept.group(1), ctx, line_no)
-            body, i = _collect_block(lines, i, (".REPT", ".IRP", ".IRPC"), ".ENDR")
+            body, i, closed = _collect_block(lines, i, (".REPT", ".IRP", ".IRPC"), ".ENDR", return_closed=True)
+            if not closed:
+                ctx.diag(line_no, "E", "Unclosed .REPT (missing .ENDR)")
             for _ in range(max(0, count)):
                 ctx.macro_counter += 1
                 for b_line in expand_macro_body(body, {}, str(ctx.macro_counter)):
@@ -801,7 +825,9 @@ def preprocess_macros_and_blocks(lines: list[str], ctx: AssemblerContext) -> lis
             if arg_list.startswith("<") and arg_list.endswith(">") and len(arg_list) >= 2:
                 arg_list = arg_list[1:-1]
             items_arg = split_top_level(arg_list)
-            body, i = _collect_block(lines, i, (".REPT", ".IRP", ".IRPC"), ".ENDR")
+            body, i, closed = _collect_block(lines, i, (".REPT", ".IRP", ".IRPC"), ".ENDR", return_closed=True)
+            if not closed:
+                ctx.diag(line_no, "E", "Unclosed .IRP (missing .ENDR)")
             for val in items_arg:
                 ctx.macro_counter += 1
                 for b_line in expand_macro_body(body, {param: val}, str(ctx.macro_counter)):
@@ -815,7 +841,9 @@ def preprocess_macros_and_blocks(lines: list[str], ctx: AssemblerContext) -> lis
             chars = m_irpc.group(2).strip()
             if chars.startswith("<") and chars.endswith(">") and len(chars) >= 2:
                 chars = chars[1:-1]
-            body, i = _collect_block(lines, i, (".REPT", ".IRP", ".IRPC"), ".ENDR")
+            body, i, closed = _collect_block(lines, i, (".REPT", ".IRP", ".IRPC"), ".ENDR", return_closed=True)
+            if not closed:
+                ctx.diag(line_no, "E", "Unclosed .IRPC (missing .ENDR)")
             for ch in chars:
                 ctx.macro_counter += 1
                 for b_line in expand_macro_body(body, {param: ch}, str(ctx.macro_counter)):
@@ -885,14 +913,17 @@ def _run_pass(lines: list[str], ctx: AssemblerContext, registry: DirectiveRegist
         mnem = parts[0].upper()
         operand = parts[1].strip() if len(parts) > 1 else ""
 
-        if mnem in {".IF", ".IFDF", ".IFNDF"}:
-            if mnem == ".IFDF":
+        if mnem in {".IF", ".IFDF", ".IFNDF", ".IFDEF", ".IFNDEF"}:
+            if mnem in {".IFDF", ".IFDEF"}:
                 active = operand.upper() in ctx.symbols
-            elif mnem == ".IFNDF":
+            elif mnem in {".IFNDF", ".IFNDEF"}:
                 active = operand.upper() not in ctx.symbols
             else:
                 c_parts = split_top_level(operand)
-                if len(c_parts) == 1 and re.fullmatch(r"[+-]?(?:0[xXoObB])?[0-9A-Fa-f]+", c_parts[0]):
+                sym_key = c_parts[0].strip().upper()
+                if len(c_parts) == 1 and sym_key in ctx.symbols:
+                    active = (ctx.symbols[sym_key] != 0)
+                elif len(c_parts) == 1 and re.fullmatch(r"[+-]?(?:0[xXoObB])?[0-9]+", c_parts[0]):
                     active = (parse_number(c_parts[0], ctx.radix) != 0)
                 else:
                     active = eval_iif_cond(c_parts[0], c_parts[1] if len(c_parts) > 1 else "0", ctx, line_no)

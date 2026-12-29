@@ -361,5 +361,24 @@ class TestSpec80ChaptersComplete(unittest.TestCase):
         self.assertGreater(len(res.get("code", b"")), 0)
 
 
+
+    def test_05_csect_switching_and_symbol_table(self) -> None:
+        prog = "\n".join([
+            ".CSECT CODE_SEC",
+            "START: MOV #0123, R0",
+            ".CSECT DATA_SEC",
+            "TAB: .WORD 1, 2, 3",
+            ".CSECT CODE_SEC",
+            "BR START",
+            ".END START",
+        ]) + "\n"
+        res = self._assemble(prog)
+        self.assertEqual(res.get("errors", []), [])
+        syms = res.get("symbols", {})
+        self.assertIn("START", syms)
+        self.assertIn("TAB", syms)
+        self.assertGreater(len(res.get("code", b"")), 4)
+
+
 if __name__ == "__main__":
     unittest.main()

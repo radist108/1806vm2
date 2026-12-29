@@ -121,9 +121,9 @@ class TestAsm1806Functions(unittest.TestCase):
         self.assertIn("listing_text", ok_res)
         self.assertEqual(ok_res.get("errors") or [], [])
 
-        with self.assertRaises(ValueError) as ctx:
-            asm1806.assemble_program(".MACRO UNCLOSED\nMOV R0, R1\n", base_dir=ROOT)
-        self.assertIn(".ENDM", str(ctx.exception))
+        unclosed_res = asm1806.assemble_program(".MACRO UNCLOSED\nMOV R0, R1\n", base_dir=ROOT)
+        self.assertTrue(unclosed_res.get("errors"), unclosed_res)
+        self.assertIn(".ENDM", unclosed_res.get("listing_text", "") + str(unclosed_res.get("errors")))
 
 
 if __name__ == "__main__":

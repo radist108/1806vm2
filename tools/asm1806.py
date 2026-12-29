@@ -577,7 +577,9 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
     preprocess_error: str | None = None
     try:
         lines = preprocess(source.splitlines(), base_dir=base_dir)
-    except RecursionError as exc:
+    except (RecursionError, ValueError) as exc:
+        if isinstance(exc, ValueError) and "Unclosed block, expected " not in str(exc):
+            raise
         preprocess_error = str(exc)
         lines = []
     symbols: dict[str, int] = {}

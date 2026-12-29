@@ -1,4 +1,4 @@
-﻿# MACRO-11 / asm1806 — промежуточные итоги и план
+# MACRO-11 / asm1806 — промежуточные итоги и план
 
 ## Статус
 - Матрица директив: **850 / 850** (детерминизм подтверждён).
@@ -25,3 +25,8 @@
 - **Audit EXC breakdown (`reports/failure_hunt/audit_exc.jsonl`):** `50` total, `Non-.lst EXC: 0` (`NameError: 46`, `ValueError: 4`, all generated `*.lst`).
 - **Corpus manifest (`reports/corpus_sorted/manifest_by_role.jsonl`):** `9,244` rows total; `850` non-file paths are virtual fixture anchors (`tests/fixtures/lzk_directives_50x17_distinct.json#<idx>`, `role=directives_matrix_850`, `status=MATRIX`), so real missing files on disk = `0`.
 - **Gate rules:** Exclude `*.lst` from `assemble_program` re-assembly gates; treat non-`.lst` `EXC > 0` as a hard regression; keep `tests.test_lzk_directives_distinct_matrix` green for the 850 matrix entries.
+
+## Next Chat Handoff Prompt & Triage Rules
+- **Starter prompt:** `Continue working on asm1806 in C:\1806VM2. Baseline and gates are in docs/HANDOFF_MACRO11.md (commit 692cdb3). Task: triage code_with_err/len0_err by flag or clean temporary logs in reports/failure_hunt/.`
+- **Triage targets:** Group remaining diagnostics by flag (`E`, `U`, `Z`, `A`, `W`, `P`, `R`) using `reports/failure_hunt/audit_summary.json` and `reports/failure_hunt/sources_audit.json`.
+- **Artifact hygiene:** Keep only baseline summaries needed for regression checks; avoid committing `build/` outputs or temporary `.jsonl`/`.txt` dumps unless explicitly required.

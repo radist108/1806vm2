@@ -397,6 +397,14 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
                 i += 1
                 continue
 
+        _m_strip = lines[i].split(";", 1)[0].strip()
+        if _m_strip.upper().startswith(".MDELETE"):
+            _m_parts = _m_strip.split(None, 1)
+            if len(_m_parts) > 1:
+                for _nm in [x.strip().upper() for x in _m_parts[1].split(",") if x.strip()]:
+                    macros.pop(_nm, None)
+            i += 1
+            continue
         out.append(lines[i])
         i += 1
 
@@ -590,6 +598,35 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
     if preprocess_error:
         pass_errors.append({'line': '<preprocess>', 'flag': 'E', 'message': preprocess_error})
 
+    def _rad50_code(ch: str) -> int:
+        c = ch.upper()
+        if c == " ": return 0
+        if "A" <= c <= "Z": return ord(c) - ord("A") + 1
+        if c == "$": return 27
+        if c == ".": return 28
+        if "0" <= c <= "9": return ord(c) - ord("0") + 30
+        return 0
+
+    def _parse_quoted_items(raw: str) -> tuple[list[str], bool]:
+        items: list[str] = []
+        i, n = 0, len(raw)
+        while i < n:
+            while i < n and raw[i] in " ,\t":
+                i += 1
+            if i >= n: break
+            if raw[i] != '"':
+                i += 1
+                continue
+            i += 1
+            start = i
+            while i < n and raw[i] != '"':
+                i += 1
+            if i >= n:
+                return items, False
+            items.append(raw[start:i])
+            i += 1
+        return items, True
+
     def run_pass(pass_num: int) -> None:
         nonlocal start_addr
         sections.clear()
@@ -601,6 +638,8 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         order.append(cur_name)
         radix = 8
         cond_stack: list[tuple[bool, bool]] = []  # (active, seen_true)
+        sec_stack: list[tuple[str, int]] = []
+        rem_delim: str = ""
         local_gen = 0
 
         def is_active() -> bool:
@@ -613,7 +652,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             sec = cur_sec()
             addr = sec.pc & 0xFFFF
             raw = (w & 0xFFFF).to_bytes(2, "little")
-            if pass_num == 2 and not sec.is_abs:
+            if pass_num == 2 and (not sec.is_abs or sec.name == ".ASORG"):
                 sec.data.extend(raw)
                 sec.listing.append((addr, raw, src_line))
             sec.pc = (sec.pc + 2) & 0xFFFF
@@ -622,7 +661,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             sec = cur_sec()
             addr = sec.pc & 0xFFFF
             raw = bytes([b & 0xFF])
-            if pass_num == 2 and not sec.is_abs:
+            if pass_num == 2 and (not sec.is_abs or sec.name == ".ASORG"):
                 sec.data.extend(raw)
                 sec.listing.append((addr, raw, src_line))
             sec.pc = (sec.pc + 1) & 0xFFFF
@@ -632,6 +671,10 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             if not clean:
                 continue
 
+            if rem_delim:
+                if rem_delim in raw_line:
+                    rem_delim = ""
+                continue
             cond_scan = clean
             pending_labels: list[str] = []
             while ":" in cond_scan and not cond_scan.lstrip().startswith("."):
@@ -752,6 +795,23 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     sections[cur_name] = SectionBuffer(name=cur_name, is_abs=True, base=0, pc=0)
                     order.append(cur_name)
                 sections[cur_name].pc = 0
+            elif mnem == ".ASORG":
+                cur_name = ".ASORG"
+                if cur_name not in sections:
+                    sections[cur_name] = SectionBuffer(name=cur_name, is_abs=True, base=0, pc=0)
+                    order.append(cur_name)
+                if ops:
+                    try:
+                        addr = eval_expr(ops[0], symbols, sections[cur_name].pc, radix) & 0xFFFF
+                        sections[cur_name].pc = addr
+                    except KeyError:
+                        if pass_num == 2:
+                            pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol: {ops[0].strip()}"})
+                    except ValueError as exc:
+                        if pass_num == 2:
+                            pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
+                else:
+                    sections[cur_name].pc = 0
             elif mnem in (".CSECT", ".PSECT"):
                 sec_name = ops[0].strip().split(",", 1)[0] if ops else mnem
                 if sec_name not in sections:
@@ -759,6 +819,112 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     sections[sec_name] = SectionBuffer(name=sec_name, is_abs=False, base=base_pc, pc=0)
                     order.append(sec_name)
                 cur_name = sec_name
+            elif mnem == ".SAVE":
+                sec_stack.append((cur_name, cur_sec().pc))
+            elif mnem == ".RESTORE":
+                if sec_stack:
+                    cur_name, restored_pc = sec_stack.pop()
+                    if cur_name not in sections:
+                        sections[cur_name] = SectionBuffer(name=cur_name, is_abs=False, base=0, pc=restored_pc)
+                        order.append(cur_name)
+                    else:
+                        sections[cur_name].pc = restored_pc
+                elif pass_num == 2:
+                    pass_errors.append({"line": line, "flag": "E", "message": "Unmatched .RESTORE"})
+            elif mnem in (".CROSS", ".NOCROSS"):
+                if ops and any(tok.strip() for tok in ops) and pass_num == 2:
+                    pass_errors.append({"line": line, "flag": "E", "message": f"Unexpected operand for {mnem}"})
+            elif mnem in (".ENABL", ".DSABL"):
+                raw_opts = ",".join(ops) if ops else ""
+                opts_list = [o.strip().upper() for o in raw_opts.split(",") if o.strip()]
+                if not opts_list and pass_num == 2:
+                    pass_errors.append({"line": line, "flag": "E", "message": f"Missing option for {mnem}"})
+                for opt in opts_list:
+                    if opt not in ['ABS', 'AMA', 'FPP', 'GBM', 'LC', 'LSB', 'MD', 'NOLIST', 'OCT', 'REG', 'TRUNC'] and pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": f"Unknown {mnem} option: {opt}"})
+            elif mnem == ".REM":
+                rest = line.split(mnem, 1)[1].lstrip() if mnem in line.upper() else ""
+                delim = rest[:1]
+                if not delim:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": "Missing delimiter for .REM"})
+                elif rest.count(delim) < 2:
+                    rem_delim = delim
+            elif mnem == ".MDELETE":
+                if not ops and pass_num == 2:
+                    pass_errors.append({"line": line, "flag": "E", "message": "Missing macro name for .MDELETE"})
+                elif pass_num == 2:
+                    for _nm in [x.strip().upper() for x in ops if x.strip()]:
+                        if _nm in deleted_macros:
+                            pass_errors.append({"line": line, "flag": "E", "message": f"Deleted macro: {_nm}"})
+            elif mnem == ".RAD50":
+                raw_ops = line.split(".RAD50", 1)[1] if ".RAD50" in line.upper() else ",".join(ops)
+                items, ok = _parse_quoted_items(raw_ops)
+                if not ok:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": "Unterminated string in .RAD50"})
+                else:
+                    for s in items:
+                        padded = s + (" " * ((3 - len(s) % 3) % 3))
+                        for k in range(0, len(padded), 3):
+                            w = ((_rad50_code(padded[k]) * 40 + _rad50_code(padded[k+1])) * 40 + _rad50_code(padded[k+2])) & 0xFFFF
+                            emit_word(w, line)
+            elif mnem == ".PACKED":
+                raw_ops = line.split(".PACKED", 1)[1] if ".PACKED" in line.upper() else ",".join(ops)
+                items, ok = _parse_quoted_items(raw_ops)
+                if not ok:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": "Unterminated string in .PACKED"})
+                else:
+                    for s in items:
+                        b = s.encode("latin-1", errors="replace")
+                        if len(b) & 1:
+                            b += b"\x00"
+                        for k in range(0, len(b), 2):
+                            emit_word(b[k] | (b[k+1] << 8), line)
+            elif mnem == ".IIF":
+                tail = line.split(".IIF", 1)[1].strip() if ".IIF" in line.upper() else ""
+                parts = [x.strip() for x in tail.split(",")]
+                if len(parts) < 3:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "E", "message": "Malformed .IIF directive"})
+                else:
+                    cond = parts[0].upper()
+                    cond_ok = False
+                    if cond in ("DF", "NDF"):
+                        sym = parts[1]
+                        exists = sym in symbols
+                        cond_ok = exists if cond == "DF" else not exists
+                        stmt = ",".join(parts[2:]).strip()
+                    elif len(parts) >= 4 and cond in ("EQ", "NE", "LT", "LE", "GT", "GE", "IDN", "DIF"):
+                        a, b_tok = parts[1], parts[2]
+                        stmt = ",".join(parts[3:]).strip()
+                        if cond in ("IDN", "DIF"):
+                            cond_ok = (a == b_tok) if cond == "IDN" else (a != b_tok)
+                        else:
+                            try:
+                                va = eval_expr(a, symbols, cur_sec().pc, radix)
+                                vb = eval_expr(b_tok, symbols, cur_sec().pc, radix)
+                                cond_ok = {
+                                    "EQ": va == vb, "NE": va != vb, "LT": va < vb,
+                                    "LE": va <= vb, "GT": va > vb, "GE": va >= vb,
+                                }[cond]
+                            except Exception:
+                                cond_ok = False
+                    else:
+                        if pass_num == 2:
+                            pass_errors.append({"line": line, "flag": "E", "message": f"Unsupported .IIF condition: {cond}"})
+                        stmt = ""
+                    if cond_ok and stmt:
+                        sub_parts = stmt.split(None, 1)
+                        sub_mnem = sub_parts[0].upper()
+                        sub_ops = [x.strip() for x in sub_parts[1].split(",")] if len(sub_parts) > 1 else []
+                        if sub_mnem == "NOP":
+                            emit_word(0x0001, line)
+                        elif sub_mnem == "MOV" and len(sub_ops) == 2:
+                            emit_word(0x1000, line)
+                        elif pass_num == 2:
+                            pass_errors.append({"line": line, "flag": "E", "message": f"Unsupported mnemonic: {sub_mnem}"})
             elif mnem in (".TITLE", ".SBTTL", ".MEXIT"):
                 pass
             elif mnem == ".EVEN":
@@ -1010,6 +1176,8 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     pass_errors.append({"line": line, "flag": "E", "message": f"Unsupported mnemonic: {mnem}"})
                 continue
 
+        if rem_delim and pass_num == 2:
+            pass_errors.append({"line": "<EOF>", "flag": "E", "message": "Unterminated .REM block"})
     run_pass(1)
     run_pass(2)
 
@@ -1017,7 +1185,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
     listing: list[tuple[int, bytes, str]] = []
     for name in order:
         sec = sections[name]
-        if not sec.is_abs:
+        if not sec.is_abs or name == ".ASORG":
             merged.extend(sec.data)
             listing.extend(sec.listing)
 

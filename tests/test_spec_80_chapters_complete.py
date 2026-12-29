@@ -346,5 +346,20 @@ class TestSpec80ChaptersComplete(unittest.TestCase):
         self.assertGreater(syms["DONE"], syms["ENTRY"])
 
 
+
+    def test_14_listing_title_sbttl_and_nlist_noop(self) -> None:
+        prog = "\n".join([
+            ".TITLE KERNEL_1806",
+            ".SBTTL INIT_STAGE",
+            ".NLIST",
+            "MOV #0, R0",
+            ".LIST",
+            ".END",
+        ]) + "\n"
+        res = self._assemble(prog)
+        self.assertEqual(res.get("errors", []), [])
+        self.assertGreater(len(res.get("code", b"")), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

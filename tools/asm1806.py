@@ -1802,18 +1802,31 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             post_seen.add(_key)
             post_dedup.append(_item)
     errors = post_dedup
-    _by_fm: dict[tuple[str, str], dict] = {}
-    _order_fm: list[tuple[str, str]] = []
+    _src_lines_norm = [ln.strip() for ln in source.splitlines()]
+    _by_lfm: dict[tuple[str, str, str], dict] = {}
+    _order_lfm: list[tuple[str, str, str]] = []
+
+    def _norm_line_key(val: object) -> str:
+        if isinstance(val, int):
+            if 1 <= val <= len(_src_lines_norm):
+                return f"src:{_src_lines_norm[val - 1]}"
+            return f"num:{val}"
+        s = str(val or "").strip()
+        return f"src:{s}" if s else ""
+
     for _e in errors:
-        _k = (str(_e.get("flag", "")), str(_e.get("message", "")))
-        if _k not in _by_fm:
-            _by_fm[_k] = _e
-            _order_fm.append(_k)
+        _flag = str(_e.get("flag", ""))
+        _msg = str(_e.get("message", ""))
+        _lkey = _norm_line_key(_e.get("line"))
+        _k = (_lkey, _flag, _msg)
+        if _k not in _by_lfm:
+            _by_lfm[_k] = _e
+            _order_lfm.append(_k)
         else:
-            _prev = _by_fm[_k]
+            _prev = _by_lfm[_k]
             if isinstance(_prev.get("line"), int) and not isinstance(_e.get("line"), int):
-                _by_fm[_k] = _e
-    errors = [_by_fm[_k] for _k in _order_fm]
+                _by_lfm[_k] = _e
+    errors = [_by_lfm[_k] for _k in _order_lfm]
     result['errors'] = errors
 
     result["listing_text"] = format_macro11_listing(result)

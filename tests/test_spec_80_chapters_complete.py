@@ -199,5 +199,35 @@ class TestSpec80ChaptersComplete(unittest.TestCase):
         self.assertIsInstance(res.get("listing", []), list)
 
 
+
+    def test_13_same_u_on_distinct_lines_preserved(self) -> None:
+        prog = "MOV MISSING_X, R0\nNOP\nMOV MISSING_X, R1\n.END\n"
+        res = self._assemble(prog)
+        u_errs = [e for e in res.get("errors", []) if e.get("flag") == "U"]
+        self.assertGreaterEqual(len(u_errs), 2)
+
+
+
+    def test_50_output_formats_bin_hex_lda_and_listing(self) -> None:
+        import tools.asm1806 as asm
+
+        res = self._assemble(". = 01000\nMOV #1, R0\nHALT\n.END\n")
+        code = res.get("code", b"")
+        self.assertGreater(len(code), 0)
+
+        hex_text = asm.to_intel_hex(code, base_addr=0o1000)
+        self.assertIn(":", hex_text)
+        self.assertTrue(hex_text.strip().endswith(":00000001FF"))
+
+        lda_bytes = asm.to_lda(code, load_addr=0o1000, entry_addr=0o1000)
+        self.assertGreater(len(lda_bytes), len(code))
+        self.assertEqual(lda_bytes[0], 0o001)
+        self.assertEqual(lda_bytes[1], 0o000)
+
+        listing_text = res.get("listing_text") or asm.format_macro11_listing(res)
+        self.assertIsInstance(listing_text, str)
+        self.assertGreater(len(listing_text.splitlines()), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

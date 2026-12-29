@@ -65,5 +65,24 @@ class TestAsm1806Corpus(unittest.TestCase):
                     self.assertIn(expected_flags[path.name], flags, res.get("listing_text", ""))
 
 
+
+    def test_macro_default_and_named_bindings(self):
+        src = """
+        .MACRO M A=10, B=20
+        .WORD \\A
+        .WORD \\B
+        .ENDM
+START:  M
+        M ,5
+        M <A=1, B=2>
+        .END START
+"""
+        res = asm1806.assemble_program(src)
+        self.assertEqual(res.get("errors", []), [])
+        listing_lines = [row[-1] for row in res.get("listing", []) if row]
+        words = [line for line in listing_lines if line.strip().startswith(".WORD")]
+        self.assertEqual(words, [".WORD 10", ".WORD 20", ".WORD 10", ".WORD 5", ".WORD 1", ".WORD 2"])
+
+
 if __name__ == "__main__":
     unittest.main()

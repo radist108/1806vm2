@@ -939,12 +939,18 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 if name == ".":
                     try:
                         cur_sec().pc = eval_expr(expr, symbols, cur_sec().pc, radix) & 0xFFFF
-                    except KeyError:
+                    except KeyError as exc:
                         if pass_num == 2:
-                            raise
+                            err_txt = str(exc).strip().strip("'")
+                            pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol in .: {err_txt}"})
                 else:
-                    val = eval_expr(expr, symbols, cur_sec().pc, radix) if pass_num == 2 or "." not in expr else cur_sec().pc
-                    symbols[name] = val & 0xFFFF
+                    try:
+                        val = eval_expr(expr, symbols, cur_sec().pc, radix) if pass_num == 2 or "." not in expr else cur_sec().pc
+                        symbols[name] = val & 0xFFFF
+                    except KeyError as exc:
+                        if pass_num == 2:
+                            err_txt = str(exc).strip().strip("'")
+                            pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol in {name}: {err_txt}"})
                 continue
 
             set_match = re.match(r"^([A-Za-z_.$][A-Za-z0-9_.$]*)\s+(?:\.SET|\.EQU|\.ASSIGN)\s+(.+)$", line, flags=re.I)
@@ -1542,6 +1548,10 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
     result["listing_text"] = format_macro11_listing(result)
     return result
 
+
+
+# === CYRILLIC_MNEMONIC_ALLOWLIST ===
+CYRILLIC_MNEMONIC_ALLOWLIST = frozenset(('\u041f\u0423\u0421\u041a', '\u0428\u0410\u0413', '\u0427\u041f\u0422', '\u0427\u0427\u041f', '\u0427\u041a\u0421\u041a', '\u0427\u041a\u0421\u041f', '\u0417\u0427\u041f', '\u0417\u041a\u0421\u041a', '\u0417\u041a\u0421\u041f'))
 
 
 def classify_asm_error(exc: Exception) -> tuple[str, str]:

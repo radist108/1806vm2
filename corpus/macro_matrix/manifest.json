@@ -14239,7 +14239,7 @@
       "feature": ".ODD",
       "item_index": 6,
       "case_num": 5,
-      "expected": "DIAG"
+      "expected": "OK"
     },
     {
       "file": "2026_06_odd_06_ok.asm",
@@ -14279,7 +14279,7 @@
       "feature": ".ODD",
       "item_index": 6,
       "case_num": 10,
-      "expected": "DIAG"
+      "expected": "OK"
     },
     {
       "file": "2031_06_odd_11_ok.asm",
@@ -14319,7 +14319,7 @@
       "feature": ".ODD",
       "item_index": 6,
       "case_num": 15,
-      "expected": "DIAG"
+      "expected": "OK"
     },
     {
       "file": "2036_06_odd_16_ok.asm",
@@ -14359,7 +14359,7 @@
       "feature": ".ODD",
       "item_index": 6,
       "case_num": 20,
-      "expected": "DIAG"
+      "expected": "OK"
     },
     {
       "file": "2041_07_asect_01_ok.asm",
@@ -16120,7 +16120,2727 @@
       "item_index": 17,
       "case_num": 20,
       "expected": "DIAG"
+    },
+    {
+      "file": "2261_01_mdelete_01_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2262_01_mdelete_02_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2263_01_mdelete_03_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2264_01_mdelete_04_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2265_01_mdelete_05_diag.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2266_01_mdelete_06_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2267_01_mdelete_07_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2268_01_mdelete_08_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2269_01_mdelete_09_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2270_01_mdelete_10_diag.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2271_01_mdelete_11_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2272_01_mdelete_12_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2273_01_mdelete_13_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2274_01_mdelete_14_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2275_01_mdelete_15_diag.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2276_01_mdelete_16_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2277_01_mdelete_17_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2278_01_mdelete_18_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2279_01_mdelete_19_ok.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2280_01_mdelete_20_diag.asm",
+      "group": "1. Macros",
+      "feature": ".MDELETE",
+      "item_index": 1,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2281_02_error_dir_01_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2282_02_error_dir_02_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2283_02_error_dir_03_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2284_02_error_dir_04_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2285_02_error_dir_05_diag.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2286_02_error_dir_06_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2287_02_error_dir_07_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2288_02_error_dir_08_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2289_02_error_dir_09_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2290_02_error_dir_10_diag.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2291_02_error_dir_11_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2292_02_error_dir_12_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2293_02_error_dir_13_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2294_02_error_dir_14_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2295_02_error_dir_15_diag.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2296_02_error_dir_16_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2297_02_error_dir_17_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2298_02_error_dir_18_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2299_02_error_dir_19_ok.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2300_02_error_dir_20_diag.asm",
+      "group": "1. Macros",
+      "feature": ".ERROR",
+      "item_index": 2,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2301_03_print_dir_01_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2302_03_print_dir_02_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2303_03_print_dir_03_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2304_03_print_dir_04_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2305_03_print_dir_05_diag.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2306_03_print_dir_06_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2307_03_print_dir_07_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2308_03_print_dir_08_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2309_03_print_dir_09_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2310_03_print_dir_10_diag.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2311_03_print_dir_11_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2312_03_print_dir_12_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2313_03_print_dir_13_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2314_03_print_dir_14_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2315_03_print_dir_15_diag.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2316_03_print_dir_16_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2317_03_print_dir_17_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2318_03_print_dir_18_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2319_03_print_dir_19_ok.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2320_03_print_dir_20_diag.asm",
+      "group": "1. Macros",
+      "feature": ".PRINT",
+      "item_index": 3,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2321_04_rad50_01_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2322_04_rad50_02_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2323_04_rad50_03_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2324_04_rad50_04_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2325_04_rad50_05_diag.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2326_04_rad50_06_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2327_04_rad50_07_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2328_04_rad50_08_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2329_04_rad50_09_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2330_04_rad50_10_diag.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2331_04_rad50_11_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2332_04_rad50_12_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2333_04_rad50_13_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2334_04_rad50_14_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2335_04_rad50_15_diag.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2336_04_rad50_16_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2337_04_rad50_17_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2338_04_rad50_18_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2339_04_rad50_19_ok.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2340_04_rad50_20_diag.asm",
+      "group": "2. Data",
+      "feature": ".RAD50",
+      "item_index": 4,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2341_05_packed_01_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2342_05_packed_02_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2343_05_packed_03_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2344_05_packed_04_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2345_05_packed_05_diag.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2346_05_packed_06_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2347_05_packed_07_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2348_05_packed_08_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2349_05_packed_09_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2350_05_packed_10_diag.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2351_05_packed_11_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2352_05_packed_12_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2353_05_packed_13_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2354_05_packed_14_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2355_05_packed_15_diag.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2356_05_packed_16_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2357_05_packed_17_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2358_05_packed_18_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2359_05_packed_19_ok.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2360_05_packed_20_diag.asm",
+      "group": "2. Data",
+      "feature": ".PACKED",
+      "item_index": 5,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2361_06_odd_01_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2362_06_odd_02_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2363_06_odd_03_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2364_06_odd_04_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2365_06_odd_05_diag.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 5,
+      "expected": "OK"
+    },
+    {
+      "file": "2366_06_odd_06_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2367_06_odd_07_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2368_06_odd_08_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2369_06_odd_09_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2370_06_odd_10_diag.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 10,
+      "expected": "OK"
+    },
+    {
+      "file": "2371_06_odd_11_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2372_06_odd_12_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2373_06_odd_13_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2374_06_odd_14_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2375_06_odd_15_diag.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 15,
+      "expected": "OK"
+    },
+    {
+      "file": "2376_06_odd_16_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2377_06_odd_17_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2378_06_odd_18_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2379_06_odd_19_ok.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2380_06_odd_20_diag.asm",
+      "group": "2. Data",
+      "feature": ".ODD",
+      "item_index": 6,
+      "case_num": 20,
+      "expected": "OK"
+    },
+    {
+      "file": "2381_07_asect_01_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2382_07_asect_02_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2383_07_asect_03_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2384_07_asect_04_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2385_07_asect_05_diag.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2386_07_asect_06_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2387_07_asect_07_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2388_07_asect_08_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2389_07_asect_09_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2390_07_asect_10_diag.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2391_07_asect_11_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2392_07_asect_12_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2393_07_asect_13_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2394_07_asect_14_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2395_07_asect_15_diag.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2396_07_asect_16_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2397_07_asect_17_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2398_07_asect_18_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2399_07_asect_19_ok.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2400_07_asect_20_diag.asm",
+      "group": "3. Sections",
+      "feature": ".ASECT",
+      "item_index": 7,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2401_08_save_01_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2402_08_save_02_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2403_08_save_03_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2404_08_save_04_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2405_08_save_05_diag.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2406_08_save_06_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2407_08_save_07_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2408_08_save_08_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2409_08_save_09_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2410_08_save_10_diag.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2411_08_save_11_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2412_08_save_12_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2413_08_save_13_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2414_08_save_14_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2415_08_save_15_diag.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2416_08_save_16_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2417_08_save_17_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2418_08_save_18_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2419_08_save_19_ok.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2420_08_save_20_diag.asm",
+      "group": "3. Sections",
+      "feature": ".SAVE",
+      "item_index": 8,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2421_09_restore_01_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2422_09_restore_02_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2423_09_restore_03_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2424_09_restore_04_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2425_09_restore_05_diag.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2426_09_restore_06_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2427_09_restore_07_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2428_09_restore_08_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2429_09_restore_09_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2430_09_restore_10_diag.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2431_09_restore_11_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2432_09_restore_12_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2433_09_restore_13_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2434_09_restore_14_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2435_09_restore_15_diag.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2436_09_restore_16_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2437_09_restore_17_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2438_09_restore_18_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2439_09_restore_19_ok.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2440_09_restore_20_diag.asm",
+      "group": "3. Sections",
+      "feature": ".RESTORE",
+      "item_index": 9,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2441_10_weak_01_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2442_10_weak_02_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2443_10_weak_03_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2444_10_weak_04_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2445_10_weak_05_diag.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2446_10_weak_06_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2447_10_weak_07_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2448_10_weak_08_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2449_10_weak_09_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2450_10_weak_10_diag.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2451_10_weak_11_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2452_10_weak_12_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2453_10_weak_13_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2454_10_weak_14_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2455_10_weak_15_diag.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2456_10_weak_16_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2457_10_weak_17_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2458_10_weak_18_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2459_10_weak_19_ok.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2460_10_weak_20_diag.asm",
+      "group": "4. Symbols",
+      "feature": ".WEAK",
+      "item_index": 10,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2461_11_iif_01_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2462_11_iif_02_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2463_11_iif_03_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2464_11_iif_04_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2465_11_iif_05_diag.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2466_11_iif_06_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2467_11_iif_07_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2468_11_iif_08_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2469_11_iif_09_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2470_11_iif_10_diag.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2471_11_iif_11_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2472_11_iif_12_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2473_11_iif_13_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2474_11_iif_14_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2475_11_iif_15_diag.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2476_11_iif_16_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2477_11_iif_17_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2478_11_iif_18_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2479_11_iif_19_ok.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2480_11_iif_20_diag.asm",
+      "group": "5. Conditionals",
+      "feature": ".IIF",
+      "item_index": 11,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2481_12_macro_concat_apos_01_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2482_12_macro_concat_apos_02_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2483_12_macro_concat_apos_03_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2484_12_macro_concat_apos_04_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2485_12_macro_concat_apos_05_diag.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2486_12_macro_concat_apos_06_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2487_12_macro_concat_apos_07_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2488_12_macro_concat_apos_08_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2489_12_macro_concat_apos_09_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2490_12_macro_concat_apos_10_diag.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2491_12_macro_concat_apos_11_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2492_12_macro_concat_apos_12_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2493_12_macro_concat_apos_13_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2494_12_macro_concat_apos_14_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2495_12_macro_concat_apos_15_diag.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2496_12_macro_concat_apos_16_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2497_12_macro_concat_apos_17_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2498_12_macro_concat_apos_18_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2499_12_macro_concat_apos_19_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2500_12_macro_concat_apos_20_diag.asm",
+      "group": "6. MacroOps",
+      "feature": "Concat operator '",
+      "item_index": 12,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2501_13_macro_kw_args_01_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2502_13_macro_kw_args_02_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2503_13_macro_kw_args_03_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2504_13_macro_kw_args_04_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2505_13_macro_kw_args_05_diag.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2506_13_macro_kw_args_06_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2507_13_macro_kw_args_07_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2508_13_macro_kw_args_08_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2509_13_macro_kw_args_09_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2510_13_macro_kw_args_10_diag.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2511_13_macro_kw_args_11_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2512_13_macro_kw_args_12_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2513_13_macro_kw_args_13_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2514_13_macro_kw_args_14_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2515_13_macro_kw_args_15_diag.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2516_13_macro_kw_args_16_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2517_13_macro_kw_args_17_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2518_13_macro_kw_args_18_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2519_13_macro_kw_args_19_ok.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2520_13_macro_kw_args_20_diag.asm",
+      "group": "6. MacroOps",
+      "feature": "Keyword arguments",
+      "item_index": 13,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2521_14_rem_01_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2522_14_rem_02_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2523_14_rem_03_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2524_14_rem_04_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2525_14_rem_05_diag.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2526_14_rem_06_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2527_14_rem_07_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2528_14_rem_08_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2529_14_rem_09_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2530_14_rem_10_diag.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2531_14_rem_11_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2532_14_rem_12_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2533_14_rem_13_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2534_14_rem_14_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2535_14_rem_15_diag.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2536_14_rem_16_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2537_14_rem_17_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2538_14_rem_18_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2539_14_rem_19_ok.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2540_14_rem_20_diag.asm",
+      "group": "7. Misc",
+      "feature": ".REM",
+      "item_index": 14,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2541_15_cross_nocross_01_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2542_15_cross_nocross_02_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2543_15_cross_nocross_03_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2544_15_cross_nocross_04_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2545_15_cross_nocross_05_diag.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2546_15_cross_nocross_06_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2547_15_cross_nocross_07_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2548_15_cross_nocross_08_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2549_15_cross_nocross_09_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2550_15_cross_nocross_10_diag.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2551_15_cross_nocross_11_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2552_15_cross_nocross_12_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2553_15_cross_nocross_13_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2554_15_cross_nocross_14_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2555_15_cross_nocross_15_diag.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2556_15_cross_nocross_16_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2557_15_cross_nocross_17_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2558_15_cross_nocross_18_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2559_15_cross_nocross_19_ok.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2560_15_cross_nocross_20_diag.asm",
+      "group": "7. Misc",
+      "feature": ".CROSS/.NOCROSS",
+      "item_index": 15,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2561_16_enabl_dsabl_01_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2562_16_enabl_dsabl_02_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2563_16_enabl_dsabl_03_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2564_16_enabl_dsabl_04_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2565_16_enabl_dsabl_05_diag.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2566_16_enabl_dsabl_06_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2567_16_enabl_dsabl_07_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2568_16_enabl_dsabl_08_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2569_16_enabl_dsabl_09_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2570_16_enabl_dsabl_10_diag.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2571_16_enabl_dsabl_11_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2572_16_enabl_dsabl_12_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2573_16_enabl_dsabl_13_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2574_16_enabl_dsabl_14_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2575_16_enabl_dsabl_15_diag.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2576_16_enabl_dsabl_16_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2577_16_enabl_dsabl_17_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2578_16_enabl_dsabl_18_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2579_16_enabl_dsabl_19_ok.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2580_16_enabl_dsabl_20_diag.asm",
+      "group": "7. Misc",
+      "feature": ".ENABL/.DSABL",
+      "item_index": 16,
+      "case_num": 20,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2581_17_list_nlist_ext_01_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 1,
+      "expected": "OK"
+    },
+    {
+      "file": "2582_17_list_nlist_ext_02_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 2,
+      "expected": "OK"
+    },
+    {
+      "file": "2583_17_list_nlist_ext_03_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 3,
+      "expected": "OK"
+    },
+    {
+      "file": "2584_17_list_nlist_ext_04_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 4,
+      "expected": "OK"
+    },
+    {
+      "file": "2585_17_list_nlist_ext_05_diag.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 5,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2586_17_list_nlist_ext_06_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 6,
+      "expected": "OK"
+    },
+    {
+      "file": "2587_17_list_nlist_ext_07_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 7,
+      "expected": "OK"
+    },
+    {
+      "file": "2588_17_list_nlist_ext_08_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 8,
+      "expected": "OK"
+    },
+    {
+      "file": "2589_17_list_nlist_ext_09_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 9,
+      "expected": "OK"
+    },
+    {
+      "file": "2590_17_list_nlist_ext_10_diag.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 10,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2591_17_list_nlist_ext_11_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 11,
+      "expected": "OK"
+    },
+    {
+      "file": "2592_17_list_nlist_ext_12_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 12,
+      "expected": "OK"
+    },
+    {
+      "file": "2593_17_list_nlist_ext_13_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 13,
+      "expected": "OK"
+    },
+    {
+      "file": "2594_17_list_nlist_ext_14_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 14,
+      "expected": "OK"
+    },
+    {
+      "file": "2595_17_list_nlist_ext_15_diag.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 15,
+      "expected": "DIAG"
+    },
+    {
+      "file": "2596_17_list_nlist_ext_16_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 16,
+      "expected": "OK"
+    },
+    {
+      "file": "2597_17_list_nlist_ext_17_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 17,
+      "expected": "OK"
+    },
+    {
+      "file": "2598_17_list_nlist_ext_18_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 18,
+      "expected": "OK"
+    },
+    {
+      "file": "2599_17_list_nlist_ext_19_ok.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 19,
+      "expected": "OK"
+    },
+    {
+      "file": "2600_17_list_nlist_ext_20_diag.asm",
+      "group": "8. Listing",
+      "feature": ".LIST/.NLIST extended",
+      "item_index": 17,
+      "case_num": 20,
+      "expected": "DIAG"
     }
   ],
-  "total_cases": 2260
+  "total_cases": 2600
 }

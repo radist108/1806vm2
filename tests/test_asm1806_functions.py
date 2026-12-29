@@ -90,5 +90,43 @@ class TestAsm1806Functions(unittest.TestCase):
         self.assertIn("MISSING_SYM", str(ctx.exception))
 
 
+
+
+    def test_eval_py_expr_isolation_and_guards(self):
+        eval_py = getattr(asm1806, "_eval_py_expr", None)
+        if eval_py is None:
+            self.skipTest("_eval_py_expr not exposed")
+        self.assertEqual(eval_py("1 + 2 * 3"), 7)
+        with self.assertRaises((ValueError, SyntaxError, NameError, TypeError)):
+            eval_py("__import__('os')")
+
+    def test_eval_expr_macro_counter_and_bang_variants(self):
+        symbols = {"BASE": 0x10, "NARG": 2}
+        self.assertEqual(asm1806.eval_expr("!1", symbols, pc=0x100, radix=8), ~1)
+        self.assertEqual(asm1806.eval_expr("BASE | 0x05", symbols, pc=0x100, radix=16), 0x15)
+        with self.assertRaises(ValueError):
+            asm1806.eval_expr("\\? + 1", symbols, pc=0x100, radix=8)
+        with self.assertRaises(ValueError):
+            asm1806.eval_expr("10 20", symbols, pc=0x100, radix=8)
+
+    def test_encode_operand_autodecrement_edge_cases(self):
+        symbols = {}
+        mode_sp_dec, ext = asm1806.encode_operand("-(SP)", symbols, pc=0x100, radix=8, pass_num=2)
+        self.assertEqual(mode_sp_dec & 0o77, 0o46)
+        self.assertEqual(ext, [])
+        with self.assertRaises(ValueError):
+            asm1806.encode_operand("- (R1)", symbols, pc=0x100, radix=8, pass_num=2)
+
+    def test_assemble_program_listing_contract_and_macro_diagnostics(self):
+        ok_res = asm1806.assemble_program("START: NOP\n.END START\n", base_dir=ROOT)
+        self.assertIsInstance(ok_res, dict)
+        self.assertIn("listing_text", ok_res)
+        self.assertEqual(ok_res.get("errors") or [], [])
+
+        with self.assertRaises(ValueError) as ctx:
+            asm1806.assemble_program(".MACRO UNCLOSED\nMOV R0, R1\n", base_dir=ROOT)
+        self.assertIn(".ENDM", str(ctx.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

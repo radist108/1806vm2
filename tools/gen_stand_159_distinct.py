@@ -1,4 +1,4 @@
-﻿import hashlib, json, pathlib, sys, time
+import hashlib, json, pathlib, sys, time
 sys.path.insert(0, r"C:\1806VM2")
 from core.pipeline_1806 import assemble_v2
 

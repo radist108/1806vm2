@@ -1,4 +1,4 @@
-﻿import datetime, pathlib, shutil, sys
+import datetime, pathlib, shutil, sys
 
 ROOT = pathlib.Path(r"C:\1806VM2")
 APPLY = "--apply" in sys.argv

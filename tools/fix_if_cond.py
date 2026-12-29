@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 
 p = Path(r"C:\1806VM2\sym_cond_1806.py")
 src = p.read_text(encoding="utf-8")

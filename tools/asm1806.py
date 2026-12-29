@@ -305,6 +305,14 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
             return "5"
 
         for raw in body:
+            # --- .MEXIT early exit ---
+            _mexit_check = strip_comment(raw).strip()
+            if ':' in _mexit_check and not _mexit_check.lstrip().startswith('.'):
+                _lbl_m, _rest_m = _mexit_check.split(':', 1)
+                if _lbl_m.strip() and not any(ch.isspace() for ch in _lbl_m.strip()):
+                    _mexit_check = _rest_m.strip()
+            if _mexit_check and _mexit_check.split(None, 1)[0].upper() == '.MEXIT':
+                break
             line = raw
             line = re.sub(r"\\NARG(?![A-Za-z0-9_$])", str(narg), line, flags=re.I)
             def _repl_npos(m: re.Match[str]) -> str:

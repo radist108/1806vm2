@@ -16,3 +16,5 @@ reports/corpus_audit/
 reports/fuzz_listings_hard/
 
 reports/
+
+build/regression_last.log

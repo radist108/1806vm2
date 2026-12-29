@@ -290,5 +290,28 @@ class TestSpec80ChaptersComplete(unittest.TestCase):
         self.assertEqual(syms.get("DECVAL"), 26)
         self.assertEqual(syms.get("HEXVAL"), 0x1A)
 
+
+    def test_06_local_labels_and_dot_arithmetic(self) -> None:
+        prog = "\n".join([
+            "LOOP1:",
+            "1$: NOP",
+            "   BR 1$",
+            "LOOP2:",
+            "1$: MOV #1, R0",
+            "   TST R0",
+            "   BEQ 2$",
+            "   BR 1$",
+            "2$: HALT",
+            "ALIGNED = . + 4",
+            ".END",
+        ]) + "\n"
+        res = self._assemble(prog)
+        self.assertEqual(res.get("errors", []), [])
+        syms = res.get("symbols", {})
+        self.assertIn("LOOP1", syms)
+        self.assertIn("LOOP2", syms)
+        self.assertIn("ALIGNED", syms)
+
+
 if __name__ == "__main__":
     unittest.main()

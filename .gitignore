@@ -7,3 +7,8 @@
 
 out/
 *.bak
+reports/fuzz_listings/*.lst
+reports/fuzz_listings/manifest.json
+reports/*.log
+reports/*.pyc
+__pycache__/

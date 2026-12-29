@@ -20,3 +20,8 @@
 - `out/lzk_err_check` verified: `flag_A_02.mac`, `flag_U_02.mac`, `flag_R_03.mac`, `flag_P_01.mac` without exceptions or cascades.
 - Metric classification: `LEN_5` (e.g. odd `.BYTE` tail + instruction) and `LEN_0` with `errs=0` (macros, false conditionals, `.BLKW 0`) are valid non-error outcomes, not encoder bugs.
 - Contract check: `tests.test_lzk_directives_distinct_matrix` passes deterministically (~0.47-0.53s).
+
+## Manifest & EXC Reconciliation
+- **Audit EXC breakdown (`reports/failure_hunt/audit_exc.jsonl`):** `50` total, `Non-.lst EXC: 0` (`NameError: 46`, `ValueError: 4`, all generated `*.lst`).
+- **Corpus manifest (`reports/corpus_sorted/manifest_by_role.jsonl`):** `9,244` rows total; `850` non-file paths are virtual fixture anchors (`tests/fixtures/lzk_directives_50x17_distinct.json#<idx>`, `role=directives_matrix_850`, `status=MATRIX`), so real missing files on disk = `0`.
+- **Gate rules:** Exclude `*.lst` from `assemble_program` re-assembly gates; treat non-`.lst` `EXC > 0` as a hard regression; keep `tests.test_lzk_directives_distinct_matrix` green for the 850 matrix entries.

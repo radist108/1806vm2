@@ -1267,3 +1267,156 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+# === MACRO11_TODO_EXTENSIONS_V1 ===
+import re as _re
+
+RAD50_ALPHABET = " ABCDEFGHIJKLMNOPQRSTUVWXYZ$.0123456789"
+
+ENABL_DEFAULTS = {
+    "ABS": False,
+    "AMA": False,
+    "CDR": False,
+    "CRF": True,
+    "FPT": False,
+    "GBL": True,
+    "LC": True,
+    "LCM": False,
+    "LSB": False,
+    "MCL": False,
+    "PNC": True,
+    "REG": True,
+}
+
+LIST_FIELDS = {
+    "SEQ", "LOC", "BIN", "BEX", "SRC", "COM",
+    "MD", "MC", "ME", "MEB", "CND", "LD", "TTM", "SYM",
+}
+
+
+def encode_rad50_words(text: str) -> list[int]:
+    cleaned = "".join(ch for ch in text.upper() if ch in RAD50_ALPHABET)
+    while len(cleaned) % 3 != 0:
+        cleaned += " "
+    words: list[int] = []
+    for i in range(0, len(cleaned), 3):
+        c1 = RAD50_ALPHABET.index(cleaned[i])
+        c2 = RAD50_ALPHABET.index(cleaned[i + 1])
+        c3 = RAD50_ALPHABET.index(cleaned[i + 2])
+        words.append(((c1 * 40 + c2) * 40 + c3) & 0xFFFF)
+    return words
+
+
+def encode_packed_bytes(text: str) -> list[int]:
+    raw = text.encode("ascii", errors="replace")
+    if len(raw) % 2 == 1:
+        raw += b"\x00"
+    out: list[int] = []
+    for i in range(0, len(raw), 2):
+        hi = (raw[i] >> 4) & 0x0F
+        lo = raw[i + 1] & 0x0F
+        out.append(((hi << 4) | lo) & 0xFF)
+    return out
+
+
+def expand_macro_concat(body: str, bindings: dict[str, str]) -> str:
+    def _repl(match: _re.Match[str]) -> str:
+        name = match.group(1)
+        return bindings.get(name, bindings.get(name.upper(), match.group(0)))
+
+    text = _re.sub(r"'([A-Za-z_.$][A-Za-z0-9_.$]*)'?", _repl, body)
+    for k, v in sorted(bindings.items(), key=lambda kv: -len(kv[0])):
+        text = _re.sub(rf"\b{_re.escape(k)}\b", v, text)
+    return text
+
+
+def bind_macro_args(params: list[str], call_args: list[str]) -> dict[str, str]:
+    positional_defaults: list[tuple[str, str]] = []
+    defaults_map: dict[str, str] = {}
+    for p in params:
+        p = p.strip()
+        if not p:
+            continue
+        if "=" in p:
+            name, default = [x.strip() for x in p.split("=", 1)]
+        else:
+            name, default = p, ""
+        positional_defaults.append((name, default))
+        defaults_map[name.upper()] = default
+
+    bound = {name: default for name, default in positional_defaults}
+    pos_idx = 0
+    for raw_arg in call_args:
+        arg = raw_arg.strip()
+        if "=" in arg and not arg.startswith("#"):
+            k, v = [x.strip() for x in arg.split("=", 1)]
+            ku = k.upper()
+            if ku not in defaults_map:
+                raise KeyError(f"Unknown keyword macro argument: {k}")
+            for name, _ in positional_defaults:
+                if name.upper() == ku:
+                    bound[name] = v
+        else:
+            if pos_idx < len(positional_defaults):
+                name, _ = positional_defaults[pos_idx]
+                bound[name] = arg
+                pos_idx += 1
+    return bound
+
+
+def eval_iif_condition(cond: str, arg_expr: str, symbols: dict[str, int]) -> bool:
+    c = cond.strip().upper()
+    sym_key = arg_expr.strip().upper()
+    if sym_key in symbols:
+        val = int(symbols[sym_key])
+    elif _re.fullmatch(r"[+-]?(?:0[xXoObB])?[0-9A-Fa-f]+", arg_expr.strip()):
+        val = int(arg_expr.strip(), 0)
+    else:
+        val = 0
+
+    table = {
+        "EQ": val == 0,
+        "NE": val != 0,
+        "GT": val > 0,
+        "LT": val < 0,
+        "GE": val >= 0,
+        "LE": val <= 0,
+        "DF": sym_key in symbols,
+        "NDF": sym_key not in symbols,
+    }
+    if c not in table:
+        raise ValueError(f"Unsupported .IIF condition: {cond}")
+    return table[c]
+
+
+class Macro11ExtensionState:
+    def __init__(self) -> None:
+        self.macros: dict[str, dict] = {}
+        self.section_stack: list[dict] = []
+        self.weak_symbols: set[str] = set()
+        self.cross_enabled: bool = True
+        self.enabl_flags: dict[str, bool] = dict(ENABL_DEFAULTS)
+        self.list_flags: dict[str, bool] = {k: (k not in {"ME", "MEB", "LD"}) for k in LIST_FIELDS}
+        self.list_level: int = 0
+        self.diagnostics: list[dict] = []
+
+    def delete_macros(self, names: list[str]) -> None:
+        for n in names:
+            self.macros.pop(n.strip().upper(), None)
+
+    def set_enabl(self, flags: list[str], enabled: bool) -> None:
+        for f in flags:
+            key = f.strip().upper()
+            if key not in self.enabl_flags:
+                raise ValueError(f"Unknown .ENABL/.DSABL flag: {f}")
+            self.enabl_flags[key] = enabled
+
+    def apply_list_directive(self, args: list[str], is_list: bool) -> None:
+        if not args:
+            self.list_level += 1 if is_list else -1
+            return
+        for a in args:
+            key = a.strip().upper()
+            if key not in self.list_flags:
+                raise ValueError(f"Unknown .LIST/.NLIST field: {a}")
+            self.list_flags[key] = is_list

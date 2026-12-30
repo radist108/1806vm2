@@ -153,5 +153,179 @@ class TestAsm1806Functions(unittest.TestCase):
                     self.assertFalse(any("R0 R1" in m for m in u_msgs), f"Secondary U leaked: {u_msgs}")
 
 
+
+
+
+    def test_encode_operand_pc_indirect_and_double_at_diag(self):
+        import importlib
+        core = importlib.import_module("asm1806_core")
+
+        errs = []
+        mode, ext = core.encode_operand(
+            "@TARGET", {"TARGET": 0o1020}, 8, 0o1002, False, False, errs, "t.mac", 1
+        )
+        self.assertEqual(mode, 0o77)
+        self.assertEqual(len(ext), 1)
+        self.assertEqual(errs, [])
+
+        errs_dbl = []
+        mode_dbl, _ = core.encode_operand(
+            "@@R0", {}, 8, 0o1002, False, False, errs_dbl, "t.mac", 2
+        )
+        self.assertTrue(any(e.flag == "E" for e in errs_dbl))
+
+
+    def test_ntype_directive_addressing_modes(self):
+        import importlib
+        core = importlib.import_module("asm1806_core")
+
+        src = """
+        .NTYPE M0, R2
+        .NTYPE M1, (R3)
+        .NTYPE M2, #10
+        .NTYPE M6, LAB
+        .NTYPE M7, @LAB
+        LAB: .WORD 0
+        .END
+        """
+        res = core.assemble_program(src, filename="ntype.mac")
+        self.assertEqual(res.symbols.get("M0"), 0o02)
+        self.assertEqual(res.symbols.get("M1"), 0o13)
+        self.assertEqual(res.symbols.get("M2"), 0o27)
+        self.assertEqual(res.symbols.get("M6"), 0o67)
+        self.assertEqual(res.symbols.get("M7"), 0o77)
+
+
+    def test_encode_operand_is_byte_warnings(self):
+        import importlib
+        core = importlib.import_module("asm1806_core")
+
+        errs_dec = []
+        mode_dec, _ = core.encode_operand(
+            "-(SP)", {}, 8, 0o1002, True, False, errs_dec, "t.mac", 10
+        )
+        self.assertEqual(mode_dec, 0o46)
+        self.assertTrue(any(e.flag == "W" for e in errs_dec))
+
+        errs_imm = []
+        mode_imm, ext_imm = core.encode_operand(
+            "#1000", {}, 8, 0o1002, True, False, errs_imm, "t.mac", 11
+        )
+        self.assertEqual(mode_imm, 0o27)
+        self.assertEqual(ext_imm, [0o1000])
+        self.assertTrue(any(e.flag == "W" for e in errs_imm))
+
+    def test_ntype_missing_operand_reports_error(self):
+        import importlib
+        core = importlib.import_module("asm1806_core")
+
+        res = core.assemble_program(".NTYPE ONLY_ONE\n.END\n", filename="ntype_err.mac")
+        self.assertTrue(any(e.flag == "E" for e in res.errors))
+
+    def test_mark_emt_trap_boundary_diagnostics(self):
+        import importlib
+        core = importlib.import_module("asm1806_core")
+
+        cases = [
+            ("MARK -1\n.END\n", "mark_neg.mac"),
+            ("MARK 100\n.END\n", "mark_hi.mac"),
+            ("EMT -1\n.END\n", "emt_neg.mac"),
+            ("EMT 400\n.END\n", "emt_hi.mac"),
+            ("TRAP -1\n.END\n", "trap_neg.mac"),
+            ("TRAP 400\n.END\n", "trap_hi.mac"),
+        ]
+        for src, fname in cases:
+            with self.subTest(src=src.splitlines()[0]):
+                res = core.assemble_program(src, filename=fname)
+                self.assertTrue(
+                    any(e.flag == "E" for e in res.errors),
+                    f"expected E for {src!r}, got {res.errors!r}",
+                )
+
+    def test_narg_and_nchr_directives(self):
+        import importlib
+        core = importlib.import_module("asm1806_core")
+
+        src = """
+.MACRO SAMPLE A, B, C
+.NARG CNT
+.NCHR LEN, <ABCDEF>
+.WORD CNT
+.WORD LEN
+.ENDM
+SAMPLE R0, R1
+.END
+"""
+        res = core.assemble_program(src, filename="narg_nchr_ok.mac")
+        self.assertEqual(res.symbols.get("LEN"), 6)
+        self.assertIn("CNT", res.symbols)
+        self.assertFalse(any(e.flag == "E" for e in res.errors), f"unexpected errors: {res.errors!r}")
+
+    def test_narg_and_nchr_missing_operands_report_error(self):
+        import importlib
+        core = importlib.import_module("asm1806_core")
+
+        for src in (".NARG\n.END\n", ".NCHR ONLYSYM\n.END\n"):
+            with self.subTest(src=src):
+                res = core.assemble_program(src, filename="narg_nchr_err.mac")
+                self.assertTrue(any(e.flag == "E" for e in res.errors), f"expected E, got {res.errors!r}")
+
+    def test_macro_mc_gen_uniqueness_and_mexit(self):
+        import importlib
+        core = importlib.import_module("asm1806_core")
+
+        src = """
+.MACRO SPIN
+L'.MC_GEN:
+.IF 1
+.MEXIT
+.ENDC
+.WORD 0
+.ENDM
+SPIN
+SPIN
+.END
+"""
+        res = core.assemble_program(src, filename="mc_gen_mexit.mac")
+        self.assertFalse(any(e.flag == "E" for e in res.errors), f"unexpected errors: {res.errors!r}")
+        gen_syms = [k for k in res.symbols if k.startswith("L300") and k.endswith("$")]
+        self.assertEqual(len(gen_syms), 2, f"expected 2 unique generated labels, got {gen_syms!r}")
+        self.assertEqual(len(set(gen_syms)), 2)
+
+    def test_macro_blank_args_and_mexit_in_rept(self):
+        import importlib
+        core = importlib.import_module("asm1806_core")
+
+        src = """
+.MACRO PICK A, B=42, C=99
+.NARG ARGC
+.WORD B
+.WORD C
+.ENDM
+PICK , , 7
+
+.MACRO ESC_TEST X
+.WORD ^RX
+.ENDM
+ESC_TEST 123
+
+.MACRO LOOP_EXIT
+.REPT 4
+.IF 1
+.MEXIT
+.ENDC
+.WORD 1
+.ENDR
+.ENDM
+LOOP_EXIT
+.END
+"""
+        res = core.assemble_program(src, filename="macro_edge.mac")
+        self.assertFalse(any(e.flag == "E" for e in res.errors), f"unexpected errors: {res.errors!r}")
+        self.assertIn("ARGC", res.symbols)
+        self.assertEqual(res.symbols.get("ARGC"), 3)
+        word_map = dict(res.words)
+        self.assertEqual(word_map.get(0), 0o42)
+        self.assertEqual(word_map.get(2), 7)
 if __name__ == "__main__":
     unittest.main()

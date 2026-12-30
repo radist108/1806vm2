@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 import asm1806_core
+from src.boot.sel import SelRegister, bootstrap
 from src.monitor.runner import boot_disk_image, run_until_halt
 
 
@@ -74,6 +75,65 @@ class TestE2EAsmBoot1806VM2(unittest.TestCase):
         _cpu, _mem, _sel, _io, stats = self._assemble_and_boot(src, "e2e_loop.mac", max_steps=25)
         self.assertFalse(stats.halted, f"expected non-halted run, stats={stats!r}")
         self.assertEqual(stats.steps, 25)
+
+    def test_cold_bootstrap_reads_reset_vector_and_clears_sel(self):
+        src = """
+        .ORG 2000
+        MOV #42, R0
+        HALT
+        .END
+        """
+        cpu, mem, sel, io, _stats = self._assemble_and_boot(src, "e2e_cold.mac", max_steps=1, load_addr=0o2000)
+        sel.write(0o177777)
+        mem.write_word(0o177776, 0o2000)
+        mem.write_word(0o177776 + 2, 0o000340)
+        bootstrap(cpu, mem, sel)
+        self.assertEqual(sel.value, 0)
+        self.assertEqual(cpu.pc, 0o2000)
+        self.assertEqual(cpu.psw & 0xFFFF, 0o000340)
+        stats = run_until_halt(cpu, mem, sel, io, max_steps=100)
+        self.assertTrue(stats.halted, f"expected halted run, stats={stats!r}")
+        self.assertEqual(cpu.r[0] & 0xFFFF, 42)
+
+    def test_e2e_emt_trap_and_rti_restores_context(self):
+        src = """
+        .ORG 1000
+        MOV #500, SP
+        CLR R1
+        MOV #77, R0
+        EMT 1
+        HALT
+        .ORG 30
+        .WORD ISR
+        .WORD 340
+        .ORG 2000
+        ISR:
+        INC R1
+        RTI
+        .END
+        """
+        res = asm1806_core.assemble_program(src, filename="e2e_emt.mac")
+        self.assertEqual(res.errors, [], f"assemble errors: {res.errors!r}")
+
+        image_bytes = bytearray(512 * 16)
+        load_addr = 0o1000
+        for addr, word in _iter_addr_words(res.words):
+            off = addr - load_addr if addr >= load_addr else addr
+            if 0 <= off + 1 < len(image_bytes):
+                image_bytes[off] = word & 0xFF
+                image_bytes[off + 1] = (word >> 8) & 0xFF
+
+        with tempfile.TemporaryDirectory() as tmp:
+            img_path = Path(tmp) / "emt.img"
+            img_path.write_bytes(bytes(image_bytes))
+            cpu, mem, sel, io = boot_disk_image(img_path, load_addr=load_addr)
+            for addr, word in _iter_addr_words(res.words):
+                if addr < load_addr:
+                    mem.write_word(addr & 0xFFFF, word & 0xFFFF)
+            stats = run_until_halt(cpu, mem, sel, io, max_steps=200)
+            self.assertTrue(stats.halted, f"expected halted run, stats={stats!r}")
+            self.assertEqual(cpu.r[0] & 0xFFFF, 77)
+            self.assertEqual(cpu.r[1] & 0xFFFF, 1)
 
 
 if __name__ == "__main__":

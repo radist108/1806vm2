@@ -327,5 +327,57 @@ LOOP_EXIT
         word_map = dict(res.words)
         self.assertEqual(word_map.get(0), 0o42)
         self.assertEqual(word_map.get(2), 7)
+
+    def test_macro_mexit_loops_and_caret_escape_contract(self):
+        import importlib
+        core = importlib.import_module("asm1806_core")
+
+        src_escape = """
+.MACRO ESC_TEST X
+.WORD ^RX
+.ENDM
+ESC_TEST 123
+.END
+"""
+        res_esc = core.assemble_program(src_escape, filename="lzk_caret_escape.mac")
+        self.assertTrue(any(e.flag == "U" for e in res_esc.errors), f"expected U on ^RX: {res_esc.errors!r}")
+
+        src_loops = """
+.MACRO LOOP_EXIT
+.REPT 4
+.WORD 1
+.MEXIT
+.ENDR
+.ENDM
+LOOP_EXIT
+
+.MACRO IRP_EXIT
+.IRP V, 10, 20, 30
+.WORD V
+.MEXIT
+.ENDR
+.ENDM
+IRP_EXIT
+
+.MACRO IRPC_EXIT
+.IRPC CH, ABC
+.WORD 5
+.MEXIT
+.ENDR
+.ENDM
+IRPC_EXIT
+
+.WORD 77
+.END
+"""
+        res = core.assemble_program(src_loops, filename="lzk_mexit_loops.mac")
+        self.assertFalse(any(e.flag == "E" for e in res.errors), f"unexpected E: {res.errors!r}")
+        words = dict(res.words)
+        self.assertEqual(words.get(0), 1, f"LOOP_EXIT must emit single .WORD 1: {words!r}")
+        self.assertEqual(words.get(2), 8, f"IRP_EXIT must stop at octal 10 (8): {words!r}")
+        self.assertEqual(words.get(4), 5, f"IRPC_EXIT must stop at 5: {words!r}")
+        self.assertEqual(words.get(6), 63, f"outer tail must be octal 77 (63): {words!r}")
+        self.assertEqual(len(words), 4, f"unexpected trailing words: {words!r}")
+
 if __name__ == "__main__":
     unittest.main()

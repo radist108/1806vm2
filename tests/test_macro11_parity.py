@@ -110,3 +110,13 @@ def test_macro_preprocessor_concat_and_autolabel():
     out, errs = mp.expand(src)
     assert not errs
     assert "LAB" in out and "SYMX:" in out
+
+
+def test_spec_cases_fixtures_present_and_non_empty():
+    base = Path(__file__).resolve().parents[1] / 'tests' / 'fixtures' / 'spec_cases'
+    mac_files = sorted(base.rglob('*.mac'))
+    assert len(mac_files) >= 8, f'Expected at least 8 spec fixtures, got {len(mac_files)}'
+    for mac in mac_files:
+        src = mac.read_text(encoding='utf-8').strip()
+        assert src, f'Empty fixture: {mac}'
+        assert '.END' in src, f'Missing .END in fixture: {mac}'

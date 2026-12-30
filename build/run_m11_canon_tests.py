@@ -23,7 +23,6 @@ CASES = [
 ]
 
 EXPECTED_SPEC_GAPS = {
-    "tests/fixtures/spec_cases/ch_01_structure/labels_and_rem.mac",
     "tests/fixtures/spec_cases/ch_01_structure/local_blocks_lsb.mac",
     "tests/fixtures/spec_cases/ch_02_expressions/dot_and_bitwise.mac",
     "tests/fixtures/spec_cases/ch_02_expressions/radix_and_unary.mac",

@@ -136,6 +136,42 @@ def _resolve_kept_aliases(kept, sym_table):
 
 
 
+# __REM_AND_BARE_WORD_FIX__
+def _strip_rem_blocks_src(text: str) -> str:
+    if not text:
+        return text
+    out, delim = [], None
+    for ln in text.splitlines():
+        if delim is not None:
+            if delim in ln:
+                delim = None
+            out.append("")
+            continue
+        m = re.match(r"^\s*\.REM\s+(\S)(.*)$", ln, re.IGNORECASE)
+        if m:
+            delim = m.group(1)
+            if delim in m.group(2):
+                delim = None
+            out.append("")
+            continue
+        out.append(ln)
+    return "\n".join(out)
+
+def _normalize_bare_word_literals_src(text: str) -> str:
+    if not text:
+        return text
+    out = []
+    for ln in text.splitlines():
+        code_part, sep, cmt = ln.partition(";")
+        if '"' not in code_part and "'" not in code_part:
+            s = code_part.strip()
+            if re.fullmatch(r"[+-]?(?:0[xX][0-9A-Fa-f]+|[0-7]+|[0-9]+)", s):
+                lead = code_part[:len(code_part) - len(code_part.lstrip())]
+                code_part = f"{lead}.WORD {s}"
+        out.append(code_part + (sep + cmt if sep else ""))
+    return "\n".join(out)
+
+
 def _expand_chained_labels_src(text: str) -> str:
     lbl_re = re.compile(r"^([1-9][0-9]?\$|LP\$|[A-Za-z_.$][A-Za-z0-9_.$]*)\s*:\s*(.*)$")
     out = []
@@ -152,15 +188,16 @@ def _expand_chained_labels_src(text: str) -> str:
             if not m:
                 break
             lbl, tail = m.group(1), m.group(2).lstrip()
-            if tail and lbl_re.match(tail):
-                prefix_labels.append(f"{lead}{lbl}:")
-                rest = tail
-                continue
-            break
+            prefix_labels.append(f"{lead}{lbl}:")
+            rest = tail
+            if not rest:
+                break
         if prefix_labels:
             out.extend(prefix_labels)
-            rebuilt = f"{lead}{rest}" if rest else f"{lead}"
-            out.append(rebuilt + (sep + comment if sep else ""))
+            if rest:
+                out.append(f"{lead}{rest}" + (sep + comment if sep else ""))
+            elif sep:
+                out.append(f"{lead}{sep}{comment}")
         else:
             out.append(raw)
     return "\n".join(out)
@@ -573,6 +610,39 @@ def _find_dup_local_labels(src: str):
             else:
                 seen.add(key)
     return errs
+# _WORD_OCTAL_89_GUARD
+def _scan_word_octal_89(raw_src: str):
+    if not raw_src:
+        return []
+    radix = 8
+    errs = []
+    for idx, raw_line in enumerate(raw_src.splitlines(), 1):
+        code_part = raw_line.split(";", 1)[0].strip()
+        if not code_part:
+            continue
+        upper = code_part.upper()
+        if upper.startswith(".RADIX"):
+            arg = upper[len(".RADIX"):].strip()
+            if arg.isdigit():
+                val = int(arg)
+                if val in (2, 8, 10, 16):
+                    radix = val
+            continue
+        m = re.match(r"^(?:[A-Za-z$._][A-Za-z0-9$._]*:\s*)?\.WORD\s+(.+)$", code_part, re.IGNORECASE)
+        if not m or radix != 8:
+            continue
+        operands = m.group(1).split(",")
+        for op in operands:
+            tok = op.strip()
+            if not tok:
+                continue
+            if re.search(r"0[xX]|\^X|\^D|\^B|\^O|[#']", tok):
+                continue
+            for num in re.findall(r"\b[0-9A-Fa-f]+\b", tok):
+                if re.fullmatch(r"[0-9]+", num) and ("8" in num or "9" in num):
+                    errs.append(f"line {idx}: [N] invalid octal digit in {num!r}")
+    return errs
+
 def _assemble_v2_core(
     source: str,
     origin_oct: str = "001000",
@@ -662,6 +732,9 @@ def _assemble_v2_core(
                         _errs.append(f'line {_ln}: [N] invalid octal digit in {_tok!r}')
         return _errs
     _oct_errs = _scan_octal_89(source)
+    _word_oct_errs = _scan_word_octal_89(source)
+    if _word_oct_errs:
+        return False, "ASSEMBLE: FAIL\n" + "\n".join(_word_oct_errs), _m11_fail_meta(source, "\n".join(_word_oct_errs))
     _raw_source_if_check = source
 
     _src_aliases = _collect_source_aliases(source)
@@ -1094,6 +1167,8 @@ def assemble_v2(source: str, *args, **kwargs):
                         return False, f"ASSEMBLE: FAIL\nline {_ln_i}: [E] ORG out of RAM bounds '{_m_org.group(1)}'", _m11_fail_meta(source, f"line {_ln_i}: [E] ORG out of RAM bounds '{_m_org.group(1)}'")
                 except ValueError:
                     pass
+        source = _strip_rem_blocks_src(source)
+        source = _normalize_bare_word_literals_src(source)
         source = _expand_chained_labels_src(source)
         _s2_src, _s2_err = _stage2_expand_directives(source)
         if _s2_err:
@@ -1574,6 +1649,9 @@ def _finalize_fail_meta(meta, source_text: str, msg: str, stage: str = ""):
 def assemble_v2(src_text: str, *args, **kwargs):
     """?????? ????? ????? 0.2.1: ?????? ?????? -> diagnostics -> expand_macros_v2 -> ORG -> ???? -> ???????."""
     text = "" if src_text is None else str(src_text)
+    text = _strip_rem_blocks_src(text)
+    text = _normalize_bare_word_literals_src(text)
+    text = _expand_chained_labels_src(text)
 
     stray_errs = _check_stray_block_enders(text)
     if stray_errs:

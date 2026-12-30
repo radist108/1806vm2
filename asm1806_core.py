@@ -187,7 +187,7 @@ class ExprParser:
         self.had_undef = False
 
     _TOKEN_RE = re.compile(
-        r"\s*(\^C|\^B[01]+|\^D[0-9]+|\^O[0-7]+|\^[XH][0-9A-Fa-f]+|0[xXoO][0-9A-Fa-f]+|"
+        r"\s*(\^R|\^C|\^B[01]+|\^D[0-9]+|\^O[0-7]+|\^[XH][0-9A-Fa-f]+|0[xXoO][0-9A-Fa-f]+|"
         r"&&|\|\||<<|>>|::|[A-Za-z.$_][A-Za-z0-9.$_]*|[0-9]+[A-Za-z0-9.]*|[()+\-*/&!^%~])"
     )
 
@@ -291,6 +291,24 @@ class ExprParser:
         if tok in ("^C", "~"):
             self._consume()
             return (~self._parse_unary()) & 0xFFFF
+        if tok == "^R":
+            self._consume()
+            radix_tok = self._peek()
+            if radix_tok is None:
+                raise ExprError("E", "\u043e\u0436\u0438\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0441\u043d\u043e\u0432\u0430\u043d\u0438\u0435 \u0441\u0447\u0438\u0441\u043b\u0435\u043d\u0438\u044f \u043f\u043e\u0441\u043b\u0435 ^R")
+            try:
+                new_radix = int(radix_tok, 10)
+            except ValueError as exc:
+                raise ExprError("E", f"\u043d\u0435\u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u043e\u0435 \u043e\u0441\u043d\u043e\u0432\u0430\u043d\u0438\u0435 \u0441\u0447\u0438\u0441\u043b\u0435\u043d\u0438\u044f \u043f\u043e\u0441\u043b\u0435 ^R: {radix_tok}") from exc
+            if new_radix not in (2, 8, 10, 16):
+                raise ExprError("R", f"\u043d\u0435\u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043c\u044b\u0439 \u0440\u0430\u0434\u0438\u043a\u0441 ^R{new_radix}")
+            self._consume()
+            old_radix = self.radix
+            self.radix = new_radix
+            try:
+                return self._parse_unary()
+            finally:
+                self.radix = old_radix
         if tok == "%":
             self._consume()
             reg_tok = self._peek()

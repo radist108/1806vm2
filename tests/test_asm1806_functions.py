@@ -340,7 +340,7 @@ ESC_TEST 123
 .END
 """
         res_esc = core.assemble_program(src_escape, filename="lzk_caret_escape.mac")
-        self.assertTrue(any(e.flag == "U" for e in res_esc.errors), f"expected U on ^RX: {res_esc.errors!r}")
+        self.assertTrue(any(e.flag == "R" for e in res_esc.errors), f"expected R on ^RX: {res_esc.errors!r}")
 
         src_loops = """
 .MACRO LOOP_EXIT

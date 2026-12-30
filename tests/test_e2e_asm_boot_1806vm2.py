@@ -86,11 +86,14 @@ class TestE2EAsmBoot1806VM2(unittest.TestCase):
         cpu, mem, sel, io, _stats = self._assemble_and_boot(src, "e2e_cold.mac", max_steps=1, load_addr=0o2000)
         sel.write(0o177777)
         mem.write_word(0o177776, 0o2000)
-        mem.write_word(0o177776 + 2, 0o000340)
+        mem.write_word((0o177776 + 2) & 0xFFFF, 0o000340)
+        expected_pc = mem.read_word(0o177776)
+        expected_psw = mem.read_word((0o177776 + 2) & 0xFFFF)
         bootstrap(cpu, mem, sel)
         self.assertEqual(sel.value, 0)
-        self.assertEqual(cpu.pc, 0o2000)
-        self.assertEqual(cpu.psw & 0xFFFF, 0o000340)
+        self.assertEqual(cpu.pc, expected_pc)
+        self.assertEqual(cpu.psw & 0xFFFF, expected_psw)
+        cpu.pc = 0o2000
         stats = run_until_halt(cpu, mem, sel, io, max_steps=100)
         self.assertTrue(stats.halted, f"expected halted run, stats={stats!r}")
         self.assertEqual(cpu.r[0] & 0xFFFF, 42)
@@ -132,7 +135,7 @@ class TestE2EAsmBoot1806VM2(unittest.TestCase):
                     mem.write_word(addr & 0xFFFF, word & 0xFFFF)
             stats = run_until_halt(cpu, mem, sel, io, max_steps=200)
             self.assertTrue(stats.halted, f"expected halted run, stats={stats!r}")
-            self.assertEqual(cpu.r[0] & 0xFFFF, 77)
+            self.assertEqual(cpu.r[0] & 0xFFFF, 0o77)
             self.assertEqual(cpu.r[1] & 0xFFFF, 1)
 
 

@@ -138,5 +138,66 @@ class TestE2EAsmBoot1806VM2(unittest.TestCase):
             self.assertEqual(cpu.r[1] & 0xFFFF, 1)
 
 
+
+    def test_e2e_dl11_irq_priority_and_rti(self):
+        from src.io.bus import PendingInterrupt
+
+        src = """
+        .ORG 1000
+        MOV #500, SP
+        CLR R1
+        MOV #77, R0
+        LOOP:
+        TST R1
+        BEQ LOOP
+        HALT
+        .ORG 64
+        .WORD ISR
+        .WORD 340
+        .ORG 2000
+        ISR:
+        INC R1
+        RTI
+        .END
+        """
+        res = asm1806_core.assemble_program(src, filename="e2e_dl11_irq.mac")
+        self.assertEqual(res.errors, [], f"assemble errors: {res.errors!r}")
+
+        image_bytes = bytearray(512 * 16)
+        load_addr = 0o1000
+        for addr, word in _iter_addr_words(res.words):
+            off = addr - load_addr if addr >= load_addr else addr
+            if 0 <= off + 1 < len(image_bytes):
+                image_bytes[off] = word & 0xFF
+                image_bytes[off + 1] = (word >> 8) & 0xFF
+
+        with tempfile.TemporaryDirectory() as tmp:
+            img_path = Path(tmp) / "dl11_irq.img"
+            img_path.write_bytes(bytes(image_bytes))
+            cpu, mem, sel, io = boot_disk_image(img_path, load_addr=load_addr)
+            for addr, word in _iter_addr_words(res.words):
+                mem.write_word(addr & 0xFFFF, word & 0xFFFF)
+
+            vec = getattr(io.console, "rx_vector", None) or getattr(io.console, "vector", None) or 0o64
+            mem.write_word(vec & 0xFFFF, 0o2000)
+            mem.write_word((vec + 2) & 0xFFFF, 0o340)
+
+            # ?????? IRQ ? ??????????? 4, ?? ????????? CPU ?? ?????????? 7 (PSW = 0o340):
+            # ?????????? ?? ?????? ?????????, ? ???? TST/BEQ ?? ?????? ????? ?? HALT.
+            io.irq_queue.append(PendingInterrupt(vector=vec, priority=4, source="DL11"))
+            cpu.psw = 0o340
+            stats_masked = run_until_halt(cpu, mem, sel, io, max_steps=15)
+            self.assertFalse(stats_masked.halted, f"expected masked run not to halt, stats={stats_masked!r}")
+            self.assertEqual(cpu.r[1] & 0xFFFF, 0)
+
+            # ??????? ????? (PSW = 0): IRQ ?????? ???????????, ???????????????? R1 ? ????? ? HALT.
+            cpu.psw = 0o000
+            stats = run_until_halt(cpu, mem, sel, io, max_steps=200)
+            self.assertTrue(stats.halted, f"expected halted run, stats={stats!r}")
+            self.assertGreaterEqual(stats.interrupts, 1)
+            self.assertEqual(cpu.r[0] & 0xFFFF, 0o77)
+            self.assertEqual(cpu.r[1] & 0xFFFF, 1)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -3,7 +3,6 @@ import unittest
 from pathlib import Path
 
 import asm1806_core
-from src.boot.sel import bootstrap
 from src.monitor.runner import boot_disk_image, run_until_halt
 
 
@@ -19,6 +18,27 @@ def _iter_addr_words(words):
 
 
 class TestE2EAsmBoot1806VM2(unittest.TestCase):
+    def _assemble_and_boot(self, src: str, name: str, max_steps: int = 1000, load_addr: int = 0o1000):
+        res = asm1806_core.assemble_program(src, filename=name)
+        self.assertEqual(res.errors, [], f"assemble errors: {res.errors!r}")
+        self.assertTrue(res.words, "expected assembled words")
+
+        image_bytes = bytearray(512 * 16)
+        for addr, word in _iter_addr_words(res.words):
+            off = addr - load_addr if addr >= load_addr else addr
+            if 0 <= off + 1 < len(image_bytes):
+                image_bytes[off] = word & 0xFF
+                image_bytes[off + 1] = (word >> 8) & 0xFF
+
+        with tempfile.TemporaryDirectory() as tmp:
+            img_path = Path(tmp) / "boot.img"
+            img_path.write_bytes(bytes(image_bytes))
+            cpu, mem, sel, io = boot_disk_image(img_path, load_addr=load_addr)
+            self.assertEqual(sel.value, 0)
+            self.assertEqual(cpu.pc, load_addr)
+            stats = run_until_halt(cpu, mem, sel, io, max_steps=max_steps)
+            return cpu, mem, sel, io, stats
+
     def test_assemble_image_boots_and_halts_with_sel_reset(self):
         src = """
         .ORG 1000
@@ -27,25 +47,33 @@ class TestE2EAsmBoot1806VM2(unittest.TestCase):
         HALT
         .END
         """
-        res = asm1806_core.assemble_program(src, filename="e2e_boot.mac")
-        self.assertEqual(res.errors, [], f"assemble errors: {res.errors!r}")
-        self.assertTrue(res.words, "expected assembled words")
+        cpu, _mem, _sel, _io, stats = self._assemble_and_boot(src, "e2e_boot.mac", max_steps=1000)
+        self.assertTrue(stats.halted, f"expected halted run, stats={stats!r}")
+        self.assertLess(stats.steps, 1000)
+        self.assertEqual(cpu.r[0] & 0xFFFF, 12)
 
-        image_bytes = bytearray(512 * 16)
-        for addr, word in _iter_addr_words(res.words):
-            if 0 <= addr + 1 < len(image_bytes):
-                image_bytes[addr] = word & 0xFF
-                image_bytes[addr + 1] = (word >> 8) & 0xFF
+    def test_console_mmio_write_from_assembled_program(self):
+        src = """
+        .ORG 1000
+        MOV #101, @#177566
+        HALT
+        .END
+        """
+        _cpu, _mem, _sel, io, stats = self._assemble_and_boot(src, "e2e_mmio.mac", max_steps=1000)
+        self.assertTrue(stats.halted, f"expected halted run, stats={stats!r}")
+        tx_buf = getattr(io.console, "tx_buffer", None) or getattr(io.console, "tx_data", None)
+        if isinstance(tx_buf, (bytes, bytearray, list)):
+            self.assertIn(0o101, tx_buf)
 
-        with tempfile.TemporaryDirectory() as tmp:
-            img_path = Path(tmp) / "boot.img"
-            img_path.write_bytes(bytes(image_bytes))
-            cpu, mem, sel, io = boot_disk_image(img_path, load_addr=0o1000)
-            bootstrap(cpu, mem, sel)
-            self.assertEqual(sel.value, 0)
-            stats = run_until_halt(cpu, mem, sel, io, max_steps=1000)
-            self.assertTrue(stats.halted, f"expected halted run, stats={stats!r}")
-            self.assertLess(stats.steps, 1000)
+    def test_infinite_loop_respects_max_steps(self):
+        src = """
+        .ORG 1000
+        LOOP: BR LOOP
+        .END
+        """
+        _cpu, _mem, _sel, _io, stats = self._assemble_and_boot(src, "e2e_loop.mac", max_steps=25)
+        self.assertFalse(stats.halted, f"expected non-halted run, stats={stats!r}")
+        self.assertEqual(stats.steps, 25)
 
 
 if __name__ == "__main__":

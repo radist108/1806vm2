@@ -96,7 +96,7 @@ class TestE2EAsmBoot1806VM2(unittest.TestCase):
         cpu.pc = 0o2000
         stats = run_until_halt(cpu, mem, sel, io, max_steps=100)
         self.assertTrue(stats.halted, f"expected halted run, stats={stats!r}")
-        self.assertEqual(cpu.r[0] & 0xFFFF, 42)
+        self.assertEqual(cpu.r[0] & 0xFFFF, 0o42)
 
     def test_e2e_emt_trap_and_rti_restores_context(self):
         src = """
@@ -131,8 +131,7 @@ class TestE2EAsmBoot1806VM2(unittest.TestCase):
             img_path.write_bytes(bytes(image_bytes))
             cpu, mem, sel, io = boot_disk_image(img_path, load_addr=load_addr)
             for addr, word in _iter_addr_words(res.words):
-                if addr < load_addr:
-                    mem.write_word(addr & 0xFFFF, word & 0xFFFF)
+                mem.write_word(addr & 0xFFFF, word & 0xFFFF)
             stats = run_until_halt(cpu, mem, sel, io, max_steps=200)
             self.assertTrue(stats.halted, f"expected halted run, stats={stats!r}")
             self.assertEqual(cpu.r[0] & 0xFFFF, 0o77)

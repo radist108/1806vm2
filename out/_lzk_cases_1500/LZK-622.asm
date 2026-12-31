@@ -1,5 +1,0 @@
-; lzk622.asm
-START:  .IF 1
-        .WORD 1
-        .ENDC
-        .END START

@@ -1,9 +1,0 @@
-FN2                                                        MACRO-11                                                           PAGE 1
-ENTRY: 000000   WORDS: 0   DATA: 0
-
-00001         D                         .TITLE FN2
-00002         N                         .RADIX 9
-00003                                   MOV #19, R1
-00004                                   .END
-
-ERRORS DETECTED:  5

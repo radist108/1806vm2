@@ -1,8 +1,0 @@
-FT1                                                        MACRO-11                                                           PAGE 1
-ENTRY: 000000   WORDS: 0   DATA: 0
-
-00001         D                         .TITLE FT1
-00002         T                         .BYTE 512, -200
-00003                                   .END
-
-ERRORS DETECTED:  3

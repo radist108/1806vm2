@@ -1,8 +1,0 @@
-FU3                                                        MACRO-11                                                           PAGE 1
-ENTRY: 000000   WORDS: 0   DATA: 0
-
-00001         D                         .TITLE FU3
-00002         U                         .WORD UNDEF_D, UNDEF_E
-00003         U                         .END
-
-ERRORS DETECTED:  3

@@ -1,6 +1,0 @@
-.TITLE FB1
-.=1001
-MOV R0, R1
-.EVEN
-.BLKW -1
-.END

@@ -1,3 +1,0 @@
-.WORD 177777+1
-        .WORD 177777*2
-        .END START

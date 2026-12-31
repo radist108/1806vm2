@@ -1,2 +1,0 @@
-START:  HALT R0
-        .END START

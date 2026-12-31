@@ -1,9 +1,0 @@
-        .TITLE LZK_SYN_ERR
-        .MACRO  BADMAC A, B
-        MOV     \A, \B
-        .ENDM
-        BADMAC  (R0)+, #1
-        .ASCII  /unterminated_string
-        .ENDP
-        HALT
-        .END

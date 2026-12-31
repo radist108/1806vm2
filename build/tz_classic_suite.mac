@@ -1,8 +1,0 @@
-BASE    =       001000
-        .PSECT  CODE, REL, RW, LCL
-        . = BASE
-START:  MOV     #BASE, SP
-        MOV     R0, R1
-        ADD     #000002, R1
-        HALT
-        .END    START

@@ -1,9 +1,0 @@
-FE2                                                        MACRO-11                                                           PAGE 1
-ENTRY: 000000   WORDS: 0   DATA: 0
-
-00001         D                         .TITLE FE2
-00002         E                         MOV #((1+2, R2
-00003         E                         SUB #08, R3
-00004                                   .END
-
-ERRORS DETECTED:  5

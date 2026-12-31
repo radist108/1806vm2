@@ -1,8 +1,0 @@
-FT2                                                        MACRO-11                                                           PAGE 1
-ENTRY: 000000   WORDS: 0   DATA: 0
-
-00001         T                         .TITLE FT2
-00002         A                         BR .+100000
-00003                                   .END
-
-ERRORS DETECTED:  5

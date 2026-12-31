@@ -1,3 +1,0 @@
-.ENABL LC
-START:  NOP
-        .END START

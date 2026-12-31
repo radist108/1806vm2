@@ -1,4 +1,0 @@
-.TITLE FN2
-.RADIX 9
-MOV #19, R1
-.END

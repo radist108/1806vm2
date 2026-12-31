@@ -1,3 +1,0 @@
-.CSECT CODE
-START:  NOP
-        .END START

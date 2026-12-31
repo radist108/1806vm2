@@ -1,8 +1,0 @@
-FI3                                                        MACRO-11                                                           PAGE 1
-ENTRY: 000000   WORDS: 0   DATA: 0
-
-00001         D                         .TITLE FI3
-00002         I                         MOV #10, #20
-00003                                   .END
-
-ERRORS DETECTED:  3

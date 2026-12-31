@@ -1,3 +1,0 @@
-.TITLE FI3
-MOV #10, #20
-.END

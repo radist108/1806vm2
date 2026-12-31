@@ -1,8 +1,0 @@
-FN3                                                        MACRO-11                                                           PAGE 1
-ENTRY: 000000   WORDS: 0   DATA: 0
-
-00001         D                         .TITLE FN3
-00002         N                         MOV #^D999999999, R2
-00003                                   .END
-
-ERRORS DETECTED:  3

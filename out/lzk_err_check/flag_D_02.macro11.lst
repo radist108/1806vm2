@@ -1,9 +1,0 @@
-FD2                                                        MACRO-11                                                           PAGE 1
-ENTRY: 000000   WORDS: 0   DATA: 0
-
-00001         D                         .TITLE FD2
-00002         D                         .OFFSET 10
-00003         D                         .ENDP
-00004                                   .END
-
-ERRORS DETECTED:  3

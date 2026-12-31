@@ -1,4 +1,0 @@
-.TITLE FI1
-MOV R0, #1
-ADD R1, #2
-.END

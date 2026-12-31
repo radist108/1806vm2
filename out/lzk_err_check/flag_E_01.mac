@@ -1,4 +1,0 @@
-.TITLE FE1
-MOV #09, R0
-ADD #1+, R1
-.END

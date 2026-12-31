@@ -1,2 +1,0 @@
-START:  .WORD 10/0
-        HALT

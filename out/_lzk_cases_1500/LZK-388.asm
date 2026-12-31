@@ -1,2 +1,0 @@
-.ERROR "сообщение"
-        .END START

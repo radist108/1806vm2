@@ -1,6 +1,0 @@
-; lzk1122.asm
-        .MACRO M A
-        .WORD .NCHR A
-        .ENDM
-START:  M ""
-        .END START

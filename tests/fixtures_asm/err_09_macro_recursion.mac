@@ -1,7 +1,0 @@
-        .MACRO REC x
-        REC x
-        .ENDM
-
-START:  REC 1
-        HALT
-        .END START

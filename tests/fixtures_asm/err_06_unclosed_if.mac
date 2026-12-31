@@ -1,3 +1,0 @@
-START:  .IF 1
-        INC R0
-        HALT

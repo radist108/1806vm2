@@ -1,4 +1,0 @@
-.TITLE FR1
-MOV R8, R0
-ADD R0, R9
-.END

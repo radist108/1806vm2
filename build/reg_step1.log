@@ -1,9 +1,0 @@
-DIAG_LEAKS=0 META_LEAKS=0 SYM_KEY_LEAKS=0
-HITS_SHOWN: 0
-MACRO_SUITE 6 3 3
-   FAIL MAC-001-LOCAL-REPEAT ok= False leak= False
-   PASS MAC-002-PARAMS-ADDR ok= True leak= False
-   FAIL MAC-003-NESTED-LOCAL ok= False leak= False
-   FAIL MAC-004-THREE-CALLS-CHAIN ok= False leak= False
-   PASS MAC-005-UNCLOSED-MACRO ok= False leak= False
-   PASS MAC-006-EXTRA-ENDM ok= False leak= False

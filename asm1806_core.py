@@ -146,22 +146,25 @@ def parse_num(token: str, radix: int = 8) -> int:
     if not s:
         raise ValueError("missing digits")
 
-    if s.startswith("^B"):
-        val = int(s[2:], 2)
-    elif s.startswith("^D"):
-        val = int(s[2:], 10)
-    elif s.startswith("^O"):
-        val = int(s[2:], 8)
-    elif s.startswith(("^X", "^H")):
-        val = int(s[2:], 16)
-    elif s.startswith("0X"):
-        val = int(s[2:], 16)
-    elif s.startswith("0O"):
-        val = int(s[2:], 8)
-    elif s.endswith(".") and s[:-1].isdigit():
-        val = int(s[:-1], 10)
-    else:
-        val = int(s, radix)
+    try:
+        if s.startswith("^B"):
+            val = int(s[2:], 2)
+        elif s.startswith("^D"):
+            val = int(s[2:], 10)
+        elif s.startswith("^O"):
+            val = int(s[2:], 8)
+        elif s.startswith(("^X", "^H")):
+            val = int(s[2:], 16)
+        elif s.startswith("0X"):
+            val = int(s[2:], 16)
+        elif s.startswith("0O"):
+            val = int(s[2:], 8)
+        elif s.endswith(".") and s[:-1].isdigit():
+            val = int(s[:-1], 10)
+        else:
+            val = int(s, radix)
+    except ValueError as exc:
+        raise ExprError("E", f"???????????? ???????? ???????: {s}") from exc
     return (sign * val) & 0xFFFF
 
 
@@ -188,7 +191,7 @@ class ExprParser:
 
     _TOKEN_RE = re.compile(
         r"\s*(\^R|\^C|\^B[01]+|\^D[0-9]+|\^O[0-7]+|\^[XH][0-9A-Fa-f]+|0[xXoO][0-9A-Fa-f]+|"
-        r"&&|\|\||<<|>>|::|[A-Za-z.$_][A-Za-z0-9.$_]*|[0-9]+[A-Za-z0-9.]*|[()+\-*/&!^%~])"
+        r"&&|\|\||<<|>>|::|[A-Za-z.$_][A-Za-z0-9.$_]*|[0-9]+\$|[0-9]+[A-Za-z0-9.]*|[()+\-*/&!^%~])"
     )
 
     @classmethod
@@ -637,9 +640,9 @@ def _expand_lines(
                 i = next_i
                 continue
 
-            if upper.startswith(".IRP ") or upper.startswith(".IRPC "):
-                is_char = upper.startswith(".IRPC ")
-                rest = stripped[5 if is_char else 4:].strip()
+            if re.match(r"^\.IRP(?:C)?(?:\s|$)", upper):
+                is_char = bool(re.match(r"^\.IRPC(?:\s|$)", upper))
+                rest = re.sub(r"^\.IRP(?:C)?\s*", "", stripped, count=1, flags=re.IGNORECASE).strip()
                 parts = split_operands(rest)
                 sym = parts[0].upper() if parts else ""
                 items_raw = parts[1] if len(parts) > 1 else ""
@@ -744,7 +747,7 @@ def _collect_repeat_body(
     while i < len(stream) and depth > 0:
         f, l, raw = stream[i]
         up = strip_comment(raw).strip().upper()
-        if up.startswith((".REPT ", ".IRP ", ".IRPC ")):
+        if re.match(r"^\.(?:REPT|IRP|IRPC)(?:\s|$)", up):
             depth += 1
         elif up.startswith(end_tag):
             depth -= 1
@@ -755,6 +758,14 @@ def _collect_repeat_body(
     _add_diag(errors, file, ln, 1, "E", f"незакрытый блок {end_tag}")
     return body, i
 
+
+_LOCAL_LBL_RE = re.compile(r"\b([0-9]+\$)")
+
+def _scope_macro_locals(line: str, mc_gen: str) -> str:
+    suffix = re.sub(r"[^A-Za-z0-9]", "", mc_gen)
+    if not suffix:
+        return line
+    return _LOCAL_LBL_RE.sub(rf"__L_\1_{suffix}", line)
 
 def _substitute_macro_line(line: str, env: dict[str, str]) -> str:
     params = {k.upper(): v for k, v in env.items() if (not k.startswith(".") or k.upper() == ".MC_GEN")}
@@ -785,7 +796,11 @@ def _substitute_macro_line(line: str, env: dict[str, str]) -> str:
         else:
             out.append(tok)
         i += 1
-    return "".join(out)
+    rendered = "".join(out)
+    mc_gen = params.get(".MC_GEN", "")
+    if mc_gen:
+        rendered = _scope_macro_locals(rendered, mc_gen)
+    return rendered
 
 
 def _eval_cond(cond: str, a1: str, a2: str, syms: dict[str, int]) -> bool:
@@ -1261,6 +1276,25 @@ def assemble_program(
                 for w in (*src_ext, *dst_ext):
                     emit_word(cur.pc, w)
                     cur.pc = (cur.pc + 2) & 0xFFFF
+            elif mnem == "XOR" and len(ops) == 2:
+                reg = REGS.get(ops[0].upper())
+                if reg is None:
+                    if emit:
+                        _add_diag(errors, file, ln, 1, "E", f"???????? ??????? XOR '{ops[0]}'")
+                    emit_word(cur.pc, 0o074000)
+                    cur.pc = (cur.pc + 2) & 0xFFFF
+                elif ops[1].strip().startswith("#"):
+                    if emit:
+                        _add_diag(errors, file, ln, 1, "E", f"???????????? ???????????????? ???????? XOR '{ops[1]}'")
+                    emit_word(cur.pc, 0o074000 | (reg << 6))
+                    cur.pc = (cur.pc + 2) & 0xFFFF
+                else:
+                    dst_m, dst_ext = encode_operand(ops[1], syms, radix, cur.pc + 2, False, not emit, errors, file, ln)
+                    emit_word(cur.pc, 0o074000 | (reg << 6) | dst_m)
+                    cur.pc = (cur.pc + 2) & 0xFFFF
+                    for w in dst_ext:
+                        emit_word(cur.pc, w)
+                        cur.pc = (cur.pc + 2) & 0xFFFF
             else:
                 if emit:
                     _add_diag(errors, file, ln, 1, "E", f"неизвестная команда или операнды: '{work}'")

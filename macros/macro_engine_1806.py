@@ -15,7 +15,7 @@ class FrameItem:
     frame_id: int
     origin: str
 
-_LABEL_RE = re.compile(r"^\s*([A-Za-zА-Яа-я_@][A-Za-zА-Яа-я0-9_@]*)\s*:(.*)$")
+_LABEL_RE = re.compile(r"^\s*([A-Za-zА-яЁё_@$][A-Za-zА-яЁё0-9_@$]*)\s*:(.*)$")
 _IDENT_RE = re.compile(r"\b([A-Za-zА-Яа-я_][A-Za-zА-Яа-я0-9_]*)\b")
 
 def _strip_comment(line: str) -> str:
@@ -89,9 +89,9 @@ def _concat_macro_quotes(line: str, param_names) -> str:
         return line
     alt = "|".join(re.escape(n) for n in names)
     out = line
-    # ??????? ?????????? ?????? ??????????: A'P -> AP, P'A -> PA, A'P'B -> APB
-    out = re.sub(rf"(?<![\"'<>])'+(?=({alt})\b)", "", out)
-    out = re.sub(rf"(?<=\b({alt}))'+(?![\"'<>])", "", out)
+    # ??????? ??????? ???????????? ??????????: A'P -> AP, P'A -> PA, A'P'B -> APB
+    out = re.sub(rf"(?<![\"'<>])'+(?=(?:{alt})\b)", "", out)
+    out = re.sub(rf"(?<![A-Za-z0-9_.$])({alt})'+(?![\"'<>])", r"\1", out)
     return out
 
 
@@ -442,6 +442,14 @@ class MacroPreprocessor:
 
         return out, errors
 
+
+def _split_label_prefix(line: str):
+    m = _LABEL_RE.match(line)
+    if not m:
+        return None, line
+    lbl, rest = m.group(1), m.group(2).strip()
+    return (f"{lbl}:" if rest else f"{lbl}:"), rest
+# _label_prefix_macro_fix
 def expand_fixed_point(source: str, max_passes: int = 8):
     import re
     engine = MacroPreprocessor()

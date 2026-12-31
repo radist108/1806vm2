@@ -1,4 +1,4 @@
-﻿STATUS REPORT — 1806VM2 MACRO ASSEMBLER
+STATUS REPORT — 1806VM2 MACRO ASSEMBLER
 Timestamp: 2026-12-29 23:40:28
 Branch/Tag: main / baseline-lzk-clean
 
@@ -82,3 +82,6 @@ Ran 36 tests in 36.843s
 
 OK
 
+
+## 2026-12-31 - 20k Gate Baseline
+See docs/1806VM2_GATE_20K.md and build/baselines/gate_20k_baseline.json (20000/20000 valid, 2000/2000 neg ASM_ERR, 29.93s, unique_sigs=6).

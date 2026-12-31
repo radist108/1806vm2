@@ -36,17 +36,57 @@ def _s8(val: int) -> int:
 def _sext8_to_16(val: int) -> int:
     return _s8(val) & 0xFFFF
 
-def _parse_num(token: str, symbols: Dict[str, int]) -> Optional[int]:
+def _parse_indexed_op(op: str, symbols: dict):
+    m = re.fullmatch(r"(@?)([+-]?[0-9A-Za-z_.$]+)\((R[0-7]|SP|PC)\)", op.strip(), re.IGNORECASE)
+    if not m:
+        return None
+    indirect = bool(m.group(1))
+    disp = _parse_num(m.group(2), symbols)
+    reg = REG_MAP.get(m.group(3).upper())
+    if disp is None or reg is None:
+        return None
+    return indirect, disp, reg
+
+def _parse_num_base(token: str, symbols: Dict[str, int]) -> Optional[int]:
     t = token.strip()
     if t.startswith("@#"): t = t[2:].strip()
     elif t.startswith("#"): t = t[1:].strip()
     if t in symbols: return symbols[t]
     try:
+        up_t = t.upper()
+        if up_t.startswith("^B"): return int(up_t[2:], 2) & 0xFFFF
+        if up_t.startswith("^O"): return int(up_t[2:], 8) & 0xFFFF
+        if up_t.startswith("^D"): return int(up_t[2:], 10) & 0xFFFF
         if t.lower().startswith("0x"): return int(t, 16)
         if t.lower().startswith("0o"): return int(t, 8)
         return int(t, 8)
     except ValueError:
         return None
+
+
+def _parse_num(token: str, symbols: Dict[str, int]) -> Optional[int]:
+    # _parse_num_ext_patched
+    if not token:
+        return None
+    s = token.strip()
+    if s.startswith("@#"):
+        s = s[2:].strip()
+    elif s.startswith("#"):
+        s = s[1:].strip()
+    v = _parse_num_base(s, symbols)
+    if v is not None:
+        return v
+    if re.fullmatch(r"[+-]?[0-9]+\.", s):
+        return int(s[:-1], 10) & 0xFFFF
+    sym_ci = {str(k).upper(): int(v) & 0xFFFF for k, v in (symbols or {}).items()}
+    m_expr = re.fullmatch(r"([A-Za-z0-9_.$]+)\s*([+-])\s*([0-9]+\.?)", s)
+    if m_expr:
+        base_name, sign, num_s = m_expr.groups()
+        base_val = sym_ci.get(base_name.upper())
+        if base_val is not None:
+            delta = int(num_s[:-1], 10) if num_s.endswith(".") else int(num_s, 8)
+            return ((base_val + delta) if sign == "+" else (base_val - delta)) & 0xFFFF
+    return None
 
 def _update_nz(psw: int, val: int, is_byte: bool) -> int:
     psw &= ~(FLAG_N | FLAG_Z)
@@ -62,7 +102,7 @@ def _update_nz(psw: int, val: int, is_byte: bool) -> int:
 
 def _deserialize_image(raw: str) -> dict:
     data = json.loads(raw)
-    program = {int(addr): (int(line_no), str(mnem), list(ops)) for addr, line_no, mnem, ops in data["program"]}
+    program = {int(addr): (int(line_no), str(mnem), [str(x) for x in ops]) for addr, line_no, mnem, ops in data["program"]}
     init_mem = {int(k): int(v) for k, v in data.get("init_mem", {}).items()}
     return {"origin": int(data["origin"]), "symbols": {str(k): int(v) for k, v in data.get("symbols", {}).items()}, "program": program, "init_mem": init_mem}
 
@@ -73,14 +113,23 @@ def _connect_sqlite(db_path: str) -> sqlite3.Connection:
     conn.execute("PRAGMA busy_timeout=5000;")
     return conn
 
+def purge_expired_images(db_path: str, ttl_sec: int) -> int:
+    if not os.path.exists(db_path): return 0
+    conn = _connect_sqlite(db_path)
+    try:
+        conn.execute("CREATE TABLE IF NOT EXISTS images (image_id TEXT PRIMARY KEY, payload TEXT NOT NULL, created_at REAL NOT NULL)")
+        cur = conn.execute("DELETE FROM images WHERE created_at < ?", (time.time() - ttl_sec,))
+        conn.commit()
+        return cur.rowcount or 0
+    finally:
+        conn.close()
+
 def _load_image_sqlite(image_id: str, db_path: str, ttl_sec: int) -> Optional[dict]:
     if not os.path.exists(db_path): return None
     conn = _connect_sqlite(db_path)
     try:
         conn.execute("CREATE TABLE IF NOT EXISTS images (image_id TEXT PRIMARY KEY, payload TEXT NOT NULL, created_at REAL NOT NULL)")
-        conn.execute("DELETE FROM images WHERE created_at < ?", (time.time() - ttl_sec,))
         row = conn.execute("SELECT payload FROM images WHERE image_id = ?", (image_id,)).fetchone()
-        conn.commit()
     finally:
         conn.close()
     return _deserialize_image(row[0]) if row else None
@@ -127,6 +176,14 @@ class Tools:
             if t.startswith("#"):
                 v = _parse_num(t, symbols)
                 return (True, (v & 0xFF) if is_byte else (v & 0xFFFF)) if v is not None else (False, 0)
+            idx_read = _parse_indexed_op(t, symbols)
+            if idx_read is not None:
+                indirect, disp, r = idx_read
+                addr = (regs[r] + disp) & 0xFFFF
+                if indirect:
+                    addr = mem.get(addr & ~1, 0) & 0xFFFF
+                word = mem.get(addr & ~1, 0)
+                return True, ((word & 0xFF) if (addr % 2 == 0) else ((word >> 8) & 0xFF)) if is_byte else word
             for pat, mode in [(r"^@?\(([A-Za-z0-9]+)\)\+$", "post"), (r"^@?-\(([A-Za-z0-9]+)\)$", "pre"), (r"^@?\(([A-Za-z0-9]+)\)$", "ind")]:
                 m = re.match(pat, t)
                 if m and m.group(1).upper() in REG_MAP:
@@ -156,7 +213,14 @@ class Tools:
                 rname = "SP" if r == 6 else ("PC" if r == 7 else f"R{r}")
                 return True, f" -> {rname}={regs[r]:06o}"
             addr: Optional[int] = None
-            for pat, mode in [(r"^@?\(([A-Za-z0-9]+)\)\+$", "post"), (r"^@?-\(([A-Za-z0-9]+)\)$", "pre"), (r"^@?\(([A-Za-z0-9]+)\)$", "ind")]:
+            idx_write = _parse_indexed_op(t, symbols)
+            if idx_write is not None:
+                indirect, disp, r = idx_write
+                addr = (regs[r] + disp) & 0xFFFF
+                if indirect:
+                    addr = mem.get(addr & ~1, 0) & 0xFFFF
+            if addr is None:
+             for pat, mode in [(r"^@?\(([A-Za-z0-9]+)\)\+$", "post"), (r"^@?-\(([A-Za-z0-9]+)\)$", "pre"), (r"^@?\(([A-Za-z0-9]+)\)$", "ind")]:
                 m = re.match(pat, t)
                 if m and m.group(1).upper() in REG_MAP:
                     r = REG_MAP[m.group(1).upper()]
@@ -187,6 +251,12 @@ class Tools:
             return True, f" -> [{addr:06o}]={mem[addr]:06o}"
         for step in range(1, max(1, min(max_steps, 500000)) + 1):
             steps = step; pc = regs[7] & 0xFFFF; inst = program.get(pc)
+            if not inst:
+                nxt = next((a for a in sorted(code_addrs) if pc < a <= pc + 4), None)
+                if nxt is not None:
+                    warnings.append(f"PC_ALIGN_{pc:06o}_TO_{nxt:06o}")
+                    pc = nxt
+                    inst = program.get(pc)
             if not inst: exit_reason = f"FETCH_MISS_{pc:06o}"; break
             _, mnem, ops = inst; tline = f"{pc:06o}: {mnem} {', '.join(ops)}"; regs[7] = (pc + 2) & 0xFFFF
             is_byte = mnem.endswith("B") and mnem not in {"SUB", "SOB", "BNE", "BLOS", "SWAB"}
@@ -194,6 +264,22 @@ class Tools:
             total_cycles += CYCLES_TABLE.get(mnem, 5)
             if mnem == "HALT": trace.append(tline); exit_reason = "HALT"; break
             if mnem == "WAIT": trace.append(tline); exit_reason = "WAIT"; break
+            if mnem in {"EMT", "TRAP", "IOT", "BPT"}:
+                vec = {"IOT": 0o020, "BPT": 0o014, "EMT": 0o030, "TRAP": 0o034}[mnem]
+                regs[6] = (regs[6] - 2) & 0xFFFF; track_sp(); mem[regs[6] & ~1] = psw & 0xFFFF
+                regs[6] = (regs[6] - 2) & 0xFFFF; track_sp(); mem[regs[6] & ~1] = regs[7] & 0xFFFF
+                new_pc = mem.get(vec, 0) & 0xFFFF
+                new_psw = mem.get((vec + 2) & 0xFFFF, psw) & 0xFFFF
+                if new_pc:
+                    regs[7] = new_pc; psw = new_psw
+                    trace.append(f"{tline} -> vec={vec:03o} PC={regs[7]:06o} SP={regs[6]:06o}"); continue
+                trace.append(f"{tline} -> vec={vec:03o} (no handler, continue)"); continue
+            if mnem in {"RTI", "RTT"}:
+                regs[7] = mem.get(regs[6] & ~1, regs[7]) & 0xFFFF
+                regs[6] = (regs[6] + 2) & 0xFFFF; track_sp()
+                psw = mem.get(regs[6] & ~1, psw) & 0xFFFF
+                regs[6] = (regs[6] + 2) & 0xFFFF; track_sp()
+                trace.append(f"{tline} -> PC={regs[7]:06o} PSW={psw:06o} SP={regs[6]:06o}"); continue
             if mnem in {"NOP", "RESET"} or mnem in SPECIAL_RU: trace.append(tline); continue
             flag_ops = {"CLC": (0, FLAG_C), "CLV": (0, FLAG_V), "CLZ": (0, FLAG_Z), "CLN": (0, FLAG_N), "CCC": (0, 15), "SEC": (1, FLAG_C), "SEV": (1, FLAG_V), "SEZ": (1, FLAG_Z), "SEN": (1, FLAG_N), "SCC": (1, 15)}
             if mnem in flag_ops:
@@ -219,7 +305,19 @@ class Tools:
                 if target is None: exit_reason = "BAD_TARGET"; break
                 regs[7] = target & 0xFFFF; trace.append(f"{tline} -> PC={regs[7]:06o}"); continue
             if mnem == "SOB" and len(ops) == 2:
-                r, target = REG_MAP.get(ops[0].upper()), _parse_num(ops[1], symbols)
+                r = REG_MAP.get(ops[0].upper())
+                sym_ci = {str(k).upper(): v for k, v in (symbols or {}).items()}
+                target = _parse_num(ops[1], sym_ci)
+                if target is None:
+                    key = ops[1].strip().upper()
+                    raw_img = locals().get("img") or locals().get("image") or {}
+                    lbl_map = {str(k).upper(): v for k, v in (raw_img.get("labels") or {}).items()}
+                    target = lbl_map.get(key)
+                    if target is None and key.startswith("__MF_"):
+                        for cand_k, cand_v in sym_ci.items():
+                            if cand_k.endswith(key) or key.endswith(cand_k):
+                                target = cand_v
+                                break
                 if r is None or target is None: exit_reason = "BAD_OPERAND"; break
                 regs[r] = (regs[r] - 1) & 0xFFFF
                 if regs[r] != 0: regs[7] = target & 0xFFFF
@@ -292,11 +390,140 @@ class Tools:
                 ok_w, note = write_op(ops[1], res, is_byte)
                 if not ok_w: exit_reason = "BAD_OPERAND"; break
                 psw = _update_nz(psw, res, is_byte); trace.append(tline + note)
+            elif base_mnem == "XOR":
+                mask = 0xFF if is_byte else 0xFFFF; res = (b ^ a) & mask
+                ok_w, note = write_op(ops[1], res, is_byte)
+                if not ok_w: exit_reason = "BAD_OPERAND"; break
+                psw = _update_nz(psw, res, is_byte); trace.append(tline + note)
             elif base_mnem == "BIS":
                 mask = 0xFF if is_byte else 0xFFFF; res = (b | a) & mask
                 ok_w, note = write_op(ops[1], res, is_byte)
                 if not ok_w: exit_reason = "BAD_OPERAND"; break
                 psw = _update_nz(psw, res, is_byte); trace.append(tline + note)
+            elif base_mnem == "MUL":
+                ok1, src_v = read_op(ops[0], False)
+                dst_tok = ops[1].strip().upper()
+                if not ok1 or dst_tok not in REG_MAP:
+                    exit_reason = "BAD_OPERAND"; break
+                r_dst = REG_MAP[dst_tok]
+                if self.valves.strict_even_reg_pairs and (r_dst % 2 == 1):
+                    warnings.append(f"ODD_REG_PAIR_MUL:{dst_tok}")
+                    exit_reason = "BAD_OPERAND"; break
+                prod = _s16(src_v) * _s16(regs[r_dst])
+                hi = (prod >> 16) & 0xFFFF
+                lo = prod & 0xFFFF
+                regs[r_dst] = hi
+                regs[r_dst | 1] = lo
+                psw &= ~(FLAG_N | FLAG_Z | FLAG_V | FLAG_C)
+                if prod < 0:
+                    psw |= FLAG_N
+                if (prod & 0xFFFFFFFF) == 0:
+                    psw |= FLAG_Z
+                if not (-0x8000 <= prod <= 0x7FFF):
+                    psw |= FLAG_C
+                trace.append(f"{tline} -> R{r_dst}:R{r_dst|1}={hi:06o}:{lo:06o}"); continue
+            elif base_mnem == "DIV":
+                ok1, div_v = read_op(ops[0], False)
+                dst_tok = ops[1].strip().upper()
+                if not ok1 or dst_tok not in REG_MAP:
+                    exit_reason = "BAD_OPERAND"; break
+                r_dst = REG_MAP[dst_tok]
+                if self.valves.strict_even_reg_pairs and (r_dst % 2 == 1):
+                    warnings.append(f"ODD_REG_PAIR_DIV:{dst_tok}")
+                    exit_reason = "BAD_OPERAND"; break
+                divisor = _s16(div_v)
+                dividend = (_s16(regs[r_dst]) << 16) | (regs[r_dst | 1] & 0xFFFF)
+                if dividend >= 0x80000000:
+                    dividend -= 0x100000000
+                psw &= ~(FLAG_N | FLAG_Z | FLAG_V | FLAG_C)
+                if divisor == 0:
+                    psw |= (FLAG_V | FLAG_C)
+                    trace.append(f"{tline} -> DIV_BY_ZERO"); continue
+                q = int(dividend / divisor)
+                rem = dividend - q * divisor
+                if not (-0x8000 <= q <= 0x7FFF):
+                    psw |= FLAG_V
+                    trace.append(f"{tline} -> DIV_OVERFLOW"); continue
+                regs[r_dst] = q & 0xFFFF
+                regs[r_dst | 1] = rem & 0xFFFF
+                if q < 0:
+                    psw |= FLAG_N
+                if (q & 0xFFFF) == 0:
+                    psw |= FLAG_Z
+                trace.append(f"{tline} -> Q={regs[r_dst]:06o} R={regs[r_dst|1]:06o}"); continue
+            elif base_mnem == "ASH":
+                ok1, cnt_v = read_op(ops[0], False)
+                dst_tok = ops[1].strip().upper()
+                if not ok1 or dst_tok not in REG_MAP:
+                    exit_reason = "BAD_OPERAND"; break
+                r_dst = REG_MAP[dst_tok]
+                cnt = _s8(cnt_v & 0x3F)
+                val = _s16(regs[r_dst])
+                psw &= ~(FLAG_N | FLAG_Z | FLAG_V | FLAG_C)
+                if cnt > 0:
+                    shift = min(cnt, 16)
+                    carry_bit = (val >> (16 - shift)) & 1 if shift <= 16 else 0
+                    shifted = val << shift
+                    regs[r_dst] = shifted & 0xFFFF
+                    if carry_bit:
+                        psw |= FLAG_C
+                    orig_sign = val < 0
+                    for k in range(1, shift + 1):
+                        if ((val << k) < 0) != orig_sign:
+                            psw |= FLAG_V
+                            break
+                elif cnt < 0:
+                    shift = min(-cnt, 16)
+                    carry_bit = (val >> (shift - 1)) & 1 if shift <= 16 else 0
+                    shifted = val >> shift
+                    regs[r_dst] = shifted & 0xFFFF
+                    if carry_bit:
+                        psw |= FLAG_C
+                else:
+                    regs[r_dst] = val & 0xFFFF
+                psw = _update_nz(psw, regs[r_dst], False)
+                trace.append(f"{tline} -> R{r_dst}={regs[r_dst]:06o}"); continue
+            elif base_mnem == "ASHC":
+                ok1, cnt_v = read_op(ops[0], False)
+                dst_tok = ops[1].strip().upper()
+                if not ok1 or dst_tok not in REG_MAP:
+                    exit_reason = "BAD_OPERAND"; break
+                r_dst = REG_MAP[dst_tok]
+                if self.valves.strict_even_reg_pairs and (r_dst % 2 == 1):
+                    warnings.append(f"ODD_REG_PAIR_ASHC:{dst_tok}")
+                    exit_reason = "BAD_OPERAND"; break
+                cnt = _s8(cnt_v & 0x3F)
+                val32 = ((regs[r_dst] & 0xFFFF) << 16) | (regs[r_dst | 1] & 0xFFFF)
+                if val32 & 0x80000000:
+                    val32 -= 0x100000000
+                psw &= ~(FLAG_N | FLAG_Z | FLAG_V | FLAG_C)
+                if cnt > 0:
+                    shift = min(cnt, 32)
+                    carry_bit = (val32 >> (32 - shift)) & 1
+                    res32 = val32 << shift
+                    if carry_bit:
+                        psw |= FLAG_C
+                    orig_sign = val32 < 0
+                    for k in range(1, shift + 1):
+                        if ((val32 << k) < 0) != orig_sign:
+                            psw |= FLAG_V
+                            break
+                elif cnt < 0:
+                    shift = min(-cnt, 32)
+                    carry_bit = (val32 >> (shift - 1)) & 1
+                    res32 = val32 >> shift
+                    if carry_bit:
+                        psw |= FLAG_C
+                else:
+                    res32 = val32
+                u32 = res32 & 0xFFFFFFFF
+                regs[r_dst] = (u32 >> 16) & 0xFFFF
+                regs[r_dst | 1] = u32 & 0xFFFF
+                if u32 & 0x80000000:
+                    psw |= FLAG_N
+                if u32 == 0:
+                    psw |= FLAG_Z
+                trace.append(f"{tline} -> R{r_dst}:R{r_dst|1}={regs[r_dst]:06o}:{regs[r_dst|1]:06o}"); continue
             else: exit_reason = f"ILLEGAL_OP_{mnem}"; break
         reg_names = ["R0", "R1", "R2", "R3", "R4", "R5", "SP", "PC"]
         reg_str = " ".join(f"{name}={regs[i]:06o}" for i, name in enumerate(reg_names))

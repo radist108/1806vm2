@@ -487,14 +487,60 @@ class Tools:
                 raw_words = payload_v2.get("words") or []
                 raw_syms = payload_v2.get("symbols") or []
                 entry = int(payload_v2.get("entry", 0o1000)) & 0xFFFF
-                init_mem = {int(a) & 0xFFFF: int(w) & 0xFFFF for a, w in raw_words}
-                syms = {str(k): int(v) & 0xFFFF for k, v in raw_syms}
+                def _parse_addr(val):
+                    if isinstance(val, int):
+                        return val & 0xFFFF
+                    s = str(val).strip()
+                    if s.lower().startswith("0o"):
+                        return int(s, 10) & 0xFFFF
+                    if s.lower().startswith("0x"):
+                        return int(s, 16) & 0xFFFF
+                    return int(s, 10) & 0xFFFF
+                if isinstance(raw_words, dict):
+                    word_items = raw_words.items()
+                elif isinstance(raw_words, (list, tuple)):
+                    word_items = [x for x in raw_words if isinstance(x, (list, tuple)) and len(x) == 2]
+                else:
+                    word_items = []
+                init_mem = {_parse_addr(a): int(w) & 0xFFFF for a, w in word_items}
+                if isinstance(raw_syms, dict):
+                    sym_items = raw_syms.items()
+                elif isinstance(raw_syms, (list, tuple)):
+                    sym_items = [x for x in raw_syms if isinstance(x, (list, tuple)) and len(x) == 2]
+                else:
+                    sym_items = []
+                syms = {str(k): int(v) & 0xFFFF for k, v in sym_items}
                 listing = payload_v2.get("listing") or []
                 list_by_addr = {int(x.get("addr", -1)): x for x in listing if isinstance(x, dict)}
-                program = {
-                    addr: (list_by_addr.get(addr, {}).get("line_no", 0), "WORD", [word])
-                    for addr, word in sorted(init_mem.items())
-                }
+                directives = {".ORG", ".WORD", ".BLKW", ".BYTE", ".EVEN", ".RADIX", ".ASECT", ".CSECT", ".END", ".ASCII", ".ASCIIZ"}
+                program = {}
+                for row in listing:
+                    if not isinstance(row, dict):
+                        continue
+                    txt = str(row.get("text") or "").split(";", 1)[0].strip()
+                    if not txt:
+                        continue
+                    if ":" in txt:
+                        _, txt = txt.split(":", 1)
+                        txt = txt.strip()
+                    if not txt:
+                        continue
+                    parts = txt.split(None, 1)
+                    mnem = parts[0].upper()
+                    if mnem.startswith(".") or mnem in directives:
+                        continue
+                    ops_raw = parts[1] if len(parts) > 1 else ""
+                    ops = [op.strip() for op in ops_raw.split(",") if op.strip()] if ops_raw else []
+                    addr = int(row.get("addr", -1)) & 0xFFFF
+                    line_no = int(row.get("line_no", 0))
+                    program[addr] = (line_no, mnem, ops)
+                if not program:
+                    program = {
+                        addr: (list_by_addr.get(addr, {}).get("line_no", 0), "WORD", [str(word)])
+                        for addr, word in sorted(init_mem.items())
+                    }
+                if "START" in syms and syms["START"] in program:
+                    entry = int(syms["START"]) & 0xFFFF
                 m = re.search(r"image_id=([0-9a-fA-F]+)", out_v2 or "")
                 img_id = m.group(1) if m else None
                 if img_id:

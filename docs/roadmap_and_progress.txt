@@ -1,4 +1,4 @@
-﻿DONE (verified in session)
+DONE (verified in session)
 - LZK-427: пробел перед '+' в автоинкременте нормализован (ba7d577).
 - Директивы .GLOBL / .GLOBAL, .ERROR, .WARN в tools/asm1806.py (d9a462d).
 - Классификация диагностик .ERROR / .WARN и Unknown symbol: L1 в tools/corpus_metrics.py (ac6cf87).
@@ -12,3 +12,6 @@ REMAINING (roadmap to full macro assembler)
 - Условия и выражения: полный стек .IF/.ELSE/.ELSEIF/.ENDC, .IIF, forward-references без ложных Unknown symbol, проверки переполнения и выравнивания.
 - Модульность и вывод: разделение локальных/глобальных/внешних символов (.GLOBL/.EXTERN), листинг с адресами и машкодом, строгий режим (--strict) vs совместимость.
 - Корпус macro_matrix/cases: аудит и разбор 380 файлов (сейчас raw_files=380, clean_files=0, dropped_errors=760).
+
+## 2026-12-31 - 20k Gate Baseline
+See docs/1806VM2_GATE_20K.md and build/baselines/gate_20k_baseline.json (20000/20000 valid, 2000/2000 neg ASM_ERR, 29.93s, unique_sigs=6).

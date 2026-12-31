@@ -2,6 +2,53 @@ from dataclasses import dataclass
 import re
 from typing import Dict, List, Optional, Tuple
 
+def _eval_rept_expr(expr: str) -> int:
+    import ast, re
+    s = expr.strip()
+    if not s:
+        raise ValueError('empty')
+    try:
+        return int(s, 0)
+    except ValueError:
+        pass
+    if not re.fullmatch(r'[0-9A-Fa-fXxOoBb_+\-*/%()\s]+', s):
+        raise ValueError(f'unsupported token in {s!r}')
+    node = ast.parse(s, mode='eval')
+    allowed = (
+        ast.Expression, ast.BinOp, ast.UnaryOp, ast.Constant,
+        ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod,
+        ast.UAdd, ast.USub,
+    )
+    for sub in ast.walk(node):
+        if not isinstance(sub, allowed):
+            raise ValueError('disallowed AST node')
+    def _eval(n):
+        if isinstance(n, ast.Expression):
+            return _eval(n.body)
+        if isinstance(n, ast.Constant) and isinstance(n.value, int) and not isinstance(n.value, bool):
+            return n.value
+        if isinstance(n, ast.UnaryOp):
+            v = _eval(n.operand)
+            return +v if isinstance(n.op, ast.UAdd) else -v
+        if isinstance(n, ast.BinOp):
+            a, b = _eval(n.left), _eval(n.right)
+            if isinstance(n.op, ast.Add): return a + b
+            if isinstance(n.op, ast.Sub): return a - b
+            if isinstance(n.op, ast.Mult): return a * b
+            if isinstance(n.op, ast.FloorDiv): return a // b
+            if isinstance(n.op, ast.Div):
+                if b == 0: raise ZeroDivisionError()
+                return int(a / b)
+            if isinstance(n.op, ast.Mod):
+                if b == 0: raise ZeroDivisionError()
+                return a % b
+        raise ValueError('bad expr')
+    val = _eval(node)
+    if not isinstance(val, int):
+        raise ValueError('non-int')
+    return val
+
+
 @dataclass
 class MacroDef:
     name: str
@@ -250,7 +297,7 @@ class MacroPreprocessor:
             if upper.startswith(".REPT"):
                 cnt_expr = clean[5:].strip()
                 try:
-                    count = int(cnt_expr, 0)
+                    count = _eval_rept_expr(cnt_expr)
                 except ValueError:
                     errors.append(f"line {ln}: invalid .REPT count '{cnt_expr}'")
                     i += 1

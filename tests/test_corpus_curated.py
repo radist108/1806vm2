@@ -57,8 +57,7 @@ class TestCorpusCurated(unittest.TestCase):
                 self.assertTrue(ok)
                 self.assertGreater(len(getattr(res, "errors", []) or []), 0)
 
-    @unittest.expectedFailure
-    def test_known_rept_expr_in_macro_bug(self):
+    def test_rept_expr_in_macro_passes_v2(self):
         ok, _, _ = self._run_v2("04_12_rept_irp_irpc_nested.mac")
         self.assertTrue(ok)
 

@@ -441,10 +441,19 @@ def _parse_psect_attrs(kind: str, raw_tail: str) -> str:
 
 def _collect_globals_and_relocs(source_text: str, known_syms: set[str]):
     import re
-    globals_map = {}
-    relocs = []
-    cur_sec = ".  .  ."
-    cur_off = 0
+    from core.sections_1806 import AssemblyTracker
+
+    tracker = AssemblyTracker()
+    sec_offsets = {tracker.current_section: 0}
+    _skip_syms = {
+        "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "SP", "PC",
+        "MOV", "ADD", "SUB", "CMP", "JMP", "JSR", "RTS", "CLR", "TST",
+        "INC", "DEC", "NEG", "COM", "ASH", "ASHC", "MUL", "DIV", "SOB",
+        "BR", "BEQ", "BNE", "BLT", "BLE", "BGT", "BGE", "BCS", "BCC",
+        "WORD", "BYTE", "BLKW", "BLKB", "ASCII", "ASCIZ", "EVEN", "ODD",
+        "PSECT", "CSECT", "DSECT", "ASECT", "GLOBL", "WEAK", "END", "MACRO", "ENDM",
+    }
+
     for idx, raw in enumerate((source_text or "").splitlines(), 1):
         code = raw.split(";", 1)[0].strip()
         if not code:
@@ -452,50 +461,41 @@ def _collect_globals_and_relocs(source_text: str, known_syms: set[str]):
         up = code.upper()
         m_sec = re.match(r"^\.(PSECT|CSECT|DSECT|ASECT)\b(.*)$", up)
         if m_sec:
-            kind = m_sec.group(1)
-            tail = m_sec.group(2).strip()
-            default_name = ". ABS ." if kind == "ASECT" else (".CSECT" if kind == "CSECT" else ".  .  .")
-            name = tail.split(",", 1)[0].strip() or default_name
-            cur_sec = name
-            cur_off = 0
+            sec = tracker.enter_section(m_sec.group(1), m_sec.group(2).strip(), line=idx)
+            sec_offsets.setdefault(sec.name, 0)
             continue
         m_globl = re.match(r"^\.(GLOBL|WEAK)\b(.*)$", up)
         if m_globl:
+            binding = m_globl.group(1).upper()
             for sym in m_globl.group(2).split(","):
                 s = sym.strip()
-                if s and s not in globals_map:
-                    globals_map[s] = {"symbol": s, "section": cur_sec, "line": idx}
+                if s:
+                    tracker.declare_binding(s, binding, line=idx)
             continue
         m_lbl = re.match(r"^([A-Z_.$][A-Z0-9_.$]*)::", up)
         if m_lbl:
-            lbl = m_lbl.group(1)
-            if lbl in globals_map and globals_map[lbl]["section"] in {".  .  .", ".CSECT"}:
-                globals_map[lbl]["section"] = cur_sec
-        # ?????? ???????? ???????/????????????? ?????? ? ????????? ?????????? ? .WORD
+            tracker.define_label(m_lbl.group(1), line=idx, double_colon=True)
+
         m_op = re.match(r"^(?:[A-Z0-9_.$]+:\s*)?(?:MOV|ADD|SUB|CMP|JMP|JSR|\.WORD)\b(.*)$", up)
         if m_op:
-            _skip_syms = {
-                "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "SP", "PC",
-                "MOV", "ADD", "SUB", "CMP", "JMP", "JSR", "RTS", "CLR", "TST",
-                "INC", "DEC", "NEG", "COM", "ASH", "ASHC", "MUL", "DIV", "SOB",
-                "BR", "BEQ", "BNE", "BLT", "BLE", "BGT", "BGE", "BCS", "BCC",
-                "WORD", "BYTE", "BLKW", "BLKB", "ASCII", "ASCIZ", "EVEN", "ODD",
-                "PSECT", "CSECT", "DSECT", "ASECT", "GLOBL", "END", "MACRO", "ENDM",
-            }
+            cur_sec = tracker.current_section
+            cur_off = sec_offsets.get(cur_sec, 0)
+            known_globals = set(tracker.symbols.keys())
             for tok in re.findall(r"\b([A-Z_.$][A-Z0-9_.$]*)\b", m_op.group(1)):
                 if tok in _skip_syms:
                     continue
-                if tok in globals_map or (tok not in known_syms and not tok.isdigit()):
-                    relocs.append({
-                        "section": cur_sec,
-                        "offset": cur_off,
-                        "kind": "ABS16",
-                        "symbol": tok,
-                        "line": idx,
-                    })
-            cur_off += 2
-    globals_list = [globals_map[k] for k in sorted(globals_map)]
-    relocs.sort(key=lambda r: (r["section"], r["line"], r["offset"], r["symbol"]))
+                if tok in known_globals or (tok not in known_syms and not tok.isdigit()):
+                    tracker.add_reloc(tok, line=idx, offset=cur_off)
+            sec_offsets[cur_sec] = cur_off + 2
+
+    globals_list = [
+        {k: v for k, v in item.items() if k in {"symbol", "section", "line"}}
+        for item in tracker.globals_list()
+    ]
+    relocs = [
+        {**item, "kind": "ABS16"}
+        for item in tracker.sorted_relocations()
+    ]
     return globals_list, relocs
 
 

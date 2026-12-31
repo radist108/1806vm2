@@ -18,6 +18,7 @@
 | `core/isa_1806.py` | Описание системы команд и кодировок 1806ВМ2 | required |
 | `core/listing_1806.py` | Формирование, фильтрация и проверка листингов | optional |
 | `core/pipeline_1806.py` | Основной конвейер сборки (`assemble_v2`), нормализация меток (`::`), трекинг секций (`.CSECT`/`.WEAK`) и сбор `globals`/`relocs` | required |
+| `core/sections_1806.py` | ???????????????? ?????? ??????, ???????? ? ????????? (`AssemblyTracker`) | required |
 | `core/sym_cond_1806.py` | Условная сборка и сбор символов/секций в конвейере `core` | required |
 | `core/t58_compat.py` | Совместимость и нормализация метаданных T58 | required |
 | `macros/macro_engine_1806.py` | Макропроцессор и раскрытие макросов с фиксированной точкой | optional |

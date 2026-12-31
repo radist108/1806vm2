@@ -1,0 +1,6 @@
+.RADIX 8
+A = ^D10
+B = ^B1010
+C = ^X1F
+.WORD A, B, C
+.END

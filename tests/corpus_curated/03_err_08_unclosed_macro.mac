@@ -1,0 +1,5 @@
+        .MACRO BROKEN a
+        ADD #a, R0
+START:  BROKEN 1
+        HALT
+        .END START

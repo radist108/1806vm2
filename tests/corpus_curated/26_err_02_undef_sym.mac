@@ -1,0 +1,2 @@
+START:  MOV NO_SUCH_SYM, R1
+        HALT

@@ -76,7 +76,7 @@ class TestCheckpointAsm1806(unittest.TestCase):
         summary = json.loads(summary_path.read_text(encoding="utf-8"))
         counts = summary.get("counts", summary)
         total = sum(int(counts.get(k, 0)) for k in ("OK", "EXC", "ASM_ERR", "BAD_CODE"))
-        self.assertEqual(total, 8394)
+        self.assertEqual(total, 8405)
         self.assertGreaterEqual(int(counts.get("OK", 0)), 4400)
         self.assertLessEqual(int(counts.get("BAD_CODE", 0)), 400)
 

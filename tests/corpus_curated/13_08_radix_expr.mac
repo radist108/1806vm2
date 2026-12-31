@@ -1,0 +1,13 @@
+        .RADIX 10.
+START:  MOV #^D255, R0
+        MOV #^O77, R1
+        MOV #^X1A, R2
+        MOV #^A@, R3
+        .BYTE 1, 2, 3
+        .EVEN
+        .WORD .
+        .ODD
+        .BYTE 4
+        .EVEN
+        HALT
+        .END START

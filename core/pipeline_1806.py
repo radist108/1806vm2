@@ -173,7 +173,7 @@ def _normalize_bare_word_literals_src(text: str) -> str:
 
 
 def _expand_chained_labels_src(text: str) -> str:
-    lbl_re = re.compile(r"^([1-9][0-9]?\$|LP\$|[A-Za-z_.$][A-Za-z0-9_.$]*)\s*:\s*(.*)$")
+    lbl_re = re.compile(r"^([1-9][0-9]?\$|LP\$|[A-Za-z_.$][A-Za-z0-9_.$]*)\s*(::|:)\s*(.*)$")
     out = []
     for raw in text.splitlines():
         code, sep, comment = raw.partition(";")
@@ -187,8 +187,8 @@ def _expand_chained_labels_src(text: str) -> str:
             m = lbl_re.match(rest)
             if not m:
                 break
-            lbl, tail = m.group(1), m.group(2).lstrip()
-            prefix_labels.append(f"{lead}{lbl}:")
+            lbl, sep_col, tail = m.group(1), m.group(2), m.group(3).lstrip()
+            prefix_labels.append(f"{lead}{lbl}{sep_col}")
             rest = tail
             if not rest:
                 break

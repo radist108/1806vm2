@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 import importlib, importlib.util, sys, unittest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -61,7 +61,6 @@ class TestCorpusCurated(unittest.TestCase):
         ok, _, _ = self._run_v2("04_12_rept_irp_irpc_nested.mac")
         self.assertTrue(ok)
 
-    @unittest.expectedFailure
     def test_known_globl_and_double_colon_bug(self):
         ok, _, _ = self._run_v2("15_csect_and_globals.mac")
         self.assertTrue(ok)

@@ -325,7 +325,8 @@ def assemble_two_pass(
                 if _lbl_key and _lbl_key not in syms:
                     syms[_lbl_key] = pc
                 continue
-            if str(mnem).strip().upper() in {".PAGE", ".TITLE", ".SBTTL", ".LIST", ".NLIST"}:
+            _m_up = str(mnem).strip().upper()
+            if _m_up in {".PAGE", ".TITLE", ".SBTTL", ".LIST", ".NLIST", ".GLOBL", ".WEAK"} or _m_up == ":":
                 continue
             errors.append(f"line {it.line_no}: [{'D' if str(mnem).lstrip().startswith('.') else 'O'}] unknown mnemonic '{mnem}'")
             continue

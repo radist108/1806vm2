@@ -452,18 +452,25 @@ def _collect_globals_and_relocs(source_text: str, known_syms: set[str]):
         up = code.upper()
         m_sec = re.match(r"^\.(PSECT|CSECT|DSECT|ASECT)\b(.*)$", up)
         if m_sec:
+            kind = m_sec.group(1)
             tail = m_sec.group(2).strip()
-            name = tail.split(",", 1)[0].strip() or (". ABS ." if m_sec.group(1) == "ASECT" else ".  .  .")
+            default_name = ". ABS ." if kind == "ASECT" else (".CSECT" if kind == "CSECT" else ".  .  .")
+            name = tail.split(",", 1)[0].strip() or default_name
             cur_sec = name
             cur_off = 0
             continue
-        m_globl = re.match(r"^\.GLOBL\b(.*)$", up)
+        m_globl = re.match(r"^\.(GLOBL|WEAK)\b(.*)$", up)
         if m_globl:
-            for sym in m_globl.group(1).split(","):
+            for sym in m_globl.group(2).split(","):
                 s = sym.strip()
                 if s and s not in globals_map:
                     globals_map[s] = {"symbol": s, "section": cur_sec, "line": idx}
             continue
+        m_lbl = re.match(r"^([A-Z_.$][A-Z0-9_.$]*)::", up)
+        if m_lbl:
+            lbl = m_lbl.group(1)
+            if lbl in globals_map and globals_map[lbl]["section"] in {".  .  .", ".CSECT"}:
+                globals_map[lbl]["section"] = cur_sec
         # ?????? ???????? ???????/????????????? ?????? ? ????????? ?????????? ? .WORD
         m_op = re.match(r"^(?:[A-Z0-9_.$]+:\s*)?(?:MOV|ADD|SUB|CMP|JMP|JSR|\.WORD)\b(.*)$", up)
         if m_op:

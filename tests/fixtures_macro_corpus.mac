@@ -1,0 +1,47 @@
+        .TITLE  FUZZ_MACRO_1806VM2
+        .RADIX  8
+        .ASECT
+        .ORG    1000
+
+        .MACRO  XOR_BLOCK DST, CNT, ?LBL
+        MOV     CNT, R0
+        BEQ     LBL
+10$:    MOV     (R1)+, R2
+        XOR     R0, R2
+        MOV     R2, (DST)+
+        SOB     R0, 10$
+LBL:
+        .MEXIT
+        .ENDM
+
+START:  MOV     #5000, SP
+        MOV     #SRC_TBL, R1
+        MOV     #DST_TBL, R3
+        XOR_BLOCK R3, #4
+
+        .REPT   3
+        XOR     R1, (R3)
+        .ENDR
+
+        .IRP    REG, <R0, R1, R2>
+        MOV     REG, R4
+        .ENDR
+
+        .IRPC   CH, <ABC>
+        .BYTE   101
+        .ENDR
+
+        .EVEN
+        .NTYPE  R5, DST_TBL
+        HALT
+
+SRC_TBL:
+        .WORD   1, 2, 3, 4
+        .RAD50  /VM2/
+STR_MSG:
+        .ASCIZ  /OK/
+        .EVEN
+DST_TBL:
+        .BLKW   16
+
+        .END    START

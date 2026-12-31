@@ -1,0 +1,44 @@
+        .TITLE  FUZZ_XOR_EIS_1806VM2
+        .RADIX  8
+        .ASECT
+        .ORG    1000
+
+START:  MOV     #4000, SP
+        MOV     #BUF_SRC, R1
+        MOV     #BUF_DST, R2
+        MOV     #5, R3
+
+        XOR     R0, R4
+        XOR     R1, (R2)
+        XOR     R2, (R1)+
+        XOR     R3, @(R1)+
+        XOR     R4, -(R2)
+        XOR     R5, @-(R2)
+        XOR     R6, 4(R1)
+        XOR     R7, @4(R1)
+        XOR     R2, @#BUF_DST
+
+        MOV     #100., R0
+        XOR     R0, BUF_DST+2
+
+        MOV     #12, R0
+        MUL     R2, R0
+        DIV     R3, R0
+        ASH     #2, R0
+        ASHC    #1, R0
+        ASHC    #1, R1
+
+        MOV     #3, R5
+LOOP_S: ADD     #1, R4
+        SOB     R5, LOOP_S
+        MTPS    #0
+        MFPS    R0
+        HALT
+
+        .EVEN
+BUF_SRC:
+        .WORD   1, 3, 7, 17, 37, 77, 177, 377
+BUF_DST:
+        .BLKW   10
+
+        .END    START

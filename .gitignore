@@ -18,3 +18,8 @@ reports/fuzz_listings_hard/
 reports/
 
 build/regression_last.log
+
+build/audit/
+build/baselines/
+build/mass_corpus_v1/
+build/mass_corpus_v2/

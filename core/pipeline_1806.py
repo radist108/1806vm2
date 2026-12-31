@@ -741,7 +741,37 @@ def _assemble_v2_core(
     _oct_errs = _scan_octal_89(source)
     _word_oct_errs = _scan_word_octal_89(source)
     if _word_oct_errs:
-        return False, "ASSEMBLE: FAIL\n" + "\n".join(_word_oct_errs), _m11_fail_meta(source, "\n".join(_word_oct_errs))
+        _word_diags = []
+        for _w_err in _word_oct_errs:
+            _m_ln = re.search(r"\bline\s+(\d+)\b", _w_err)
+            _w_ln = int(_m_ln.group(1)) if _m_ln else None
+            _word_diags.append(
+                Diagnostic(
+                    severity="error",
+                    code="WORD_OCT",
+                    message=_w_err,
+                    line=_w_ln,
+                    stage="word-scan",
+                )
+            )
+        _word_msg = "ASSEMBLE: FAIL\n" + format_fail_report(_word_diags)
+        _word_meta = _finalize_fail_meta(
+            _m11_fail_meta(source, "\n".join(_word_oct_errs)),
+            source,
+            _word_msg,
+            stage="word-scan",
+        )
+        _word_meta["diagnostics"] = [
+            {
+                "severity": d.severity,
+                "code": d.code,
+                "message": d.message,
+                "line": d.line,
+                "stage": d.stage,
+            }
+            for d in _word_diags
+        ]
+        return False, _word_msg, _word_meta
     _raw_source_if_check = source
 
     _src_aliases = _collect_source_aliases(source)

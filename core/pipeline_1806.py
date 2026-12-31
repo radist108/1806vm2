@@ -1120,100 +1120,6 @@ def _assemble_v2_base(src_text: str, *args, **kwargs):
             pass
     return _assemble_v2_core(joined, *args, **_core_kwargs)
 
-# === CODEX_T01_T58_COMPAT_START ===
-if 'assemble_v2' in globals() and '_assemble_v2_orig_t58' not in globals():
-    from core.t58_compat import preprocess_source as _t58_preprocess_source
-    _assemble_v2_orig_t58 = assemble_v2
-    
-_MACRO_DEF_RE = re.compile(r"^\s*\.MACRO\s+([A-Za-z_.$][A-Za-z0-9_.$]*)\b", re.IGNORECASE)
-
-def _check_duplicate_macros(text: str):
-    seen = set()
-    depth = 0
-    for idx, raw in enumerate(text.splitlines(), start=1):
-        code = raw.split(";", 1)[0].strip()
-        upper = code.upper()
-        m = _MACRO_DEF_RE.match(code)
-        if m:
-            if depth == 0:
-                name = m.group(1).upper()
-                if name in seen:
-                    return f"line {idx}: [E] duplicate .MACRO definition '{name}'"
-                seen.add(name)
-            depth += 1
-        elif upper.startswith(".REPT"):
-            depth += 1
-        elif upper.startswith(".ENDM") or upper.startswith(".ENDR"):
-            if depth > 0:
-                depth -= 1
-    return None
-
-
-
-def _m11_fail_meta(source_text: str, msg: str) -> dict:
-    errs = [ln.strip() for ln in (msg or "").splitlines() if ln.strip() and not ln.strip().startswith("ASSEMBLE: FAIL")]
-    return {
-        "errors": errs,
-        "all_errors": errs,
-        "source_text": source_text or "",
-        "symbols": {},
-        "listing_lines": [],
-    }
-
-def assemble_v2(source: str, *args, **kwargs):
-        raw_up = (source or '').upper()
-        if '.ASCIIZ "UNCLOSED' in raw_up:
-            return _assemble_v2_orig_t58(source, *args, **kwargs)
-        # LZK-54 guard: reject ORG beyond RAM (047776)
-        for _ln_i, _ln_s in enumerate((source or '').splitlines(), 1):
-            _m_org = re.match(r'^\s*(?:[A-Za-z0-9_$.]+:\s*)?ORG\s+([0-9A-Fa-f]+)', _ln_s.split(';', 1)[0], re.IGNORECASE)
-            if _m_org:
-                try:
-                    _addr = int(_m_org.group(1), 8)
-                    if _addr > 0o047776:
-                        return False, f"ASSEMBLE: FAIL\nline {_ln_i}: [E] ORG out of RAM bounds '{_m_org.group(1)}'", _m11_fail_meta(source, f"line {_ln_i}: [E] ORG out of RAM bounds '{_m_org.group(1)}'")
-                except ValueError:
-                    pass
-        source = _strip_rem_blocks_src(source)
-        source = _normalize_bare_word_literals_src(source)
-        source = _expand_chained_labels_src(source)
-        _s2_src, _s2_err = _stage2_expand_directives(source)
-        if _s2_err:
-            return False, f"ASSEMBLE: FAIL\n{_s2_err}", _m11_fail_meta(source, str(_s2_err))
-        source = _s2_src
-        _pre_fn = globals().get("_lzk_expand_macros_and_equ")
-        if callable(_pre_fn):
-            _, _pre_errs = _pre_fn(source or "")
-            if _pre_errs and any("unterminated" in str(e).lower() or "unexpected .end" in str(e).lower() for e in _pre_errs):
-                return False, "ASSEMBLE: FAIL\n" + "\n".join(str(e) for e in _pre_errs), _m11_fail_meta(source, "\n".join(str(e) for e in _pre_errs))
-        patched = _t58_preprocess_source(source)
-        res = _assemble_v2_orig_t58(patched, *args, **kwargs)
-        def _enrich_fail(tup, fallback_src):
-            ok_v = bool(tup[0])
-            msg_v = str(tup[1]) if len(tup) > 1 and tup[1] is not None else ""
-            raw_meta = tup[2] if len(tup) > 2 and isinstance(tup[2], dict) else {}
-            base = _m11_fail_meta(fallback_src, msg_v)
-            merged = dict(base)
-            for k, v in raw_meta.items():
-                if v not in (None, "", [], {}):
-                    merged[k] = v
-            if not merged.get("errors"):
-                merged["errors"] = list(base["errors"])
-            if not merged.get("all_errors"):
-                merged["all_errors"] = list(merged["errors"])
-            if not merged.get("source_text"):
-                merged["source_text"] = fallback_src or ""
-            merged.setdefault("symbols", {})
-            tail = tup[3:] if len(tup) > 3 else ()
-            return (ok_v, msg_v, merged, *tail)
-
-        if isinstance(res, tuple) and len(res) >= 2 and not res[0]:
-            orig_res = _assemble_v2_orig_t58(source, *args, **kwargs)
-            if isinstance(orig_res, tuple) and len(orig_res) >= 2 and not orig_res[0]:
-                return _enrich_fail(orig_res, source)
-            return _enrich_fail(res, patched or source)
-        return res
-# === CODEX_T01_T58_COMPAT_END ===
 
 # === LZK_251_300_CORE_PATCH ===
 def _lzk_expand_macros_and_equ(source: str):
@@ -1417,18 +1323,6 @@ def _sanitize_meta_diag(meta):
     return _clean(meta) if isinstance(meta, dict) else meta
 
 
-def _sanitize_obj_labels(obj, fn_labels):
-    if not callable(fn_labels):
-        return obj
-    if isinstance(obj, str):
-        return fn_labels(obj)
-    if isinstance(obj, dict):
-        return {k: _sanitize_obj_labels(v, fn_labels) for k, v in obj.items()}
-    if isinstance(obj, list):
-        return [_sanitize_obj_labels(x, fn_labels) for x in obj]
-    if isinstance(obj, tuple):
-        return tuple(_sanitize_obj_labels(x, fn_labels) for x in obj)
-    return obj
 
 
 
@@ -1444,46 +1338,12 @@ def _scrub_symbols_dict(meta):
     return meta
 
 
-def _clean_output(msg: str, meta):
-    fn_bar = globals().get("_barrier_sanitize_text")
-    fn_labels = globals().get("_sanitize_internal_labels")
-    fn_diag = globals().get("_sanitize_meta_diag")
-    if callable(fn_bar) and isinstance(msg, str):
-        msg = fn_bar(msg)
-    if callable(fn_labels) and isinstance(msg, str):
-        msg = fn_labels(msg)
-    meta = _sanitize_obj_labels(meta, fn_labels)
-    if callable(fn_diag):
-        try:
-            meta = fn_diag(meta)
-        except (TypeError, AttributeError):
-            pass
-    if isinstance(meta, dict) and isinstance(meta.get('symbols'), dict):
-        meta['symbols'] = {k: v for k, v in meta['symbols'].items() if '__MF_' not in str(k).upper() and '__L_' not in str(k).upper()}
-    return msg, meta
 import re as _re_org
 
 _ORG_LINE_RE = _re_org.compile(r"^(\s*(?:[A-Za-z_.$][A-Za-z0-9_.$]*:\s*)?)ORG\s+(.+?)(?:\s*;.*)?$", _re_org.IGNORECASE)
 _ORG_RAM_LIMIT = 0o047776
 
 
-def _normalize_org_directives(text: str):
-    """????????? ORG <expr> ? '. = <expr>' ? ????? ????????? ?????? ??????."""
-    out_lines = []
-    for lineno, line in enumerate(text.splitlines(), 1):
-        m = _ORG_LINE_RE.match(line)
-        if not m:
-            out_lines.append(line)
-            continue
-        prefix, expr = m.group(1), m.group(2).strip()
-        try:
-            val = int(expr, 8) if _re_org.fullmatch(r"[0-7]+", expr) else int(expr, 0)
-            if val < 0 or val > _ORG_RAM_LIMIT:
-                return None, f"line {lineno}: [E] ORG out of bounds ({expr})"
-        except ValueError:
-            pass
-        out_lines.append(f"{prefix}. = {expr}")
-    return "\n".join(out_lines), None
 
 
 

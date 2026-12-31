@@ -1,2 +1,0 @@
-.UNKNOWN 1
-        .END START

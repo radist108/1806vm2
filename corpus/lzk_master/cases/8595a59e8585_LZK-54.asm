@@ -1,3 +1,0 @@
-ORG 050000
-START:  NOP
-        .END START

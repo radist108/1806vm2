@@ -1,8 +1,0 @@
-LZK_d7fc0de5  CASE_1018                                    MACRO-11                                                           PAGE 1
-ENTRY: 001000   WORDS: 1   DATA: 0
-
-00001  000512                          START:  CLRB R0
-
-SYMBOL TABLE
-
-START   = 000512

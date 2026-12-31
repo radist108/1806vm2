@@ -1,9 +1,0 @@
-LZK_8bb0cc71  CASE_0371                              MACRO-11                                                     PAGE 1
-ENTRY: 001000   WORDS: 2   DATA: 1
-
-000512                          .WORD LAST
-000514                          NOP
-
-SYMBOL TABLE
-
-LAST    = 000516

@@ -1,9 +1,0 @@
-LZK_71dfb71b  CASE_0329                                                   PAGE 1
-ENTRY: 001000   WORDS: 2   DATA: 0
-
-00001  000512  000000                  .ORG 001000
-00004  000513  000000                  HALT
-
-SYMBOL TABLE
-
-START   = 000512

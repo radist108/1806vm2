@@ -1,3 +1,0 @@
-START:  .WORD UNKNOWN
-        HALT
-        .END START

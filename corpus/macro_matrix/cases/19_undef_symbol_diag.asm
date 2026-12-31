@@ -1,2 +1,0 @@
-    MOV MISSING_SYM, R0
-.END

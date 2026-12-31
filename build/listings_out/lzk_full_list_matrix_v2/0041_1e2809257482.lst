@@ -1,8 +1,0 @@
-LZK_1e280925  CASE_0041                                                   PAGE 1
-ENTRY: 001000   WORDS: 1   DATA: 0
-
-00003  000512                          NOP
-
-SYMBOL TABLE
-
-START   = 000512

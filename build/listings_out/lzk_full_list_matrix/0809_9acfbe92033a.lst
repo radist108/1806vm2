@@ -1,8 +1,0 @@
-LZK_9acfbe92  CASE_0809                              MACRO-11                                                     PAGE 1
-ENTRY: 001000   WORDS: 1   DATA: 0
-
-00001  000512                          START:  MUL R1, R2
-
-SYMBOL TABLE
-
-START   = 000512

@@ -1,0 +1,10 @@
+﻿.MACRO LOAD_LIST ITEMS
+    .IRP REG, <ITEMS>
+        CLR REG
+    .ENDR
+.ENDM
+
+START:
+    LOAD_LIST <R0, R1, R2>
+    HALT
+    .END START

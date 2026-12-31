@@ -1,9 +1,0 @@
-LZK_640289c1  CASE_1213                              MACRO-11                                                     PAGE 1
-ENTRY: 001000   WORDS: 2   DATA: 0
-
-000512  001000                  START:  BNE L1
-000514  000000                  L1:     HALT
-
-SYMBOL TABLE
-
-L1      = 000514      START   = 000512

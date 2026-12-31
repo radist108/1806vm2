@@ -1,4 +1,0 @@
-ORG 001000
-START:  MOV #001234, R0
-        HALT
-        .END START

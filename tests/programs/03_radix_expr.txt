@@ -1,0 +1,6 @@
+﻿BASE = 10
+START:
+    MOV #BASE, R0
+    ADD #17, R0
+    HALT
+    .END START

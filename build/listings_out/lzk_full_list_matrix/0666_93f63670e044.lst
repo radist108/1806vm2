@@ -1,5 +1,0 @@
-LZK_93f63670  CASE_0666                                                   PAGE 1
-ENTRY: 001000   WORDS: 2   DATA: 2
-
-000512  177777                  .WORD -1
-000514  177776                  .WORD -2

@@ -1,8 +1,0 @@
-LZK_c7e46bb3  CASE_0839                              MACRO-11                                                     PAGE 1
-
-00001  000512  013701                  START:  MOV @#001000, R1
-
-ERRORS DETECTED:  0
-
-ABS.   001000
-WORDS  000002

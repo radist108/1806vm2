@@ -1,9 +1,0 @@
-LZK_92c73d18  CASE_1260                              MACRO-11                                                     PAGE 1
-ENTRY: 001000   WORDS: 2   DATA: 0
-
-000512  011001                  START:  MOV (R0), R1
-000514  000000                  HALT
-
-SYMBOL TABLE
-
-START   = 000512

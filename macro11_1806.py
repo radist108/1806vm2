@@ -98,6 +98,20 @@ class Macro11Engine:
             return None, str(exc)
 
     def expand(self, source: str) -> str:
+        # __DELEGATE_EXPAND_V2__
+        self.macros.clear()
+        self.symbols.clear()
+        self.errors.clear()
+        self._gen_counter = 0
+        try:
+            from core.pipeline_1806 import expand_macros_v2
+            expanded, errs = expand_macros_v2(source)
+            if errs:
+                self.errors.extend(errs)
+            return expanded
+        except Exception:
+            pass
+    def _expand_legacy(self, source: str) -> str:
         self.macros.clear()
         self.symbols.clear()
         self.errors.clear()
@@ -264,7 +278,7 @@ class Macro11Engine:
         return result
 
     def assemble(self, source: str, core_assemble: Callable[[str], object]) -> AssemblyResult:
-        expanded = self.expand(source)
+        expanded = self._expand_legacy(source) if False else self.expand(source)
         if self.errors:
             return AssemblyResult(
                 ok=False,

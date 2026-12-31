@@ -1,9 +1,0 @@
-LZK_d577e111  CASE_1375                              MACRO-11                                                     PAGE 1
-
-00001  000512  000012                  START:  .WORD 10.
-00002  000514  000000                  HALT
-
-ERRORS DETECTED:  0
-
-ABS.   001000
-WORDS  000002

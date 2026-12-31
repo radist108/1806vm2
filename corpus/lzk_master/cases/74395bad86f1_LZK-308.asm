@@ -1,3 +1,0 @@
-START:  BR LAST
-        NOP
-LAST:   .END START

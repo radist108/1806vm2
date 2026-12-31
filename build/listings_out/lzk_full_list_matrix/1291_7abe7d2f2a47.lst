@@ -1,6 +1,0 @@
-LZK_7abe7d2f  CASE_1291                                                   PAGE 1
-ENTRY: 001000   WORDS: 2   DATA: 0
-
-00001  000512                          .ORG 001000
-00002  000512                          START:  NOP
-00003  000514                          HALT

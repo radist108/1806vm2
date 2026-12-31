@@ -1,9 +1,0 @@
-LZK_b8120914  CASE_0200                                    MACRO-11                                                           PAGE 1
-ENTRY: 001000   WORDS: 2   DATA: 0
-
-00001  000512  002000
-00002  000514  000000
-
-SYMBOL TABLE
-
-L1      = 000514      START   = 000512

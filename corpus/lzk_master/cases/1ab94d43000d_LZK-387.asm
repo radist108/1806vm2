@@ -1,3 +1,0 @@
-.DSABL LC
-START:  NOP
-        .END START

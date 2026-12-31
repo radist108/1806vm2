@@ -1,9 +1,0 @@
-LZK_5b03f49a  CASE_0332                                    MACRO-11                                                           PAGE 1
-ENTRY: 001000   WORDS: 2   DATA: 0
-
-00001  000512  000006                  START:  .WORD 6
-00002  000514  000000                  HALT
-
-SYMBOL TABLE
-
-A       = 000002      B       = 000006      START   = 000512

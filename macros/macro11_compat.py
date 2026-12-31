@@ -6,6 +6,46 @@ _LABEL_DEF_RE = re.compile(r"^([1-9][0-9]?\$|[A-Za-z_.$][A-Za-z0-9_.$]*\$?):\s*(
 _LOCAL_REF_RE = re.compile(r"(?<![A-Za-z0-9_.$])(?<!__L_)(?:([1-9][0-9]?)\$|LP\$)(?![A-Za-z0-9_.$])")
 
 
+_COMP_ANGLE_RE = re.compile(r"\^C<([^<>]+)>", re.IGNORECASE)
+
+def _eval_m11_int(expr: str) -> int:
+    s = expr.strip()
+    s = _RADIX_RE.sub(
+        lambda mm: str(
+            int(
+                mm.group(2) or mm.group(3) or mm.group(4) or mm.group(5),
+                16 if mm.group(2) else 8 if mm.group(3) else 10 if mm.group(4) else 2,
+            )
+        ),
+        s,
+    )
+    if re.fullmatch(r"[+-]?[0-9]+", s):
+        body = s.lstrip("+-")
+        if len(body) > 1 and body.startswith("0"):
+            sign = -1 if s.startswith("-") else 1
+            return sign * int(body, 8)
+        return int(s, 10)
+    if re.fullmatch(r"[0-9A-Fa-fxX+\-*/() ~&|^]+", s):
+        norm = re.sub(r"(?<![0-9A-Za-z_])0([0-7]+)", r"0o\1", s)
+        return int(eval(norm, {"__builtins__": {}}, {})) & 0xFFFF
+    raise ValueError(expr)
+
+def normalize_complement_expr(expr: str) -> str:
+    prev = None
+    cur = expr
+    while cur != prev:
+        prev = cur
+        def _csub(mm: re.Match) -> str:
+            inner = mm.group(1)
+            try:
+                val = _eval_m11_int(inner)
+                return str((~val) & 0xFFFF)
+            except Exception:
+                return mm.group(0)
+        cur = _COMP_ANGLE_RE.sub(_csub, cur)
+    return cur
+
+
 def normalize_radix_expr(expr: str) -> str:
     def _sub(m: re.Match) -> str:
         if m.group(1) is not None:
@@ -16,6 +56,7 @@ def normalize_radix_expr(expr: str) -> str:
             return str(int(m.group(3), 10))
         return str(int(m.group(4), 2))
 
+    expr = normalize_complement_expr(expr)
     return _RADIX_RE.sub(_sub, expr)
 
 

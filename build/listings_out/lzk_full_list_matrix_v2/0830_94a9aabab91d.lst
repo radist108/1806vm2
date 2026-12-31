@@ -1,7 +1,0 @@
-LZK_94a9aaba  CASE_0830                                    MACRO-11                                                           PAGE 1
-ENTRY: 001000   WORDS: 2   DATA: 0
-
-000512                          START:  .EVEN
-000512                          .EVEN
-000512                          NOP
-000514                          HALT

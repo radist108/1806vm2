@@ -1,8 +1,0 @@
-LZK_e872d853  CASE_0807                              MACRO-11                                                     PAGE 1
-ENTRY: 001000   WORDS: 1   DATA: 0
-
-000512                          START:  ASH R0, R2
-
-SYMBOL TABLE
-
-START   = 000512

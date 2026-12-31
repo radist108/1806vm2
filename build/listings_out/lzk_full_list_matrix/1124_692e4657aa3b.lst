@@ -1,9 +1,0 @@
-LZK_692e4657                MACRO-11 1806VM2  CASE_1124           PAGE 1
-
-   1 000512                               MOV #5, R0
-   2 000516                               MOV #10, R0
-
-ERRORS DETECTED:  0
-TRANSFER ADDRESS: 001000
-EMITTED WORDS:    000004
-EMITTED BYTES:    000000

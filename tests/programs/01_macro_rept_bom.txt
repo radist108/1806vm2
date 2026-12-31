@@ -1,0 +1,12 @@
+﻿.MACRO ADD2 DST, SRC
+    .REPT 2
+        ADD SRC, DST
+    .ENDR
+.ENDM
+
+START:
+    MOV #0, R0
+    MOV #3, R1
+    ADD2 R0, R1
+    HALT
+    .END START

@@ -1,9 +1,0 @@
-LZK_baa8d109  CASE_0897                                                   PAGE 1
-ENTRY: 001000   WORDS: 2   DATA: 0
-
-00002  000512                          <local>:     NOP
-00003  000514                          BR <local>
-
-SYMBOL TABLE
-
-START   = 000512

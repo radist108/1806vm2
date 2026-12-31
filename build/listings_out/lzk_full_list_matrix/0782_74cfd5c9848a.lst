@@ -1,5 +1,0 @@
-LZK_74cfd5c9  CASE_0782                                    MACRO-11                                                           PAGE 1
-ENTRY: 001000   WORDS: 2   DATA: 0
-
-000512  101000                  START:  BHI L1
-000514  000000                  L1:     HALT

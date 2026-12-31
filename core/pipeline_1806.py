@@ -1223,6 +1223,39 @@ def _lzk_expand_macros_and_equ(source: str):
             el = re.sub(r"(?<!\\)\\{1,2}\?", lambda _m, _v=str(seq): _v, el)
             # Хвостовые запятые/пробелы от пропущенных необязательных аргументов (например, .WORD 1, )
             el = re.sub(r",\s*$", "", el)
+            # Универсальная подстановка формальных параметров макроса (в т.ч. внутри .REPT),
+            # если автор написал имя параметра без префикса \. Защищаем комментарии, регистры и мнемоники.
+            if params:
+                _code_part, _semi, _comment_part = el.partition(";")
+                _protected_names = {
+                    "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "PC", "SP",
+                    "NOP", "HALT", "WAIT", "RTI", "BPT", "IOT", "RESET", "RTT",
+                    "JMP", "JSR", "RTS", "MARK", "SOB",
+                    "BR", "BNE", "BEQ", "BGE", "BLT", "BGT", "BLE", "BPL", "BMI",
+                    "BHI", "BLOS", "BVC", "BVS", "BCC", "BCS", "BHIS", "BLO",
+                    "MOV", "MOVB", "CMP", "CMPB", "ADD", "SUB", "BIT", "BITB",
+                    "BIC", "BICB", "BIS", "BISB", "XOR",
+                    "CLR", "CLRB", "COM", "COMB", "INC", "INCB", "DEC", "DECB",
+                    "NEG", "NEGB", "ADC", "ADCB", "SBC", "SBCB", "TST", "TSTB",
+                    "ROR", "RORB", "ROL", "ROLB", "ASR", "ASRB", "ASL", "ASLB",
+                    "SWAB", "SXT", "MFPS", "MTPS",
+                    "MACRO", "ENDM", "REPT", "ENDR", "IRP", "IRPC", "MEXIT", "END",
+                }
+                _param_map = {}
+                for _i_p, _pname in enumerate(params):
+                    _u = (_pname or "").strip().upper()
+                    if not _u or _u in _protected_names:
+                        continue
+                    _param_map[_u] = args[_i_p] if _i_p < len(args) and args[_i_p] != "" else ""
+                if _param_map:
+                    _pat = re.compile(
+                        r"(?<![A-Za-z0-9_.$#\\])("
+                        + "|".join(re.escape(_k) for _k in sorted(_param_map, key=len, reverse=True))
+                        + r")(?![A-Za-z0-9_.$:])",
+                        re.I,
+                    )
+                    _code_part = _pat.sub(lambda _m, _pm=_param_map: _pm.get(_m.group(1).upper(), _m.group(0)), _code_part)
+                    el = _code_part + _semi + _comment_part
             el = re.sub(r"(\d+)\$", lambda m: f"L_{lseq}_" + m.group(1), el)
             out.append(el)
         return out

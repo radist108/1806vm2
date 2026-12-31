@@ -1,7 +1,0 @@
-
-START:
-    MOV #1, R0
-    ADD #2, R0
-    .WORD 8, 9, 128
-    HALT
-    .END START

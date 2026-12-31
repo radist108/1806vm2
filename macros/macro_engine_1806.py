@@ -162,6 +162,42 @@ def _sub_macro_params(line: str, bindings: Dict[str, str]) -> str:
     if not bindings:
         return line
     line = _concat_macro_quotes(line, bindings.keys())
+    _protected = {
+        "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "PC", "SP",
+        "NOP", "HALT", "WAIT", "RTI", "BPT", "IOT", "RESET", "RTT",
+        "JMP", "JSR", "RTS", "MARK", "SOB",
+        "BR", "BNE", "BEQ", "BGE", "BLT", "BGT", "BLE", "BPL", "BMI",
+        "BHI", "BLOS", "BVC", "BVS", "BCC", "BCS", "BHIS", "BLO",
+        "MOV", "MOVB", "CMP", "CMPB", "ADD", "SUB", "BIT", "BITB",
+        "BIC", "BICB", "BIS", "BISB", "XOR",
+        "CLR", "CLRB", "COM", "COMB", "INC", "INCB", "DEC", "DECB",
+        "NEG", "NEGB", "ADC", "ADCB", "SBC", "SBCB", "TST", "TSTB",
+        "ROR", "RORB", "ROL", "ROLB", "ASR", "ASRB", "ASL", "ASLB",
+        "SWAB", "SXT", "MFPS", "MTPS",
+        "MACRO", "ENDM", "REPT", "ENDR", "IRP", "IRPC", "EXITM", "MEXIT", "END",
+    }
+    _bare_map = {
+        k.lstrip("\\").upper(): v
+        for k, v in bindings.items()
+        if k and k.lstrip("\\").upper() not in _protected and v != ""
+    }
+    if _bare_map:
+        _code, _sep, _cmt = line.partition(";")
+        _tokens = []
+        def _protect_tok(m):
+            _tokens.append(m.group(0))
+            return f"__MTOK_{len(_tokens)-1}__"
+        _code_prot = re.sub(r'"[^"]*"|\\+\S+|\b[A-Za-z_.$][A-Za-z0-9_.$]*:', _protect_tok, _code)
+        _pat = re.compile(
+            r"(?<![A-Za-z0-9_.$#\\])("
+            + "|".join(re.escape(k) for k in sorted(_bare_map, key=len, reverse=True))
+            + r")(?![A-Za-z0-9_.$:])",
+            re.I,
+        )
+        _code_sub = _pat.sub(lambda m: _bare_map.get(m.group(1).upper(), m.group(0)), _code_prot)
+        for _i, _tok in enumerate(_tokens):
+            _code_sub = _code_sub.replace(f"__MTOK_{_i}__", _tok)
+        line = _code_sub + _sep + _cmt
     alt = "|".join(sorted((re.escape(k.lstrip("\\")) for k in bindings if k), key=len, reverse=True))
     if not alt:
         return line
@@ -189,7 +225,7 @@ class MacroPreprocessor:
         return fid
 
     def expand(self, source: str) -> Tuple[List[FrameItem], List[str]]:
-        raw_lines = source.splitlines()
+        raw_lines = source.lstrip("\ufeff").splitlines()
         indexed = [(i + 1, l) for i, l in enumerate(raw_lines)]
         items, errs = self._expand_stream(indexed, depth=0, origin="root")
         # __FRAME_LOCAL_LABELS__
@@ -236,7 +272,9 @@ class MacroPreprocessor:
         stream: List[Tuple[int, str]],
         depth: int,
         origin: str,
+        bindings_stack: Optional[List[Dict[str, str]]] = None,
     ) -> Tuple[List[FrameItem], List[str]]:
+        bstack: List[Dict[str, str]] = list(bindings_stack) if bindings_stack else []
         if depth > self.max_depth:
             return [], [f"line {stream[0][0] if stream else 0}: macro recursion depth exceeded"]
 
@@ -247,7 +285,7 @@ class MacroPreprocessor:
 
         while i < n:
             ln, raw = stream[i]
-            clean = _strip_comment(raw).strip()
+            clean = _strip_comment(raw).lstrip("\ufeff").strip()
             if not clean:
                 i += 1
                 continue
@@ -326,10 +364,14 @@ class MacroPreprocessor:
                     break
                 for rep_idx in range(count):
                     fid = self._alloc_frame()
-                    rep_stream = [(bln, _rename_at_at(braw, fid)) for bln, braw in body]
+                    rep_stream = []
+                    for bln, braw in body:
+                        cur_l = braw
+                        for _b in bstack:
+                            cur_l = _sub_macro_params(cur_l, _b)
+                        rep_stream.append((bln, _rename_at_at(cur_l, fid)))
                     sub_items, sub_err = self._expand_stream(
-                        rep_stream, depth + 1, f"{origin}:REPT#{rep_idx}"
-                    )
+                        rep_stream, depth + 1, f"{origin}:REPT#{rep_idx}", bstack)
                     errors.extend(sub_err)
                     out.extend(sub_items)
                 continue
@@ -383,8 +425,7 @@ class MacroPreprocessor:
                         for bln, braw in body
                     ]
                     sub_items, sub_err = self._expand_stream(
-                        rep_stream, depth + 1, f"{origin}:IRP#{rep_idx}"
-                    )
+                        rep_stream, depth + 1, f"{origin}:IRP#{rep_idx}", bstack + ([bindings_irp] if bindings_irp else []))
                     errors.extend(sub_err)
                     out.extend(sub_items)
                 continue
@@ -426,8 +467,7 @@ class MacroPreprocessor:
                         for bln, braw in body
                     ]
                     sub_items, sub_err = self._expand_stream(
-                        rep_stream, depth + 1, f"{origin}:IRPC#{rep_idx}"
-                    )
+                        rep_stream, depth + 1, f"{origin}:IRPC#{rep_idx}", bstack + ([bindings_irpc] if bindings_irpc else []))
                     errors.extend(sub_err)
                     out.extend(sub_items)
                 continue

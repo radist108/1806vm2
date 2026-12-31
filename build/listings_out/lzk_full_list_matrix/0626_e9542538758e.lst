@@ -1,8 +1,0 @@
-LZK_e9542538  CASE_0626                                                   PAGE 1
-ENTRY: 001000   WORDS: 1   DATA: 0
-
-00001  000512  000001                  START:  .WORD 1&3
-
-SYMBOL TABLE
-
-START   = 000512

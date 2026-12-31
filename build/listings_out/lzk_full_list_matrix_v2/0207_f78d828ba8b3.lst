@@ -1,6 +1,0 @@
-LZK_f78d828b  CASE_0207                                                   PAGE 1
-ENTRY: 001000   WORDS: 129   DATA: 1
-
-000512  000577                  START:  BR L1
-000514  000000                  .BLKW 127
-000516  000000                  L1:     HALT

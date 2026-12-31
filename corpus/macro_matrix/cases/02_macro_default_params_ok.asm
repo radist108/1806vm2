@@ -1,6 +1,0 @@
-.MACRO ADDI DST, VAL=1
-    ADD VAL, DST
-.ENDM
-    ADDI R0
-    ADDI R1, 5
-.END

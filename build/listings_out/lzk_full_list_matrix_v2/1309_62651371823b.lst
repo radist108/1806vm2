@@ -1,6 +1,0 @@
-LZK_62651371  CASE_1309                                    MACRO-11                                                           PAGE 1
-ENTRY: 001000   WORDS: 3   DATA: 0
-
-000512                          NOP
-000514                          NOP
-000516                          HALT

@@ -1,6 +1,0 @@
-LZK_630205c0  CASE_1442                                    MACRO-11                                                           PAGE 1
-ENTRY: 001000   WORDS: 3   DATA: 0
-
-00001  000512  001002                  START:  .WORD L1
-00002  000514  000240                  L1:     NOP
-00003  000516  000000                  HALT

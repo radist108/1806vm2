@@ -50,6 +50,7 @@ class AssemblyTracker:
         }
         self.symbols: Dict[str, SymbolRecord] = {}
         self.relocations: List[Dict[str, object]] = []
+        self.line_offsets: Dict[tuple[str, int], int] = {}
 
     def enter_section(self, kind: str, raw_args: str = "", line: int = 0) -> SectionState:
         first_tok = raw_args.split(",", 1)[0].strip() if raw_args else ""
@@ -121,6 +122,13 @@ class AssemblyTracker:
             if value is not None:
                 rec.value = value
         return rec
+
+    def record_line_pc(self, line: int, pc: int, section: Optional[str] = None) -> None:
+        sec_name = section or self.current_section
+        self.line_offsets[(sec_name, line)] = pc
+        sec = self.sections.get(sec_name)
+        if sec is not None:
+            sec.pc = pc
 
     def add_reloc(self, symbol: str, line: int, offset: int = 0) -> None:
         self.relocations.append({

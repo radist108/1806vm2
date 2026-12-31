@@ -4,6 +4,13 @@ from typing import Dict, List, Optional, Tuple
 from isa_1806 import INSTR_TABLE, REG_MAP, BRANCH_MNEMONICS
 from macro_engine_1806 import FrameItem
 from sym_cond_1806 import SymbolTable, _eval_simple_expr
+try:
+    from core.sections_1806 import AssemblyTracker
+except ImportError:
+    try:
+        from sections_1806 import AssemblyTracker
+    except ImportError:
+        AssemblyTracker = object  # type: ignore[misc,assignment]
 
 _LABEL_DEF_RE = re.compile(r"^([A-Za-zА-Яа-я_][A-Za-zА-Яа-я0-9_]*)\s*:(.*)$")
 
@@ -182,6 +189,7 @@ def assemble_two_pass(
     sym_table: SymbolTable,
     origin: int = 0o1000,
     strict_even_reg_pairs: bool = True,
+    tracker: Optional[object] = None,
 ) -> CodegenResult:
     errors: List[str] = list(sym_table.errors)
     syms: Dict[str, int] = dict(sym_table.values)
@@ -271,10 +279,20 @@ def assemble_two_pass(
                 break
             if mnem in (".ASECT", ".CSECT", ".PSECT"):
                 sec_name = (op_str.split(",", 1)[0].strip() or "DEFAULT").upper()
-                _sec_pcs = globals().setdefault("_M11_SEC_PCS", {})
-                if sec_name not in _sec_pcs:
-                    _sec_pcs[sec_name] = pc if sec_name == "DEFAULT" else (pc + (pc & 1))
-                pc = _sec_pcs[sec_name]
+                if tracker is not None and hasattr(tracker, "sections"):
+                    sec_obj = tracker.sections.get(sec_name)
+                    if sec_obj is None:
+                        start_pc = pc if sec_name == "DEFAULT" else (pc + (pc & 1))
+                        from core.sections_1806 import SectionState
+                        sec_obj = SectionState(name=sec_name, kind=mnem.lstrip("."), pc=start_pc)
+                        tracker.sections[sec_name] = sec_obj
+                    tracker.current_section = sec_name
+                    pc = sec_obj.pc
+                else:
+                    _sec_pcs = globals().setdefault("_M11_SEC_PCS", {})
+                    if sec_name not in _sec_pcs:
+                        _sec_pcs[sec_name] = pc if sec_name == "DEFAULT" else (pc + (pc & 1))
+                    pc = _sec_pcs[sec_name]
             n_bytes = 0
             if mnem == ".ODD":
                 n_bytes = 0 if (pc & 1) else 1
@@ -331,6 +349,8 @@ def assemble_two_pass(
             errors.append(f"line {it.line_no}: [{'D' if str(mnem).lstrip().startswith('.') else 'O'}] unknown mnemonic '{mnem}'")
             continue
         layout.append((pc, it, mnem, op_str))
+        if tracker is not None and hasattr(tracker, "record_line_pc"):
+            tracker.record_line_pc(it.line_no, pc)
         if pc & 1:
             errors.append(f"line {it.line_no}: [A] odd instruction address ({pc:06o})")
         ops = _split_operands(op_str)

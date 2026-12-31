@@ -828,11 +828,18 @@ def _assemble_v2_core(
     kept = _normalize_dot_origin(kept)
     kept = _resolve_forward_sym_aliases(kept, sym_table, _src_aliases)
 
+    try:
+        from core.sections_1806 import AssemblyTracker as _AssemblyTracker
+        _codegen_tracker = _AssemblyTracker()
+    except ImportError:
+        _codegen_tracker = None
+
     res = assemble_two_pass(
         kept,
         sym_table,
         origin=origin,
         strict_even_reg_pairs=strict_even_reg_pairs,
+        tracker=_codegen_tracker,
     )
     all_errors = list(_oct_errs) + [e for e in _rm_errs if e not in _oct_errs] + [e for e in m_errs if e not in _rm_errs] + [e for e in res.errors if e not in m_errs and e not in _rm_errs]
     # _MERGE_DUP_EQ_ERRS
@@ -973,6 +980,20 @@ def _assemble_v2_core(
     _src_meta = locals().get("_raw_source_if_check") or locals().get("source") or locals().get("src") or ""
     _known_syms = {str(k).upper() for k in (res.symbols.keys() if hasattr(res, "symbols") else ())}
     _globs, _relocs = _collect_globals_and_relocs(_src_meta, _known_syms)
+    _tracker_offsets = getattr(locals().get("_codegen_tracker"), "line_offsets", None) or {}
+    if _tracker_offsets:
+        _by_line = {}
+        for (_sec_name, _ln), _pc in _tracker_offsets.items():
+            _by_line.setdefault(_ln, _pc)
+        for _rel in _relocs:
+            if not isinstance(_rel, dict):
+                continue
+            _ln = _rel.get("line")
+            _sec = _rel.get("section")
+            if (_sec, _ln) in _tracker_offsets:
+                _rel["offset"] = _tracker_offsets[(_sec, _ln)]
+            elif _ln in _by_line:
+                _rel["offset"] = _by_line[_ln]
     payload["globals"] = _globs
     payload["relocations"] = _relocs
     # _EXPLICIT_DUP_EQ_SCAN

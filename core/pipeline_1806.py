@@ -6,6 +6,7 @@ from sym_cond_1806 import filter_conditionals_and_collect_equ
 from codegen_1806 import assemble_two_pass
 import re
 from core.listing_1806 import filter_listing_rows, write_and_run_listing
+from core.diagnostics import Diagnostic, format_fail_report
 
 def expand_macros_v2(source: str) -> Tuple[str, List[str]]:
     items, errs = expand_fixed_point(source)
@@ -1532,6 +1533,15 @@ def _find_duplicate_macro(text: str):
             if depth > 0:
                 depth -= 1
     return None
+
+
+def _m11_fail_meta(source_text: str, error_text: str) -> dict:
+    errors = [line.strip() for line in (error_text or "").splitlines() if line.strip()]
+    return {
+        "errors": errors,
+        "all_errors": list(errors),
+        "source_text": source_text or "",
+    }
 
 
 def _finalize_fail_meta(meta, source_text: str, msg: str, stage: str = ""):

@@ -14,7 +14,10 @@ ADDR_MODES = [
     "4(R1)", "@4(R1)", "#100.", "#12", "@#BUF_DST", "BUF_DST+2",
 ]
 EIS_OPS = ["MUL R2, R0", "DIV R2, R0", "ASH #2, R0", "ASHC #-1, R2", "XOR R1, (R2)"]
-CORE_OPS = ["MOV #4000, SP", "MOV #BUF_SRC, R1", "MOV #BUF_DST, R2", "INC R1", "TST R0", "NOP"]
+SP_INIT_OP = "MOV #4000, SP"
+CORE_OPS = ["MOV #BUF_SRC, R1", "MOV #BUF_DST, R2", "INC R1", "TST R0", "NOP"]
+SAFE_SRC_MODES = ["R0", "R1", "R2", "R3", "R4", "R5", "(R1)", "(R1)+", "#100.", "#12", "@#BUF_DST", "BUF_DST+2"]
+SAFE_DST_MODES = ["R0", "R3", "R4", "(R2)+"]
 
 def gen_valid(idx: int, rng: random.Random) -> tuple[str, str]:
     bucket = idx % 4
@@ -65,11 +68,12 @@ def gen_valid(idx: int, rng: random.Random) -> tuple[str, str]:
             "        MOV     #BUF_SRC, R1",
             "        MOV     #BUF_DST, R2",
         ]
-        pool = EIS_OPS + CORE_OPS if kind == "eis" else CORE_OPS
+        safe_eis = [op for op in EIS_OPS if "(R2)" not in op]
+        pool = (safe_eis + CORE_OPS) if kind == "eis" else CORE_OPS
         for _ in range(target_lines):
             if rng.random() < 0.25:
-                src = rng.choice(ADDR_MODES[:12])
-                dst = rng.choice(["R0", "R3", "R4", "(R2)+", "4(R1)"])
+                src = rng.choice(SAFE_SRC_MODES)
+                dst = rng.choice(SAFE_DST_MODES)
                 lines.append(f"        MOV     {src}, {dst}")
             else:
                 lines.append(f"        {rng.choice(pool)}")

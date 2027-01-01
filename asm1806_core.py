@@ -164,7 +164,7 @@ def parse_num(token: str, radix: int = 8) -> int:
         else:
             val = int(s, radix)
     except ValueError as exc:
-        raise ExprError("E", f"???????????? ???????? ???????: {s}") from exc
+        raise ExprError("E", f"???????????? ???????? ????????: {s}") from exc
     return (sign * val) & 0xFFFF
 
 
@@ -298,14 +298,22 @@ class ExprParser:
             self._consume()
             radix_tok = self._peek()
             if radix_tok is None:
-                raise ExprError("E", "\u043e\u0436\u0438\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0441\u043d\u043e\u0432\u0430\u043d\u0438\u0435 \u0441\u0447\u0438\u0441\u043b\u0435\u043d\u0438\u044f \u043f\u043e\u0441\u043b\u0435 ^R")
-            try:
-                new_radix = int(radix_tok, 10)
-            except ValueError as exc:
-                raise ExprError("E", f"\u043d\u0435\u043a\u043e\u0440\u0440\u0435\u043a\u0442\u043d\u043e\u0435 \u043e\u0441\u043d\u043e\u0432\u0430\u043d\u0438\u0435 \u0441\u0447\u0438\u0441\u043b\u0435\u043d\u0438\u044f \u043f\u043e\u0441\u043b\u0435 ^R: {radix_tok}") from exc
-            if new_radix not in (2, 8, 10, 16):
-                raise ExprError("R", f"\u043d\u0435\u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043c\u044b\u0439 \u0440\u0430\u0434\u0438\u043a\u0441 ^R{new_radix}")
-            self._consume()
+                raise ExprError("E", "????????? ????????? ????????? ????? ^R")
+            m = re.match(r"^(16|10|8|2)([A-Za-z0-9._]+)?$", radix_tok)
+            if m:
+                new_radix = int(m.group(1), 10)
+                tail = m.group(2)
+                self._consume()
+                if tail:
+                    self.tokens[self.pos:self.pos] = self._tokenize(tail)
+            else:
+                m_bad = re.match(r"^([0-9]+)([A-Za-z0-9._]+)?$", radix_tok)
+                if not m_bad:
+                    raise ExprError("E", f"???????????? ????????? ????????? ????? ^R: {radix_tok}")
+                bad_radix = int(m_bad.group(1), 10)
+                raise ExprError("R", f"???????????????? ?????? ^R{bad_radix}")
+            if self._peek() is None:
+                raise ExprError("E", f"????????? ???????? ????? ^R{new_radix}")
             old_radix = self.radix
             self.radix = new_radix
             try:
@@ -878,7 +886,7 @@ def encode_operand(
         reg = _enc_reg(m.group(1))
         if reg is not None:
             if is_byte and reg == 6:
-                _add_diag(errors, file, ln, 1, "W", "???????? ???????? ? ??????????????? SP (R6)")
+                _add_diag(errors, file, ln, 1, "W", "????????? ?????? ? ????????? ????? SP (R6)")
             return 0o20 | reg, []
     m = re.fullmatch(r"@\(([A-Za-z.$_][A-Za-z0-9.$_]*)\)\+", s)
     if m:
@@ -890,7 +898,7 @@ def encode_operand(
         reg = _enc_reg(m.group(1))
         if reg is not None:
             if is_byte and reg == 6:
-                _add_diag(errors, file, ln, 1, "W", "???????? ???????? ? ??????????????? SP (R6)")
+                _add_diag(errors, file, ln, 1, "W", "????????? ?????? ? ????????? ????? SP (R6)")
             return 0o40 | reg, []
     m = re.fullmatch(r"@-\(([A-Za-z.$_][A-Za-z0-9.$_]*)\)", s)
     if m:
@@ -1317,24 +1325,54 @@ def assemble_program(
                     emit_word(cur.pc, w)
                     cur.pc = (cur.pc + 2) & 0xFFFF
             elif mnem == "XOR" and len(ops) == 2:
+                before_errs = len(errors)
                 reg = _resolve_reg_alias(ops[0], syms, radix, cur.pc, not emit)
                 if reg is None:
-                    if emit:
-                        _add_diag(errors, file, ln, 1, "E", f"???????? ??????? XOR '{ops[0]}'")
-                    emit_word(cur.pc, 0o074000)
+                    if emit and len(errors) == before_errs:
+                        _add_diag(
+                            errors,
+                            file,
+                            ln,
+                            1,
+                            "E",
+                            f"XOR requires register source (R0..R7), got '{ops[0]}'",
+                        )
+                    emit_word(cur.pc, 0)
                     cur.pc = (cur.pc + 2) & 0xFFFF
                 elif ops[1].strip().startswith("#"):
                     if emit:
-                        _add_diag(errors, file, ln, 1, "E", f"???????????? ???????????????? ???????? XOR '{ops[1]}'")
+                        _add_diag(
+                            errors,
+                            file,
+                            ln,
+                            1,
+                            "E",
+                            f"immediate destination operand is not allowed for XOR: '{ops[1]}'",
+                        )
                     emit_word(cur.pc, 0o074000 | (reg << 6))
                     cur.pc = (cur.pc + 2) & 0xFFFF
                 else:
-                    dst_m, dst_ext = encode_operand(ops[1], syms, radix, cur.pc + 2, False, not emit, errors, file, ln)
-                    emit_word(cur.pc, 0o074000 | (reg << 6) | dst_m)
-                    cur.pc = (cur.pc + 2) & 0xFFFF
-                    for w in dst_ext:
-                        emit_word(cur.pc, w)
+                    dst_m, dst_ext = encode_operand(
+                        ops[1], syms, radix, cur.pc + 2, False, not emit, errors, file, ln
+                    )
+                    if dst_m is None:
+                        if emit and len(errors) == before_errs:
+                            _add_diag(
+                                errors,
+                                file,
+                                ln,
+                                1,
+                                "E",
+                                f"invalid destination operand for XOR: '{ops[1]}'",
+                            )
+                        emit_word(cur.pc, 0)
                         cur.pc = (cur.pc + 2) & 0xFFFF
+                    else:
+                        emit_word(cur.pc, 0o074000 | (reg << 6) | dst_m)
+                        cur.pc = (cur.pc + 2) & 0xFFFF
+                        for w in dst_ext:
+                            emit_word(cur.pc, w)
+                            cur.pc = (cur.pc + 2) & 0xFFFF
             else:
                 if emit:
                     _add_diag(errors, file, ln, 1, "E", f"неизвестная команда или операнды: '{work}'")

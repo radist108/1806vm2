@@ -155,6 +155,7 @@ class Macro11Assembler:
         self.sections.clear()
         self.section_order.clear()
         self.section_stack.clear()
+        self._section_save_stack = []
         self.radix = self.radix_default
         self.lsb_enabled = True
         self.local_block_id = 1
@@ -1254,6 +1255,76 @@ class Macro11Assembler:
                 self.add_error(file, line_no, 1, "I", f".PRINT: {operand_str}", severity="info")
                 continue
 
+            if mnem == ".ASECT":
+                if operand_str.strip():
+                    self.add_error(file, line_no, 1, "E", "Unexpected operand for .ASECT")
+                sec = self.sections.get(".ABS.")
+                if sec is None:
+                    sec = Section(name=".ABS.", kind="ASECT", base=0, pc=0)
+                    self.sections[".ABS."] = sec
+                    self.section_order.append(".ABS.")
+                else:
+                    sec.kind = "ASECT"
+                self.current_section = ".ABS."
+                continue
+            if mnem in (".ORG", "ORG"):
+                if not operand_str.strip():
+                    self.add_error(file, line_no, 1, "E", "Missing operand for .ORG")
+                    continue
+                val = self.eval_expr(operand_str.strip(), file, line_no, allow_undef=(pass_num == 1))
+                if val is not None:
+                    addr = val & 0xFFFF
+                    sec = self._active_section()
+                    if addr < sec.pc and pass_num == 2:
+                        self.add_error(file, line_no, 1, "W", f".ORG moves backwards in {sec.name} (0o{sec.pc:o} -> 0o{addr:o})")
+                    if not sec.bytes_map and sec.pc == sec.base:
+                        sec.base = addr
+                    sec.pc = addr
+                continue
+            if mnem in (".CSECT", ".PSECT", ".DSECT"):
+                parts_sec = [x.strip() for x in self._split_top_level(operand_str, ",") if x.strip()] if operand_str.strip() else []
+                sname = parts_sec[0].upper() if parts_sec else (".MAIN." if mnem == ".CSECT" else ".UNNAMED.")
+                kind = "DSECT" if mnem == ".DSECT" else ("CSECT" if mnem == ".CSECT" else "PSECT")
+                attrs = {a.upper() for a in parts_sec[1:]}
+                if "RO" in attrs and "RW" in attrs:
+                    self.add_error(file, line_no, 1, "E", "Conflicting section attributes RO and RW")
+                if "REL" in attrs and "ABS" in attrs:
+                    self.add_error(file, line_no, 1, "E", "Conflicting section attributes REL and ABS")
+                if "OVR" in attrs and "CON" in attrs:
+                    self.add_error(file, line_no, 1, "E", "Conflicting section attributes OVR and CON")
+                sec = self.sections.get(sname)
+                if sec is None:
+                    sec = Section(name=sname, kind=kind, base=0, pc=0)
+                    self.sections[sname] = sec
+                    self.section_order.append(sname)
+                self.current_section = sname
+                continue
+            if mnem == ".SAVE":
+                sec = self._active_section()
+                stack = getattr(self, "_section_save_stack", None)
+                if stack is None:
+                    stack = []
+                    self._section_save_stack = stack
+                stack.append((sec.name, sec.kind, sec.base, sec.pc))
+                continue
+            if mnem == ".RESTORE":
+                stack = getattr(self, "_section_save_stack", None)
+                if not stack:
+                    self.add_error(file, line_no, 1, "E", ".RESTORE with empty section stack")
+                    continue
+                sname, kind, base, pc = stack.pop()
+                sec = self.sections.get(sname)
+                if sec is None:
+                    sec = Section(name=sname, kind=kind, base=base, pc=pc)
+                    self.sections[sname] = sec
+                    if sname not in self.section_order:
+                        self.section_order.append(sname)
+                else:
+                    sec.kind = kind
+                    sec.base = base
+                    sec.pc = pc
+                self.current_section = sname
+                continue
             self._encode_instruction(mnem, operand_str, file, line_no, pass_num)
 
         if cond_stack:

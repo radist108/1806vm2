@@ -223,6 +223,10 @@ PKT_A:  .WORD   1234, 5677
         parsed_prog[addr] = (idx, mnem, ops)
     prog = parsed_prog if parsed_prog else rc4_mod.build_program_aligned_to_words(prog_src, e2e_syms, words, origin)
     mem = {int(a) & 0xFFFF: int(w) & 0xFFFF for a, w in words}
+    all_word_addrs = set(mem.keys())
+    code_set = set(prog.keys())
+    ext_addrs = sorted(a for a in (all_word_addrs - code_set) if a != origin)
+    data_addrs = []
 
     img_id = "crc_ref_e2e"
     img = {
@@ -231,6 +235,8 @@ PKT_A:  .WORD   1234, 5677
         "labels": {str(k).upper(): v for k, v in e2e_syms.items()},
         "program": prog,
         "init_mem": mem,
+        "ext_addrs": ext_addrs,
+        "data_addrs": data_addrs,
     }
     emu_mod._IMAGES[img_id] = img
     asm_mod._save_image_sqlite(img_id, img, emu_mod.DEFAULT_CACHE_DB)

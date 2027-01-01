@@ -169,7 +169,11 @@ class Tools:
         io_out_addr = int((io_out_oct or self.valves.default_io_out_oct).strip(), 8) & 0xFFFF
         watch_start = int(watch_start_oct.strip(), 8) & 0xFFFF
         symbols, program, mem = img["symbols"], img["program"], dict(img.get("init_mem", {}))
-        code_addrs = set(program.keys())
+        ext_addrs = {int(a) & 0xFFFF for a in img.get("ext_addrs", ())}
+        data_addrs = {int(a) & 0xFFFF for a in img.get("data_addrs", ())}
+        code_addrs = set(program.keys()) - ext_addrs - data_addrs
+        if not code_addrs:
+            code_addrs = set(program.keys())
         regs = [0] * 8; regs[6] = 0o000776; regs[7] = img["origin"]
         sp_init = sp_min = sp_max = regs[6]
         stack_floor = regs[6] & 0xFFFF
@@ -254,18 +258,37 @@ class Tools:
             if addr is None: addr = _parse_num(t, symbols)
             if addr is None: return False, ""
             addr &= 0xFFFF
+            def _record_uart_word(w_addr: int, word_val: int) -> str:
+                hits = []
+                if io_out_addr == w_addr:
+                    b_lo = word_val & 0xFF
+                    io_bytes.append(b_lo)
+                    hits.append(f"UART.lo={b_lo:03o}")
+                if io_out_addr == ((w_addr + 1) & 0xFFFF):
+                    b_hi = (word_val >> 8) & 0xFF
+                    io_bytes.append(b_hi)
+                    hits.append(f"UART.hi={b_hi:03o}")
+                return f" ({', '.join(hits)})" if hits else ""
+
             if is_byte:
                 b, even = val & 0xFF, addr & ~1
-                if self.valves.warn_code_overwrite and even in code_addrs: warnings.append(f"CODE_OVERWRITE_{even:06o}")
+                if self.valves.warn_code_overwrite and even in code_addrs and even not in data_addrs:
+                    warnings.append(f"CODE_OVERWRITE_{even:06o}")
                 cur = mem.get(even, 0)
                 mem[even] = ((cur & 0xFF00) | b) if (addr % 2 == 0) else ((cur & 0x00FF) | (b << 8))
                 note = f" -> [{addr:06o}].b={b:03o}"
-                if addr == io_out_addr: io_bytes.append(b); note += " (UART)"
+                if addr == io_out_addr:
+                    io_bytes.append(b)
+                    note += " (UART)"
                 return True, note
-            if addr % 2 == 1: warnings.append(f"ODD_WORD_WRITE_{addr:06o}"); addr &= ~1
-            if self.valves.warn_code_overwrite and addr in code_addrs: warnings.append(f"CODE_OVERWRITE_{addr:06o}")
-            mem[addr] = val & 0xFFFF
-            return True, f" -> [{addr:06o}]={mem[addr]:06o}"
+            if addr % 2 == 1:
+                warnings.append(f"ODD_WORD_WRITE_{addr:06o}")
+                addr &= ~1
+            if self.valves.warn_code_overwrite and addr in code_addrs and addr not in data_addrs:
+                warnings.append(f"CODE_OVERWRITE_{addr:06o}")
+            w = val & 0xFFFF
+            mem[addr] = w
+            return True, f" -> [{addr:06o}]={w:06o}" + _record_uart_word(addr, w)
         for step in range(1, max(1, min(max_steps, 500000)) + 1):
             steps = step; pc = regs[7] & 0xFFFF; inst = program.get(pc)
             if not inst:
@@ -276,7 +299,11 @@ class Tools:
                         exit_reason = f"PC_ALIGN_{pc:06o}"; break
                     pc = aligned
                     inst = program.get(pc)
-                if not inst:
+                if not inst and pc in ext_addrs:
+                    regs[7] = (pc + 2) & 0xFFFF
+                    trace.append(f"{pc:06o}: .EXT {mem.get(pc, 0):06o}")
+                    continue
+                if not inst and pc not in ext_addrs and pc not in data_addrs:
                     nxt = next((a for a in sorted(code_addrs) if pc < a <= pc + 4), None)
                     if nxt is not None:
                         warnings.append(f"FETCH_GAP_{pc:06o}_TO_{nxt:06o}")

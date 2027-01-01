@@ -28,7 +28,8 @@ def norm_sig_clean(text: str) -> str:
     return sig
 
 async def main() -> int:
-    corpus_dir = Path("build/mass_corpus_v2")
+    root = Path(__file__).resolve().parent.parent
+    corpus_dir = root / "build/mass_corpus_v2"
     valid_files = sorted((corpus_dir / "valid").glob("*.mac"))
     neg_files = sorted((corpus_dir / "negative").glob("*.mac"))
     if not valid_files or not neg_files:

@@ -12,3 +12,6 @@
     $env:PYTHONUTF8 = "1"
     $env:PYTHONPATH = "."
     python asm1806.py tests\programs\01_macro_rept_bom.txt --no-strict-octal -o expanded.txt
+
+## Контрольная точка 2027-01-01
+См. [CHECKPOINT_20270101.md](docs/CHECKPOINT_20270101.md) — эмулятор консолидирован в emu/emu_1806.py, гейт 20k подтверждён.

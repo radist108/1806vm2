@@ -23,3 +23,6 @@ build/audit/
 build/baselines/
 build/mass_corpus_v1/
 build/mass_corpus_v2/
+*.bak_*
+_backups_asm/
+_bak/

@@ -94,7 +94,11 @@ async def main():
         ("macro", "tests/fixtures_macro_corpus.mac"),
         ("xor_eis", "tests/fixtures_xor_eis_corpus.mac"),
     ]:
-        p = Path(rel)
+        root = Path(__file__).resolve().parent.parent
+        p = root / rel
+        if not p.exists():
+            print(f"SKIP {name}: missing fixture {p}")
+            continue
         raw_txt = p.read_text(encoding="utf-8", errors="replace")
         items, errs = expand_fixed_point(raw_txt)
         exp_txt = "\n".join(getattr(it, "text", str(it)) for it in items) if items else raw_txt

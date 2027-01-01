@@ -172,13 +172,17 @@ class Tools:
         code_addrs = set(program.keys())
         regs = [0] * 8; regs[6] = 0o000776; regs[7] = img["origin"]
         sp_init = sp_min = sp_max = regs[6]
+        stack_floor = regs[6] & 0xFFFF
+        stack_underflows = 0
         psw, io_bytes, trace, warnings = 0, [], [], []
         total_cycles, exit_reason, steps = 0, "TIMEOUT", 0
         def track_sp() -> None:
-            nonlocal sp_min, sp_max
+            nonlocal sp_min, sp_max, stack_underflows
             sp = regs[6] & 0xFFFF
             if sp < sp_min: sp_min = sp
             if sp > sp_max: sp_max = sp
+            if stack_floor > 0o2000 and sp < (stack_floor - 0o2000):
+                stack_underflows += 1
         def read_op(tok: str, is_byte: bool) -> Tuple[bool, int]:
             t, up = tok.strip(), tok.strip().upper()
             r_sym = _reg_from_tok(t, symbols) if (not t.startswith(("#", "@", "(", "-", "+")) and re.fullmatch(r"[A-Za-z_.$][A-Za-z0-9_.$]*", t)) else None
@@ -265,11 +269,19 @@ class Tools:
         for step in range(1, max(1, min(max_steps, 500000)) + 1):
             steps = step; pc = regs[7] & 0xFFFF; inst = program.get(pc)
             if not inst:
-                nxt = next((a for a in sorted(code_addrs) if pc < a <= pc + 4), None)
-                if nxt is not None:
-                    warnings.append(f"PC_ALIGN_{pc:06o}_TO_{nxt:06o}")
-                    pc = nxt
+                if pc & 1:
+                    aligned = pc & ~1
+                    warnings.append(f"PC_ALIGN_{pc:06o}_TO_{aligned:06o}")
+                    if self.valves.strict_pc_align:
+                        exit_reason = f"PC_ALIGN_{pc:06o}"; break
+                    pc = aligned
                     inst = program.get(pc)
+                if not inst:
+                    nxt = next((a for a in sorted(code_addrs) if pc < a <= pc + 4), None)
+                    if nxt is not None:
+                        warnings.append(f"FETCH_GAP_{pc:06o}_TO_{nxt:06o}")
+                        pc = nxt
+                        inst = program.get(pc)
             if not inst: exit_reason = f"FETCH_MISS_{pc:06o}"; break
             _, mnem, ops = inst; tline = f"{pc:06o}: {mnem} {', '.join(ops)}"; regs[7] = (pc + 2) & 0xFFFF
             is_byte = mnem.endswith("B") and mnem not in {"SUB", "SOB", "BNE", "BLOS", "SWAB"}
@@ -547,6 +559,12 @@ class Tools:
         stack_used = "YES" if (sp_min < sp_init or sp_max > sp_init) else "NO"
         uart_written = "YES" if io_bytes else "NO"
         warn_list = sorted(set(warnings))
+        if stack_underflows:
+            warn_list.append(f"STACK_UNDERFLOW_x{stack_underflows}")
+        limit = max(1, int(getattr(self.valves, "warn_sample_limit", 32)))
+        if len(warn_list) > limit:
+            extra = len(warn_list) - limit
+            warn_list = warn_list[:limit] + [f"WARN_TRUNCATED_+{extra}"]
         warn_str = ", ".join(warn_list) if warn_list else "none"
         return (
             f"EXIT: {exit_reason} (steps={steps}, cycles={total_cycles})\n"

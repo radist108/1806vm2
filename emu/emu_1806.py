@@ -150,6 +150,11 @@ class Tools:
         default_io_out_oct: str = Field(default="50006", description="Адрес регистра вывода UART (octal)")
         strict_even_reg_pairs: bool = Field(default=True, description="Прерывать MUL/DIV/ASHC при нечётном регистре-приёмнике")
         warn_code_overwrite: bool = Field(default=True, description="Фиксировать предупреждение CODE_OVERWRITE при записи в адреса кода")
+        mmio_window_oct: str = Field(default="160000-177777", description="???? MMIO (octal start-end, ????? ????? ?????????)")
+        mmio_active_ports_oct: str = Field(default="", description="?????? ???????? ?????? MMIO ????? ??????? (octal)")
+        mmio_not_ready_oct: str = Field(default="", description="?????? ????????? ?????? MMIO ????? ??????? (octal)")
+        mem_limit_oct: str = Field(default="177777", description="??????? ??????? ????????? ???????????? ?????? (octal)")
+        strict_mem_mmio: bool = Field(default=False, description="????????? ?????????? ??? INVALID_MEM_ACCESS ??? MMIO_NOT_READY")
         cache_db_path: str = Field(default=DEFAULT_CACHE_DB, description="Путь к общей SQLite-базе образов 1806ВМ2")
         cache_ttl_sec: int = Field(default=86400, description="Время жизни образа в SQLite-кэше (сек)")
     def __init__(self): self.valves = self.Valves()
@@ -174,6 +179,65 @@ class Tools:
         code_addrs = set(program.keys()) - ext_addrs - data_addrs
         if not code_addrs:
             code_addrs = set(program.keys())
+        def _parse_oct_list(raw: str) -> set[int]:
+            out = set()
+            for part in (raw or "").split(","):
+                s = part.strip()
+                if not s:
+                    continue
+                out.add(int(s, 8) & 0xFFFF)
+            return out
+
+        mem_limit = int((self.valves.mem_limit_oct or "177777").strip(), 8) & 0xFFFF
+        mmio_start = mmio_end = None
+        win_raw = (self.valves.mmio_window_oct or "").strip()
+        if win_raw and "-" in win_raw:
+            a_s, b_s = win_raw.split("-", 1)
+            mmio_start = int(a_s.strip(), 8) & 0xFFFF
+            mmio_end = int(b_s.strip(), 8) & 0xFFFF
+
+        active_mmio = {io_out_addr}
+        active_mmio |= _parse_oct_list(self.valves.mmio_active_ports_oct)
+        active_mmio |= {int(a) & 0xFFFF for a in img.get("mmio_ports", ())}
+
+        not_ready_mmio = _parse_oct_list(self.valves.mmio_not_ready_oct)
+        not_ready_mmio |= {int(a) & 0xFFFF for a in img.get("mmio_not_ready", ())}
+
+        img_mem_limit = img.get("mem_limit")
+        if img_mem_limit is not None:
+            mem_limit = int(img_mem_limit) & 0xFFFF
+
+        mem_mmio_abort = False
+
+        def _in_mmio(addr: int) -> bool:
+            a = addr & 0xFFFF
+            if mmio_start is None or mmio_end is None:
+                return a in active_mmio or a in not_ready_mmio
+            if mmio_start <= mmio_end:
+                return mmio_start <= a <= mmio_end
+            return a >= mmio_start or a <= mmio_end
+
+        def _check_mem_mmio(addr: int, is_write: bool) -> bool:
+            nonlocal exit_reason, mem_mmio_abort
+            a = addr & 0xFFFF
+            if a > mem_limit:
+                warnings.append(f"INVALID_MEM_ACCESS_{a:06o}")
+                if self.valves.strict_mem_mmio:
+                    exit_reason = f"INVALID_MEM_ACCESS_{a:06o}"
+                    mem_mmio_abort = True
+                    return False
+                return True
+            if _in_mmio(a):
+                if a not in active_mmio:
+                    warnings.append(f"MMIO_UNUSED_PORT_{a:06o}")
+                if a in not_ready_mmio:
+                    warnings.append(f"MMIO_NOT_READY_{a:06o}")
+                    if self.valves.strict_mem_mmio:
+                        exit_reason = f"MMIO_NOT_READY_{a:06o}"
+                        mem_mmio_abort = True
+                        return False
+            return True
+
         regs = [0] * 8; regs[6] = 0o000776; regs[7] = img["origin"]
         sp_init = sp_min = sp_max = regs[6]
         stack_floor = regs[6] & 0xFFFF
@@ -221,7 +285,10 @@ class Tools:
                     return True, ((word & 0xFF) if (addr % 2 == 0) else ((word >> 8) & 0xFF)) if is_byte else word
             addr = _parse_num(t, symbols)
             if addr is not None:
-                addr &= 0xFFFF; word = mem.get(addr & ~1, 0)
+                addr &= 0xFFFF
+                if not _check_mem_mmio(addr, is_write=False):
+                    return False, 0
+                word = mem.get(addr & ~1, 0)
                 return True, ((word & 0xFF) if (addr % 2 == 0) else ((word >> 8) & 0xFF)) if is_byte else word
             return False, 0
         def write_op(tok: str, val: int, is_byte: bool) -> Tuple[bool, str]:
@@ -271,6 +338,8 @@ class Tools:
                 return f" ({', '.join(hits)})" if hits else ""
 
             if is_byte:
+                if not _check_mem_mmio(addr, is_write=True):
+                    return False, ""
                 b, even = val & 0xFF, addr & ~1
                 if self.valves.warn_code_overwrite and even in code_addrs and even not in data_addrs:
                     warnings.append(f"CODE_OVERWRITE_{even:06o}")
@@ -281,6 +350,8 @@ class Tools:
                     io_bytes.append(b)
                     note += " (UART)"
                 return True, note
+            if not _check_mem_mmio(addr, is_write=True):
+                return False, ""
             if addr % 2 == 1:
                 warnings.append(f"ODD_WORD_WRITE_{addr:06o}")
                 addr &= ~1
@@ -290,6 +361,8 @@ class Tools:
             mem[addr] = w
             return True, f" -> [{addr:06o}]={w:06o}" + _record_uart_word(addr, w)
         for step in range(1, max(1, min(max_steps, 500000)) + 1):
+            if mem_mmio_abort:
+                break
             steps = step; pc = regs[7] & 0xFFFF; inst = program.get(pc)
             if not inst:
                 if pc & 1:
@@ -370,24 +443,36 @@ class Tools:
                             if cand_k.endswith(key) or key.endswith(cand_k):
                                 target = cand_v
                                 break
-                if r is None or target is None: exit_reason = "BAD_OPERAND"; break
+                if r is None or target is None:
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                    break
                 regs[r] = (regs[r] - 1) & 0xFFFF
                 if regs[r] != 0: regs[7] = target & 0xFFFF
                 trace.append(f"{tline} -> R{r}={regs[r]:06o} PC={regs[7]:06o}"); continue
             if mnem == "JSR" and len(ops) == 2:
                 r, target = REG_MAP.get(ops[0].upper()), _parse_num(ops[1], symbols)
-                if r is None or target is None: exit_reason = "BAD_OPERAND"; break
+                if r is None or target is None:
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                    break
                 regs[6] = (regs[6] - 2) & 0xFFFF; track_sp(); mem[regs[6]] = regs[r] & 0xFFFF
                 regs[r] = regs[7] & 0xFFFF; regs[7] = target & 0xFFFF
                 trace.append(f"{tline} -> SP={regs[6]:06o} R{r}={regs[r]:06o} PC={regs[7]:06o}"); continue
             if mnem == "RTS" and len(ops) == 1:
                 r = REG_MAP.get(ops[0].upper())
-                if r is None: exit_reason = "BAD_OPERAND"; break
+                if r is None:
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                    break
                 regs[7] = regs[r] & 0xFFFF; regs[r] = mem.get(regs[6], 0); regs[6] = (regs[6] + 2) & 0xFFFF; track_sp()
                 trace.append(f"{tline} -> SP={regs[6]:06o} PC={regs[7]:06o}"); continue
             if len(ops) == 1 and base_mnem in {"CLR", "COM", "INC", "DEC", "NEG", "TST", "ASR", "ASL", "ROR", "ROL", "ADC", "SBC", "SXT", "SWAB"}:
                 ok, v = read_op(ops[0], is_byte)
-                if not ok: exit_reason = "BAD_OPERAND"; break
+                if not ok:
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                    break
                 c_in = 1 if (psw & FLAG_C) else 0
                 if base_mnem == "CLR": res = 0
                 elif base_mnem == "COM": res = (~v) & (0xFF if is_byte else 0xFFFF)
@@ -406,17 +491,32 @@ class Tools:
                 note = ""
                 if base_mnem != "TST":
                     ok_w, note = write_op(ops[0], res, is_byte)
-                    if not ok_w: exit_reason = "BAD_OPERAND"; break
+                    if not ok_w:
+                        if not mem_mmio_abort:
+                            exit_reason = "BAD_OPERAND"
+                        break
                 psw = _update_nz(psw, res, is_byte); trace.append(tline + note); continue
-            if len(ops) != 2: exit_reason = "BAD_OPERAND"; break
+            if len(ops) != 2:
+                if not mem_mmio_abort:
+                    exit_reason = "BAD_OPERAND"
+                break
             if base_mnem == "MOV":
                 ok1, a = read_op(ops[0], is_byte)
-                if not ok1: exit_reason = "BAD_OPERAND"; break
+                if not ok1:
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                    break
                 ok_w, note = write_op(ops[1], a, is_byte)
-                if not ok_w: exit_reason = "BAD_OPERAND"; break
+                if not ok_w:
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                    break
                 psw = _update_nz(psw, a, is_byte); trace.append(tline + note); continue
             ok1, a = read_op(ops[0], is_byte); ok2, b = read_op(ops[1], is_byte)
-            if not (ok1 and ok2): exit_reason = "BAD_OPERAND"; break
+            if not (ok1 and ok2):
+                if not mem_mmio_abort:
+                    exit_reason = "BAD_OPERAND"
+                break
             elif base_mnem == "CMP":
                 mask, msb = (0xFF, 0x80) if is_byte else (0xFFFF, 0x8000)
                 diff = a - b; res = diff & mask; v_flag = (((a ^ b) & (a ^ res)) & msb) != 0
@@ -425,14 +525,20 @@ class Tools:
             elif mnem == "ADD":
                 s = a + b; res = s & 0xFFFF
                 ok_w, note = write_op(ops[1], res, False)
-                if not ok_w: exit_reason = "BAD_OPERAND"; break
+                if not ok_w:
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                    break
                 v_flag = (((~(a ^ b) & (a ^ res)) & 0x8000) != 0)
                 psw = (psw & ~(FLAG_C | FLAG_V)) | (FLAG_C if s > 0xFFFF else 0) | (FLAG_V if v_flag else 0)
                 psw = _update_nz(psw, res, False); trace.append(tline + note)
             elif mnem == "SUB":
                 diff = b - a; res = diff & 0xFFFF
                 ok_w, note = write_op(ops[1], res, False)
-                if not ok_w: exit_reason = "BAD_OPERAND"; break
+                if not ok_w:
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                    break
                 v_flag = (((b ^ a) & (b ^ res)) & 0x8000) != 0
                 psw = (psw & ~(FLAG_C | FLAG_V)) | (FLAG_C if diff < 0 else 0) | (FLAG_V if v_flag else 0)
                 psw = _update_nz(psw, res, False); trace.append(tline + note)
@@ -440,27 +546,40 @@ class Tools:
             elif base_mnem == "BIC":
                 mask = 0xFF if is_byte else 0xFFFF; res = b & (~a & mask)
                 ok_w, note = write_op(ops[1], res, is_byte)
-                if not ok_w: exit_reason = "BAD_OPERAND"; break
+                if not ok_w:
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                    break
                 psw = _update_nz(psw, res, is_byte); trace.append(tline + note)
             elif base_mnem == "XOR":
                 mask = 0xFF if is_byte else 0xFFFF; res = (b ^ a) & mask
                 ok_w, note = write_op(ops[1], res, is_byte)
-                if not ok_w: exit_reason = "BAD_OPERAND"; break
+                if not ok_w:
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                    break
                 psw = _update_nz(psw, res, is_byte); trace.append(tline + note)
             elif base_mnem == "BIS":
                 mask = 0xFF if is_byte else 0xFFFF; res = (b | a) & mask
                 ok_w, note = write_op(ops[1], res, is_byte)
-                if not ok_w: exit_reason = "BAD_OPERAND"; break
+                if not ok_w:
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                    break
                 psw = _update_nz(psw, res, is_byte); trace.append(tline + note)
             elif base_mnem == "MUL":
                 ok1, src_v = read_op(ops[0], False)
                 dst_tok = ops[1].strip().upper()
                 if not ok1 or dst_tok not in REG_MAP:
-                    exit_reason = "BAD_OPERAND"; break
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                        break
                 r_dst = REG_MAP[dst_tok]
                 if self.valves.strict_even_reg_pairs and (r_dst % 2 == 1):
                     warnings.append(f"ODD_REG_PAIR_MUL:{dst_tok}")
-                    exit_reason = "BAD_OPERAND"; break
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                        break
                 prod = _s16(src_v) * _s16(regs[r_dst])
                 hi = (prod >> 16) & 0xFFFF
                 lo = prod & 0xFFFF
@@ -478,11 +597,15 @@ class Tools:
                 ok1, div_v = read_op(ops[0], False)
                 dst_tok = ops[1].strip().upper()
                 if not ok1 or dst_tok not in REG_MAP:
-                    exit_reason = "BAD_OPERAND"; break
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                        break
                 r_dst = REG_MAP[dst_tok]
                 if self.valves.strict_even_reg_pairs and (r_dst % 2 == 1):
                     warnings.append(f"ODD_REG_PAIR_DIV:{dst_tok}")
-                    exit_reason = "BAD_OPERAND"; break
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                        break
                 divisor = _s16(div_v)
                 dividend = (_s16(regs[r_dst]) << 16) | (regs[r_dst | 1] & 0xFFFF)
                 if dividend >= 0x80000000:
@@ -507,7 +630,9 @@ class Tools:
                 ok1, cnt_v = read_op(ops[0], False)
                 dst_tok = ops[1].strip().upper()
                 if not ok1 or dst_tok not in REG_MAP:
-                    exit_reason = "BAD_OPERAND"; break
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                        break
                 r_dst = REG_MAP[dst_tok]
                 cnt = _s8(cnt_v & 0x3F)
                 val = _s16(regs[r_dst])
@@ -539,11 +664,15 @@ class Tools:
                 ok1, cnt_v = read_op(ops[0], False)
                 dst_tok = ops[1].strip().upper()
                 if not ok1 or dst_tok not in REG_MAP:
-                    exit_reason = "BAD_OPERAND"; break
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                        break
                 r_dst = REG_MAP[dst_tok]
                 if self.valves.strict_even_reg_pairs and (r_dst % 2 == 1):
                     warnings.append(f"ODD_REG_PAIR_ASHC:{dst_tok}")
-                    exit_reason = "BAD_OPERAND"; break
+                    if not mem_mmio_abort:
+                        exit_reason = "BAD_OPERAND"
+                        break
                 cnt = _s8(cnt_v & 0x3F)
                 val32 = ((regs[r_dst] & 0xFFFF) << 16) | (regs[r_dst | 1] & 0xFFFF)
                 if val32 & 0x80000000:

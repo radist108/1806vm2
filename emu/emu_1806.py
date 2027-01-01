@@ -36,6 +36,17 @@ def _s8(val: int) -> int:
 def _sext8_to_16(val: int) -> int:
     return _s8(val) & 0xFFFF
 
+def _reg_from_tok(tok: str, symbols: dict) -> Optional[int]:
+    up = tok.strip().upper()
+    if up in REG_MAP:
+        return REG_MAP[up]
+    sym_ci = {str(k).upper(): v for k, v in (symbols or {}).items()}
+    if up in sym_ci:
+        val = int(sym_ci[up])
+        if 0 <= val <= 7:
+            return val
+    return None
+
 def _parse_indexed_op(op: str, symbols: dict):
     m = re.fullmatch(r"(@?)([+-]?[0-9A-Za-z_.$]+)\((R[0-7]|SP|PC)\)", op.strip(), re.IGNORECASE)
     if not m:
@@ -170,8 +181,9 @@ class Tools:
             if sp > sp_max: sp_max = sp
         def read_op(tok: str, is_byte: bool) -> Tuple[bool, int]:
             t, up = tok.strip(), tok.strip().upper()
-            if up in REG_MAP:
-                v = regs[REG_MAP[up]]
+            r_sym = _reg_from_tok(t, symbols) if (not t.startswith(("#", "@", "(", "-", "+")) and re.fullmatch(r"[A-Za-z_.$][A-Za-z0-9_.$]*", t)) else None
+            if up in REG_MAP or (r_sym is not None and up.startswith("_")):
+                v = regs[REG_MAP[up] if up in REG_MAP else r_sym]
                 return True, (v & 0xFF) if is_byte else (v & 0xFFFF)
             if t.startswith("#"):
                 v = _parse_num(t, symbols)
@@ -184,10 +196,10 @@ class Tools:
                     addr = mem.get(addr & ~1, 0) & 0xFFFF
                 word = mem.get(addr & ~1, 0)
                 return True, ((word & 0xFF) if (addr % 2 == 0) else ((word >> 8) & 0xFF)) if is_byte else word
-            for pat, mode in [(r"^@?\(([A-Za-z0-9]+)\)\+$", "post"), (r"^@?-\(([A-Za-z0-9]+)\)$", "pre"), (r"^@?\(([A-Za-z0-9]+)\)$", "ind")]:
+            for pat, mode in [(r"^@?\(([A-Za-z0-9_.$]+)\)\+$", "post"), (r"^@?-\(([A-Za-z0-9_.$]+)\)$", "pre"), (r"^@?\(([A-Za-z0-9_.$]+)\)$", "ind")]:
                 m = re.match(pat, t)
-                if m and m.group(1).upper() in REG_MAP:
-                    r = REG_MAP[m.group(1).upper()]
+                r = _reg_from_tok(m.group(1), symbols) if m else None
+                if r is not None:
                     step_sz = 1 if (is_byte and r not in (6, 7)) else 2
                     if mode == "post":
                         addr = regs[r] & 0xFFFF; regs[r] = (addr + step_sz) & 0xFFFF
@@ -206,8 +218,9 @@ class Tools:
             return False, 0
         def write_op(tok: str, val: int, is_byte: bool) -> Tuple[bool, str]:
             t, up = tok.strip(), tok.strip().upper()
-            if up in REG_MAP:
-                r = REG_MAP[up]
+            r_sym = _reg_from_tok(t, symbols) if (not t.startswith(("#", "@", "(", "-", "+")) and re.fullmatch(r"[A-Za-z_.$][A-Za-z0-9_.$]*", t)) else None
+            if up in REG_MAP or (r_sym is not None and up.startswith("_")):
+                r = REG_MAP[up] if up in REG_MAP else r_sym
                 regs[r] = _sext8_to_16(val) if is_byte else (val & 0xFFFF)
                 if r == 6: track_sp()
                 rname = "SP" if r == 6 else ("PC" if r == 7 else f"R{r}")
@@ -220,10 +233,10 @@ class Tools:
                 if indirect:
                     addr = mem.get(addr & ~1, 0) & 0xFFFF
             if addr is None:
-             for pat, mode in [(r"^@?\(([A-Za-z0-9]+)\)\+$", "post"), (r"^@?-\(([A-Za-z0-9]+)\)$", "pre"), (r"^@?\(([A-Za-z0-9]+)\)$", "ind")]:
+             for pat, mode in [(r"^@?\(([A-Za-z0-9_.$]+)\)\+$", "post"), (r"^@?-\(([A-Za-z0-9_.$]+)\)$", "pre"), (r"^@?\(([A-Za-z0-9_.$]+)\)$", "ind")]:
                 m = re.match(pat, t)
-                if m and m.group(1).upper() in REG_MAP:
-                    r = REG_MAP[m.group(1).upper()]
+                r = _reg_from_tok(m.group(1), symbols) if m else None
+                if r is not None:
                     step_sz = 1 if (is_byte and r not in (6, 7)) else 2
                     if mode == "post":
                         addr = regs[r] & 0xFFFF; regs[r] = (addr + step_sz) & 0xFFFF
@@ -305,7 +318,7 @@ class Tools:
                 if target is None: exit_reason = "BAD_TARGET"; break
                 regs[7] = target & 0xFFFF; trace.append(f"{tline} -> PC={regs[7]:06o}"); continue
             if mnem == "SOB" and len(ops) == 2:
-                r = REG_MAP.get(ops[0].upper())
+                r = _reg_from_tok(ops[0], symbols)
                 sym_ci = {str(k).upper(): v for k, v in (symbols or {}).items()}
                 target = _parse_num(ops[1], sym_ci)
                 if target is None:

@@ -859,27 +859,44 @@ def encode_operand(
     if up.startswith("@") and up[1:] in REGS:
         return 0o10 | REGS[up[1:]], []
 
-    m = re.fullmatch(r"\(([A-Za-z0-9]+)\)", s)
-    if m and m.group(1).upper() in REGS:
-        return 0o10 | REGS[m.group(1).upper()], []
-    m = re.fullmatch(r"\(([A-Za-z0-9]+)\)\+", s)
-    if m and m.group(1).upper() in REGS:
-        reg = REGS[m.group(1).upper()]
-        if is_byte and reg == 6:
-            _add_diag(errors, file, ln, 1, "W", "байтовая операция с автоинкрементом SP (R6)")
-        return 0o20 | reg, []
-    m = re.fullmatch(r"@\(([A-Za-z0-9]+)\)\+", s)
-    if m and m.group(1).upper() in REGS:
-        return 0o30 | REGS[m.group(1).upper()], []
-    m = re.fullmatch(r"-\(([A-Za-z0-9]+)\)", s)
-    if m and m.group(1).upper() in REGS:
-        reg = REGS[m.group(1).upper()]
-        if is_byte and reg == 6:
-            _add_diag(errors, file, ln, 1, "W", "байтовая операция с автодекрементом SP (R6)")
-        return 0o40 | reg, []
-    m = re.fullmatch(r"@-\(([A-Za-z0-9]+)\)", s)
-    if m and m.group(1).upper() in REGS:
-        return 0o50 | REGS[m.group(1).upper()], []
+    def _enc_reg(tok: str):
+        u = tok.upper()
+        if u in REGS:
+            return REGS[u]
+        v = syms.get(u)
+        if isinstance(v, int) and 0 <= v <= 7:
+            return v
+        return None
+
+    m = re.fullmatch(r"\(([A-Za-z.$_][A-Za-z0-9.$_]*)\)", s)
+    if m:
+        reg = _enc_reg(m.group(1))
+        if reg is not None:
+            return 0o10 | reg, []
+    m = re.fullmatch(r"\(([A-Za-z.$_][A-Za-z0-9.$_]*)\)\+", s)
+    if m:
+        reg = _enc_reg(m.group(1))
+        if reg is not None:
+            if is_byte and reg == 6:
+                _add_diag(errors, file, ln, 1, "W", "???????? ???????? ? ??????????????? SP (R6)")
+            return 0o20 | reg, []
+    m = re.fullmatch(r"@\(([A-Za-z.$_][A-Za-z0-9.$_]*)\)\+", s)
+    if m:
+        reg = _enc_reg(m.group(1))
+        if reg is not None:
+            return 0o30 | reg, []
+    m = re.fullmatch(r"-\(([A-Za-z.$_][A-Za-z0-9.$_]*)\)", s)
+    if m:
+        reg = _enc_reg(m.group(1))
+        if reg is not None:
+            if is_byte and reg == 6:
+                _add_diag(errors, file, ln, 1, "W", "???????? ???????? ? ??????????????? SP (R6)")
+            return 0o40 | reg, []
+    m = re.fullmatch(r"@-\(([A-Za-z.$_][A-Za-z0-9.$_]*)\)", s)
+    if m:
+        reg = _enc_reg(m.group(1))
+        if reg is not None:
+            return 0o50 | reg, []
 
     if s.startswith("@@"):
         _add_diag(errors, file, ln, 1, "E", f"недопустимая двойная косвенная адресация '{s}'")
@@ -937,6 +954,25 @@ def encode_operand(
         return 0o67, [0]
 
 
+
+def _resolve_reg_alias(name: str, syms: dict, radix: int, pc: int, allow_undef: bool):
+    key = name.strip().upper().lstrip("%")
+    if key in REGS:
+        return REGS[key]
+    sym = syms.get(key)
+    if isinstance(sym, int) and 0 <= sym <= 7:
+        return sym
+    try:
+        val, undef = eval_expr(name, syms, radix, pc, allow_undef=allow_undef)
+        if isinstance(val, int) and 0 <= val <= 7:
+            return val
+        if undef and allow_undef:
+            return 0
+    except Exception:
+        if allow_undef:
+            return 0
+    return None
+
 def assemble_program(
     source: str,
     *,
@@ -989,18 +1025,21 @@ def assemble_program(
             if not work:
                 continue
 
-            m_assign = re.match(r"^([A-Za-z.$_][A-Za-z0-9.$_]*)\s*(==|=)\s*(.+)$", work)
-            if m_assign:
+            m_assign = re.match(r"^([A-Za-z.$_][A-Za-z0-9.$_]*)\s*(==|=)\s*(.*)$", work)
+            if m_assign and m_assign.group(1).strip() != ".":
                 name = m_assign.group(1).upper()
+                rhs = (m_assign.group(3) or "").strip()
+                if not rhs:
+                    syms[name] = 0
+                    continue
                 try:
-                    val, _ = eval_expr(m_assign.group(3), syms, radix, cur.pc, allow_undef=not emit)
+                    val, _ = eval_expr(rhs, syms, radix, cur.pc, allow_undef=not emit)
                 except ExprError as ex:
                     if emit:
                         _add_diag(errors, file, ln, 1, ex.flag, ex.message)
                     val = 0
                 syms[name] = val & 0xFFFF
                 continue
-
             while True:
                 m_lbl = re.match(r"^([A-Za-z0-9.$_]+)(::|:)(?:\s*(.*))?$", work)
                 if not m_lbl:
@@ -1019,6 +1058,7 @@ def assemble_program(
                 try:
                     val, _ = eval_expr(expr_part, syms, radix, cur.pc, allow_undef=not emit)
                     cur.pc = val & 0xFFFF
+                    syms["."] = cur.pc
                 except ExprError as ex:
                     if emit:
                         _add_diag(errors, file, ln, 1, ex.flag, ex.message)
@@ -1161,7 +1201,7 @@ def assemble_program(
                 elif mnem == ".PRINT" and emit:
                     _add_diag(errors, file, ln, 1, "I", parts[1] if len(parts) > 1 else ".PRINT", severity="info")
             elif mnem == "SOB" and len(ops) == 2:
-                reg = REGS.get(ops[0].upper())
+                reg = _resolve_reg_alias(ops[0], syms, radix, cur.pc, not emit)
                 if reg is None:
                     if emit:
                         _add_diag(errors, file, ln, 1, "E", f"неверный регистр SOB '{ops[0]}'")
@@ -1277,7 +1317,7 @@ def assemble_program(
                     emit_word(cur.pc, w)
                     cur.pc = (cur.pc + 2) & 0xFFFF
             elif mnem == "XOR" and len(ops) == 2:
-                reg = REGS.get(ops[0].upper())
+                reg = _resolve_reg_alias(ops[0], syms, radix, cur.pc, not emit)
                 if reg is None:
                     if emit:
                         _add_diag(errors, file, ln, 1, "E", f"???????? ??????? XOR '{ops[0]}'")
@@ -1305,6 +1345,7 @@ def assemble_program(
                 listing.append(f"{loc:06o}: {work}")
 
     run_pass(emit=False)
+    errors.clear()
     run_pass(emit=True)
     clean_errors = _suppress_cascades(errors)
     return AssembleResult(

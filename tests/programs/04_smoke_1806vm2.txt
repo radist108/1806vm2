@@ -1,0 +1,38 @@
+﻿        .TITLE  VM2_SMOKE
+        .RADIX  8
+
+BASE    =       12              ; 12(8) = 10(10)
+MASK    =       177777
+
+        .=1000
+START:
+        MOV     #BASE, R0       ; R0 = 12
+        ADD     #5, R0          ; R0 = 17
+        SUB     #2, R0          ; R0 = 15
+        BIC     #MASK, R1       ; очистка R1
+        BIS     #3, R1          ; R1 = 3
+        XOR     R1, R0          ; проверка XOR
+        CMP     R0, #16
+        BEQ     OK_BRANCH
+        BR      FAIL
+
+        .REPT   3
+        INC     R2
+        .ENDR
+
+        .IRP    VAL, <1, 2, 4>
+        BIS     #VAL, R3
+        .ENDR
+
+OK_BRANCH:
+        MOV     R0, RESULT
+        MOV     R3, FLAGS
+        HALT
+
+FAIL:
+        MOV     #177777, RESULT
+        HALT
+
+RESULT: .WORD   0
+FLAGS:  .WORD   0
+        .END    START

@@ -120,6 +120,12 @@ def expand_repeat_and_cond(lines: List[str]) -> List[str]:
                 "GT": val > 0,
                 "GE": val >= 0,
             }[op]
+        m_def = re.match(r"^(DEF|DF|NDF|IFNDF)\s*,?\s*([A-Za-z_.$][A-Za-z0-9_.$]*)$", body, flags=re.IGNORECASE)
+        if m_def:
+            kw = m_def.group(1).upper()
+            sym = m_def.group(2).upper()
+            defined = sym in {k.upper() for k in syms}
+            return (not defined) if kw in ("NDF", "IFNDF") else defined
         return None
 
     while i < n:

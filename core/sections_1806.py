@@ -1,4 +1,4 @@
-﻿from dataclasses import dataclass, field
+from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence
 
 
@@ -41,6 +41,97 @@ class SymbolRecord:
     value: Optional[int] = None
     defined: bool = False
     double_colon: bool = False
+
+
+
+
+CONFLICTING_PSECT_PAIRS: tuple[tuple[str, str], ...] = (
+    ("RO", "RW"),
+    ("REL", "ABS"),
+    ("OVR", "CON"),
+    ("GBL", "LCL"),
+)
+MAX_SECTION_STACK_DEPTH = 64
+
+
+@dataclass(frozen=True)
+class SectionDiagnostic:
+    flag: str
+    message: str
+
+
+def parse_section_tokens(raw_parts: Sequence[str]) -> tuple[str, tuple[str, ...]]:
+    tokens: List[str] = []
+    for item in raw_parts:
+        for chunk in str(item).split(","):
+            tok = chunk.strip().upper()
+            if tok:
+                tokens.append(tok)
+    if not tokens:
+        return "", ()
+    return tokens[0], tuple(tokens[1:])
+
+
+def validate_psect_attributes(
+    directive: str,
+    attrs: Sequence[str],
+    existing_attrs: Optional[Sequence[str]] = None,
+) -> List[SectionDiagnostic]:
+    norm = {str(a).strip().upper() for a in attrs if str(a).strip()}
+    diags: List[SectionDiagnostic] = []
+    for left, right in CONFLICTING_PSECT_PAIRS:
+        if left in norm and right in norm:
+            diags.append(
+                SectionDiagnostic(
+                    flag="E",
+                    message=f"Conflicting {directive} attributes: {left} and {right}",
+                )
+            )
+    if existing_attrs is not None:
+        prev = {str(a).strip().upper() for a in existing_attrs if str(a).strip()}
+        if norm and prev:
+            for left, right in CONFLICTING_PSECT_PAIRS:
+                if (left in norm and right in prev) or (right in norm and left in prev):
+                    diags.append(
+                        SectionDiagnostic(
+                            flag="E",
+                            message=f"Conflicting {directive} redeclaration attributes: {left} vs {right}",
+                        )
+                    )
+    return diags
+
+
+class SectionStack:
+    def __init__(self, max_depth: int = MAX_SECTION_STACK_DEPTH) -> None:
+        self.max_depth = max_depth
+        self._stack: List[tuple[str, int]] = []
+
+    def __len__(self) -> int:
+        return len(self._stack)
+
+    def push(self, section_name: str, pc: int, has_operand: bool = False) -> List[SectionDiagnostic]:
+        diags: List[SectionDiagnostic] = []
+        if has_operand:
+            diags.append(SectionDiagnostic(flag="E", message="Unexpected operand for .SAVE"))
+        if len(self._stack) >= self.max_depth:
+            diags.append(
+                SectionDiagnostic(
+                    flag="Q",
+                    message=f"Section stack overflow (.SAVE depth > {self.max_depth})",
+                )
+            )
+            return diags
+        self._stack.append((section_name, pc))
+        return diags
+
+    def pop(self, has_operand: bool = False) -> tuple[Optional[tuple[str, int]], List[SectionDiagnostic]]:
+        diags: List[SectionDiagnostic] = []
+        if has_operand:
+            diags.append(SectionDiagnostic(flag="E", message="Unexpected operand for .RESTORE"))
+        if not self._stack:
+            diags.append(SectionDiagnostic(flag="E", message="Unmatched .RESTORE"))
+            return None, diags
+        return self._stack.pop(), diags
 
 
 class AssemblyTracker:

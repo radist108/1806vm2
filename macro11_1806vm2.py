@@ -1510,6 +1510,7 @@ class Macro11Assembler:
             "warnings": [e.to_dict() for e in warns],
             "symbols": dict(sorted(self.symbols.items())),
             "entry_point": self.entry_point,
+            "section_spans": getattr(self, "last_section_spans", []),
             "bytes": dict(sorted(flat_bytes.items())),
         }
 

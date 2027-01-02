@@ -127,6 +127,7 @@ class AssembleResult:
     entry: int
     errors: list[DiagError]
     listing: list[str]
+    section_spans: list[tuple[int, int, str]] = ()
 
 
 class ExprError(Exception):
@@ -164,7 +165,7 @@ def parse_num(token: str, radix: int = 8) -> int:
         else:
             val = int(s, radix)
     except ValueError as exc:
-        raise ExprError("E", f"???????????? ???????? ????????: {s}") from exc
+        raise ExprError("E", f"undefined symbol: {s}") from exc
     return (sign * val) & 0xFFFF
 
 
@@ -190,7 +191,7 @@ class ExprParser:
         self.had_undef = False
 
     _TOKEN_RE = re.compile(
-        r"\s*(\^R|\^C|\^B[01]+|\^D[0-9]+|\^O[0-7]+|\^[XH][0-9A-Fa-f]+|0[xXoO][0-9A-Fa-f]+|"
+        r"\s*(\^R[0-9]+#(?:[0-9A-Fa-f._]+)|\^R|\^C|\^B[01]+|\^D[0-9]+|\^O[0-7]+|\^[XH][0-9A-Fa-f]+|0[xXoO][0-9A-Fa-f]+|"
         r"&&|\|\||<<|>>|::|[A-Za-z.$_][A-Za-z0-9.$_]*|[0-9]+\$|[0-9]+[A-Za-z0-9.]*|[()+\-*/&!^%~])"
     )
 
@@ -294,32 +295,57 @@ class ExprParser:
         if tok in ("^C", "~"):
             self._consume()
             return (~self._parse_unary()) & 0xFFFF
+        # --- ^R<base>#<digits> fused token ---
+        if tok.startswith("^R") and "#" in tok:
+            self._consume()
+            body = tok[2:]
+            base_str, digits = body.split("#", 1)
+            if not base_str.isdigit() or not digits:
+                raise ExprError("E", f"invalid radix literal: {tok}")
+            base = int(base_str, 10)
+            if base not in (16, 10, 8, 2):
+                raise ExprError("R", f"unsupported radix ^R{base}")
+            digits_clean = digits.replace("_", "")
+            try:
+                return int(digits_clean, base) & 0xFFFF
+            except ValueError as exc:
+                raise ExprError("E", f"invalid digit for radix ^R{base}: {digits}") from exc
         if tok == "^R":
             self._consume()
             radix_tok = self._peek()
             if radix_tok is None:
-                raise ExprError("E", "????????? ????????? ????????? ????? ^R")
-            m = re.match(r"^(16|10|8|2)([A-Za-z0-9._]+)?$", radix_tok)
+                raise ExprError("E", "missing radix specifier after ^R")
+            m = re.match(r"^(16|10|8|2)([A-Za-z0-9._#]+)?$", radix_tok)
             if m:
                 new_radix = int(m.group(1), 10)
-                tail = m.group(2)
+                tail = m.group(2) or ""
                 self._consume()
-                if tail:
-                    self.tokens[self.pos:self.pos] = self._tokenize(tail)
             else:
-                m_bad = re.match(r"^([0-9]+)([A-Za-z0-9._]+)?$", radix_tok)
+                m_bad = re.match(r"^([0-9]+)([A-Za-z0-9._#]+)?$", radix_tok)
                 if not m_bad:
-                    raise ExprError("E", f"???????????? ????????? ????????? ????? ^R: {radix_tok}")
+                    raise ExprError("E", f"invalid radix specifier after ^R: {radix_tok}")
                 bad_radix = int(m_bad.group(1), 10)
-                raise ExprError("R", f"???????????????? ?????? ^R{bad_radix}")
+                raise ExprError("R", f"unsupported radix ^R{bad_radix}")
+
+            if tail.startswith("#"):
+                tail = tail[1:]
+            else:
+                if self._peek() != "#":
+                    raise ExprError("E", f"expected '#' separator after ^R{new_radix}")
+                self._consume()
+
+            if tail:
+                self.tokens[self.pos:self.pos] = self._tokenize(tail)
             if self._peek() is None:
-                raise ExprError("E", f"????????? ???????? ????? ^R{new_radix}")
+                raise ExprError("E", f"missing operand after ^R{new_radix}#")
+
             old_radix = self.radix
             self.radix = new_radix
             try:
                 return self._parse_unary()
             finally:
                 self.radix = old_radix
+
         if tok == "%":
             self._consume()
             reg_tok = self._peek()
@@ -886,7 +912,7 @@ def encode_operand(
         reg = _enc_reg(m.group(1))
         if reg is not None:
             if is_byte and reg == 6:
-                _add_diag(errors, file, ln, 1, "W", "????????? ?????? ? ????????? ????? SP (R6)")
+                _add_diag(errors, file, ln, 1, "W", "odd stack adjustment on SP (R6)")
             return 0o20 | reg, []
     m = re.fullmatch(r"@\(([A-Za-z.$_][A-Za-z0-9.$_]*)\)\+", s)
     if m:
@@ -898,7 +924,7 @@ def encode_operand(
         reg = _enc_reg(m.group(1))
         if reg is not None:
             if is_byte and reg == 6:
-                _add_diag(errors, file, ln, 1, "W", "????????? ?????? ? ????????? ????? SP (R6)")
+                _add_diag(errors, file, ln, 1, "W", "odd stack adjustment on SP (R6)")
             return 0o40 | reg, []
     m = re.fullmatch(r"@-\(([A-Za-z.$_][A-Za-z0-9.$_]*)\)", s)
     if m:
@@ -981,6 +1007,57 @@ def _resolve_reg_alias(name: str, syms: dict, radix: int, pc: int, allow_undef: 
             return 0
     return None
 
+
+def _merge_core_spans(spans: list[tuple[int, int, str]]) -> list[tuple[int, int, str]]:
+    if not spans:
+        return []
+    prio = {"CODE": 1, "DATA": 2, "BSS": 3}
+    # ????????? ????????? ????????? ?????? ? ?????????? ???????? ?? ?????, ???? ???? ????? loc
+    norm: list[tuple[int, int, str]] = []
+    cursor = 0
+    for s, e, k in spans:
+        s_i, e_i = int(s), int(e)
+        kind = str(k).upper()
+        if kind == "RAD50":
+            kind = "DATA"
+        if e_i <= s_i:
+            continue
+        length = e_i - s_i
+        if norm and s_i < norm[-1][0]:
+            start = cursor
+        else:
+            start = max(s_i, cursor if kind == "BSS" and norm and norm[-1][2] != "BSS" else s_i)
+        end = start + length
+        norm.append((start, end, kind))
+        cursor = max(cursor, end)
+
+    # ????????? ?????????? ?? ??????: ??????? ????????? ?????????
+    byte_kinds: dict[int, str] = {}
+    byte_prio: dict[int, int] = {}
+    max_off = 0
+    for s, e, kind in norm:
+        p_val = prio.get(kind, 1)
+        for off in range(s, e):
+            if p_val >= byte_prio.get(off, 0):
+                byte_prio[off] = p_val
+                byte_kinds[off] = kind
+            if off + 1 > max_off:
+                max_off = off + 1
+
+    merged: list[tuple[int, int, str]] = []
+    cur_kind: str | None = None
+    cur_start = 0
+    for off in range(max_off):
+        k = byte_kinds.get(off)
+        if k != cur_kind:
+            if cur_kind is not None:
+                merged.append((cur_start, off, cur_kind))
+            cur_kind = k
+            cur_start = off
+    if cur_kind is not None:
+        merged.append((cur_start, max_off, cur_kind))
+    return merged
+
 def assemble_program(
     source: str,
     *,
@@ -1005,6 +1082,7 @@ def assemble_program(
     final_words: list[tuple[int, int]] = []
     final_bytes: dict[int, int] = {}
     listing: list[str] = []
+    section_spans: list[tuple[int, int, str]] = []
 
     def run_pass(emit: bool) -> None:
         nonlocal entry
@@ -1016,6 +1094,7 @@ def assemble_program(
             final_words.clear()
             final_bytes.clear()
             listing.clear()
+            section_spans.clear()
 
         def emit_byte(addr: int, val: int) -> None:
             if emit:
@@ -1375,11 +1454,22 @@ def assemble_program(
                             cur.pc = (cur.pc + 2) & 0xFFFF
             else:
                 if emit:
+                    if work.upper().startswith('.IDENT'):
+                        _add_diag(errors, file, ln, 1, "O", "Directive .IDENT is excluded by 1806VM2 profile")
+                        continue
                     _add_diag(errors, file, ln, 1, "E", f"неизвестная команда или операнды: '{work}'")
                 emit_word(cur.pc, 0)
                 cur.pc = (cur.pc + 2) & 0xFFFF
 
             if emit:
+                if emit and cur.pc > loc:
+                    _up = work.upper()
+                    if _up.startswith((".BYTE", ".WORD", ".ASCII", ".ASCIZ", ".RAD50")):
+                        section_spans.append((loc, cur.pc, "DATA"))
+                    elif _up.startswith((".BLKB", ".BLKW", ".DS")):
+                        section_spans.append((loc, cur.pc, "BSS"))
+                    else:
+                        section_spans.append((loc, cur.pc, "CODE"))
                 listing.append(f"{loc:06o}: {work}")
 
     run_pass(emit=False)
@@ -1395,6 +1485,7 @@ def assemble_program(
         entry=entry,
         errors=clean_errors,
         listing=listing,
+        section_spans=_merge_core_spans(section_spans),
     )
 
 

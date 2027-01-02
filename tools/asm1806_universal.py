@@ -716,7 +716,9 @@ def build_registry() -> DirectiveRegistry:
     reg.register(".LIBRARY", h_meta_noop)
     reg.register(".TITLE", h_meta_noop)
     reg.register(".SBTTL", h_meta_noop)
-    reg.register(".IDENT", h_meta_noop)
+    def h_ident_excluded(ctx, line_no, operand):
+        ctx.diag(line_no, "O", "Directive .IDENT is excluded by 1806VM2 profile")
+    reg.register(".IDENT", h_ident_excluded)
     reg.register(".ASCII", h_ascii)
     reg.register(".ASCIZ", h_asciz)
     reg.register(".END", h_end)

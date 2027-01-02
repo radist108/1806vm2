@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 import csv, hashlib, json, random, time
 from collections import Counter
 

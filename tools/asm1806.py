@@ -112,30 +112,26 @@ def unwrap_angle(s: str) -> str:
 def parse_number(token: str, default_radix: int) -> int:
     t = token.strip()
     if not t:
-        raise ValueError("Empty numeric token")
+        raise ValueError("empty number")
     sign = -1 if t.startswith("-") else 1
-    if t[0:1] in "+-":
-        t = t[1:].strip()
-    if not t:
-        raise ValueError("Empty numeric token")
+    if t[0] in "+-":
+        t = t[1:]
     up = t.upper()
+    if up.startswith("^R") and "#" in up:
+        base_str, digits = up[2:].split("#", 1)
+        if not base_str.isdigit() or not digits:
+            raise ValueError(f"invalid radix literal: {token}")
+        base = int(base_str, 10)
+        if base not in (2, 8, 10, 16):
+            raise ValueError(f"unsupported radix: {base}")
+        return sign * int(digits, base)
     if up.startswith("0X"):
         return sign * int(t[2:], 16)
     if up.startswith("0O"):
         return sign * int(t[2:], 8)
-    if up.startswith("^O"):
-        return sign * int(t[2:], 8)
-    if up.startswith("^D"):
-        return sign * int(t[2:], 10)
-    if up.startswith("^X"):
-        return sign * int(t[2:], 16)
-    if up.startswith("^A") and len(t) >= 3:
-        ch = t[2]
-        return sign * ord(ch)
-    if t.endswith(".") and t[:-1].isdigit():
-        return sign * int(t[:-1], 10)
+    if up.startswith("0B"):
+        return sign * int(t[2:], 2)
     return sign * int(t, default_radix)
-
 
 def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
     expr = expr.strip()
@@ -192,6 +188,26 @@ def eval_expr(expr: str, symbols: dict[str, int], pc: int, radix: int) -> int:
     expr = re.sub(r"\^A(?=[\x27\x22])", lambda _m: str(ord("A")), expr, flags=re.I)
     expr = re.sub(r"\^([ODX])([0-9A-Fa-f]+)", repl_caret, expr, flags=re.I)
     expr = re.sub(r"\^A(.)", lambda m: str(ord(m.group(1))), expr, flags=re.I)
+
+    def repl_radix_literal(match: re.Match[str]) -> str:
+        base_str = match.group(1)
+        digits = match.group(2)
+        base = int(base_str, 10)
+        if base not in (2, 8, 10, 16):
+            raise ValueError(f"RADIX_UNSUPPORTED:^R{base}#{digits}")
+        try:
+            val = int(digits, base)
+        except ValueError as exc:
+            raise ValueError(f"RADIX_INVALID:^R{base}#{digits}: {exc}") from exc
+        return str(val)
+
+    def repl_radix_malformed(match: re.Match[str]) -> str:
+        raise ValueError(f"RADIX_INVALID:{match.group(0)}")
+
+    expr = re.sub(r"\^R([0-9]+)#([0-9A-Za-z]+)", repl_radix_literal, expr, flags=re.I)
+    expr = re.sub(r"\^R[^\s,;)+\]]*", repl_radix_malformed, expr, flags=re.I)
+    expr = re.sub(r"\^B([01]+)", lambda m: str(int(m.group(1), 2)), expr, flags=re.I)
+
 
     def repl_quote(match: re.Match[str]) -> str:
         body = match.group(1)
@@ -575,11 +591,13 @@ def preprocess(lines: list[str], base_dir: Path | None = None, depth: int = 0, m
         if _m_strip.upper().startswith(".MDELETE"):
             _m_parts = _m_strip.split(None, 1)
             if len(_m_parts) == 1 or not _m_parts[1].strip():
-                (mdelete_errors if mdelete_errors is not None else globals().setdefault("_PREPROC_MDELETE_ERRORS", [])).append({"line": lines[i], "flag": "E", "message": "Missing macro name for .MDELETE"})
+                if mdelete_errors is not None:
+                    mdelete_errors.append({"line": lines[i], "flag": "E", "message": "Missing macro name for .MDELETE"})
             else:
                 for _raw_nm in [x.strip() for x in _m_parts[1].split(",") if x.strip()]:
                     if not re.fullmatch(r"[A-Za-z_$.][A-Za-z0-9_$.]*", _raw_nm):
-                        (mdelete_errors if mdelete_errors is not None else globals().setdefault("_PREPROC_MDELETE_ERRORS", [])).append({"line": lines[i], "flag": "E", "message": f"Invalid macro name for .MDELETE: {_raw_nm}"})
+                        if mdelete_errors is not None:
+                            mdelete_errors.append({"line": lines[i], "flag": "E", "message": f"Invalid macro name for .MDELETE: {_raw_nm}"})
                         continue
                     macros.pop(_raw_nm.upper(), None)
             i += 1
@@ -646,6 +664,7 @@ def encode_operand(
     pc: int,
     radix: int,
     pass_num: int,
+    pc_rel_base: int | None = None,
 ) -> tuple[int, list[int]]:
     s = op.strip()
     up = s.upper()
@@ -702,11 +721,13 @@ def encode_operand(
         return 0o60 | REG_MAP[inner], [disp & 0xFFFF]
     if s.startswith("@"):
         target = eval_expr(s[1:], symbols, pc + 2, radix) if pass_num == 2 else 0
-        return 0o67, [(target - (pc + 4)) & 0xFFFF]
+        base = (pc + 4) if pc_rel_base is None else pc_rel_base
+        return 0o77, [(target - base) & 0xFFFF]
     if re.fullmatch(r"R\d+", s, flags=re.I) and s.upper() not in REG_MAP:
         raise ValueError(f"Invalid register: {op}")
     target = eval_expr(s, symbols, pc + 2, radix) if pass_num == 2 else 0
-    return 0o67, [(target - (pc + 4)) & 0xFFFF]
+    base = (pc + 4) if pc_rel_base is None else pc_rel_base
+    return 0o67, [(target - base) & 0xFFFF]
 
 
 
@@ -791,7 +812,17 @@ def _validate_macro_concat_lines(source: str) -> list[dict]:
     return errs
 
 
-def assemble_program(source: str, base_dir: Path | None = None) -> dict:
+def span_kind_at(spans: list[tuple[int, int, str]] | None, addr: int, default: str = "CODE") -> str:
+    if not spans:
+        return default
+    for start, end, kind in spans:
+        if start <= addr < end:
+            return kind
+    return default
+
+def assemble_program(source: str, base_dir: Path | None = None, warnings_as_errors: bool = False, fail_on_flags: tuple[str, ...] = ()) -> dict:
+    _all_section_spans: dict[int, list[tuple[int, int, str]]] = {}
+    _emit_kind: list[str] = ["CODE"]
     preprocess_error: str | None = None
     try:
         _preproc_macros: dict = {}
@@ -840,6 +871,8 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         return items, True
 
     def run_pass(pass_num: int) -> None:
+        _all_section_spans.clear()
+        _emit_kind[0] = "CODE"
         nonlocal start_addr
         sections.clear()
         order.clear()
@@ -860,21 +893,38 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
         def cur_sec() -> SectionBuffer:
             return sections[cur_name]
 
-        def emit_word(w: int, src_line: str = "") -> None:
-            sec = cur_sec()
-            addr = sec.pc & 0xFFFF
-            raw = (w & 0xFFFF).to_bytes(2, "little")
-            if pass_num == 2 and (not sec.is_dsect) and (not sec.is_abs or sec.name == ".ASORG"):
-                sec.data.extend(raw)
-                sec.listing.append((addr, raw, src_line))
-            sec.pc = (sec.pc + 2) & 0xFFFF
+        section_spans_map: dict[int, list[tuple[int, int, str]]] = {}
 
-        def emit_byte(b: int, src_line: str = "") -> None:
+        def _record_span(sec_obj: object, start: int, size: int, kind: str) -> None:
+            if size <= 0 or pass_num != 2:
+                return
+            bucket = _all_section_spans.setdefault(id(sec_obj), [])
+            k = (kind or "CODE").upper()
+            end = start + size
+            if bucket and bucket[-1][2] == k and bucket[-1][1] == start:
+                prev_start, _, _ = bucket[-1]
+                bucket[-1] = (prev_start, end, k)
+            else:
+                bucket.append((start, end, k))
+
+        def emit_word(w: int, src_line: str = "", kind: str | None = None) -> None:
             sec = cur_sec()
-            addr = sec.pc & 0xFFFF
+            addr = sec.pc
+            raw = (w & 0xFFFF).to_bytes(2, "little")
+            sec.data.extend(raw)
+            sec.pc += 2
+            _record_span(sec, addr, 2, kind if kind is not None else _emit_kind[0])
+            if pass_num == 2:
+                sec.listing.append((addr, raw, src_line))
+
+        def emit_byte(b: int, src_line: str = "", kind: str | None = None) -> None:
+            sec = cur_sec()
+            addr = sec.pc
             raw = bytes([b & 0xFF])
-            if pass_num == 2 and (not sec.is_dsect) and (not sec.is_abs or sec.name == ".ASORG"):
-                sec.data.extend(raw)
+            sec.data.extend(raw)
+            sec.pc += 1
+            _record_span(sec, addr, 1, kind if kind is not None else _emit_kind[0])
+            if pass_num == 2:
                 sec.listing.append((addr, raw, src_line))
             sec.pc = (sec.pc + 1) & 0xFFFF
 
@@ -1044,8 +1094,9 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             if not line:
                 continue
 
+            _active_macros = locals().get("active_macro_names") or set(_preproc_macros.keys()) if "_preproc_macros" in locals() else set()
             _kw_eq = re.match(r"^([A-Za-z_.$][A-Za-z0-9_.$]*)\s+=\s*([^=].*)$", line)
-            if _kw_eq and _kw_eq.group(1).upper() in globals().get("_ACTIVE_MACRO_NAMES", ()):
+            if _kw_eq and _kw_eq.group(1).upper() in _active_macros:
                 if pass_num == 2:
                     pass_errors.append({"line": line, "flag": "E", "message": f"Malformed macro keyword arg: {line}"})
                 continue
@@ -1082,6 +1133,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         pass_errors.append({"line": line, "flag": "U", "message": f"Unknown symbol in .SET: {sym_expr}"})
                 continue
             parts = line.split(None, 1)
+            _emit_kind[0] = "CODE"
             mnem = parts[0].upper()
             rest = parts[1].strip() if len(parts) > 1 else ""
             ops = split_operands(rest) if rest else []
@@ -1147,7 +1199,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 if not opts_list and pass_num == 2:
                     pass_errors.append({"line": line, "flag": "E", "message": f"Missing option for {mnem}"})
                 for opt in opts_list:
-                    if opt not in ENABL_DEFAULTS and opt not in {'FPP', 'GBM', 'MD', 'NOLIST', 'OCT', 'TRUNC'} and pass_num == 2:
+                    if opt not in ENABL_DEFAULTS and pass_num == 2:
                         pass_errors.append({"line": line, "flag": "E", "message": f"Unknown {mnem} option: {opt}"})
             elif mnem == ".REM":
                 rest = line.split(mnem, 1)[1].lstrip() if mnem in line.upper() else ""
@@ -1183,6 +1235,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         if _nm in deleted_macros:
                             pass_errors.append({"line": line, "flag": "E", "message": f"Deleted macro: {_nm}"})
             elif mnem == ".RAD50":
+                _emit_kind[0] = "DATA"
                 raw_ops = line.split(".RAD50", 1)[1] if ".RAD50" in line.upper() else ",".join(ops)
                 s_rad = raw_ops.strip()
                 items, ok = _parse_quoted_items(s_rad)
@@ -1204,6 +1257,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                             w = ((_rad50_code(padded[k]) * 40 + _rad50_code(padded[k+1])) * 40 + _rad50_code(padded[k+2])) & 0xFFFF
                             emit_word(w, line)
             elif mnem == ".PACKED":
+                _emit_kind[0] = "DATA"
                 raw_ops = line.split(".PACKED", 1)[1] if ".PACKED" in line.upper() else ",".join(ops)
                 items, ok = _parse_quoted_items(raw_ops)
                 if not ok:
@@ -1220,6 +1274,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         for k in range(0, len(b), 2):
                             emit_word(b[k] | (b[k+1] << 8), line)
             elif mnem == ".IIF":
+                _emit_kind[0] = "CODE"
                 tail = line.split(".IIF", 1)[1].strip() if ".IIF" in line.upper() else ""
                 parts = [x.strip() for x in tail.split(",")]
                 if len(parts) < 3:
@@ -1311,6 +1366,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         start_addr = 0
                 break
             elif mnem == ".WORD":
+                _emit_kind[0] = "DATA"
                 for op in ops:
                     if not op.strip():
                         continue
@@ -1339,7 +1395,9 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                     else:
                         val = 0
                     emit_word(val, line)
-            elif mnem in (".PAGE", ".IDENT", ".SBTTL", ".TITLE"):
+            elif mnem == ".IDENT":
+                errors.append({"line": line_no, "flag": "O", "message": "Directive .IDENT is excluded by 1806VM2 profile"})
+            elif mnem in (".PAGE", ".SBTTL", ".TITLE"):
                 continue
             elif mnem in (".LIST", ".NLIST"):
                 _l_ops = [x.strip().upper() for x in ops if x.strip()]
@@ -1349,6 +1407,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                             pass_errors.append({"line": line, "flag": "E", "message": f"Unknown {mnem} field: {_flg}"})
                 continue
             elif mnem == ".BYTE":
+                _emit_kind[0] = "DATA"
                 for op in ops:
                     if not op.strip():
                         continue
@@ -1376,6 +1435,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         val = 0
                     emit_byte(val, line)
             elif mnem in (".ASCII", ".ASCIZ", ".ASCIIZ"):
+                _emit_kind[0] = "DATA"
                 text = rest.strip().strip('"')
                 raw_bytes = text.encode("ascii", errors="replace")
                 for idx, b in enumerate(raw_bytes):
@@ -1385,6 +1445,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 if cur_sec().pc & 1:
                     emit_byte(0)
             elif mnem == ".BLKW":
+                _emit_kind[0] = "BSS"
                 try:
                     cnt = eval_expr(ops[0], symbols, cur_sec().pc, radix)
                 except ValueError as exc:
@@ -1394,6 +1455,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 for _ in range(max(0, cnt)):
                     emit_word(0)
             elif mnem == ".BLKB":
+                _emit_kind[0] = "BSS"
                 try:
                     cnt = eval_expr(ops[0], symbols, cur_sec().pc, radix)
                 except (ValueError, KeyError) as exc:
@@ -1405,8 +1467,10 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 for _ in range(max(0, cnt)):
                     emit_byte(0)
             elif mnem in FIXED_OP:
+                _emit_kind[0] = "CODE"
                 emit_word(FIXED_OP[mnem], line)
             elif mnem in BRANCH_OPCODES:
+                _emit_kind[0] = "CODE"
                 base = BRANCH_OPCODES[mnem]
                 pc_now = cur_sec().pc
                 if pass_num == 2:
@@ -1432,6 +1496,7 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 else:
                     emit_word(base)
             elif mnem in SINGLE_OP:
+                _emit_kind[0] = "CODE"
                 pc_now = cur_sec().pc
                 try:
                     dst_m, ext = encode_operand(ops[0], symbols, pc_now, radix, pass_num)
@@ -1446,14 +1511,21 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                 for w in ext:
                     emit_word(w)
             elif mnem in DOUBLE_OP:
+                _emit_kind[0] = "CODE"
                 pc_now = cur_sec().pc
                 if len(ops) < 2:
                     pass_errors.append({"line": line, "flag": "E", "message": f"Expected two operands in {mnem}: {rest}"})
-                    emit_word(base if 'base' in locals() else 0, line)
+                    emit_word(DOUBLE_OP[mnem], line)
                     continue
                 try:
                     src_m, src_ext = encode_operand(ops[0], symbols, pc_now, radix, pass_num)
                     dst_m, dst_ext = encode_operand(ops[1], symbols, pc_now + 2 + 2 * len(src_ext), radix, pass_num)
+                    if pass_num == 2 and (src_m in (0o67, 0o77) or dst_m in (0o67, 0o77)):
+                        instr_end = pc_now + 2 + 2 * len(src_ext) + 2 * len(dst_ext)
+                        if src_m in (0o67, 0o77):
+                            src_m, src_ext = encode_operand(ops[0], symbols, pc_now, radix, pass_num, pc_rel_base=instr_end)
+                        if dst_m in (0o67, 0o77):
+                            dst_m, dst_ext = encode_operand(ops[1], symbols, pc_now + 2 + 2 * len(src_ext), radix, pass_num, pc_rel_base=instr_end)
                 except (ValueError, KeyError) as exc:
                     if pass_num == 2:
                         pass_errors.append({"line": line, "flag": ("U" if isinstance(exc, KeyError) else "E"), "message": str(exc)})
@@ -1482,6 +1554,17 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         emit_word(w)
                     continue
                 reg = REG_MAP[reg_tok]
+                if mnem in ("MUL", "DIV", "ASHC") and (reg % 2) != 0:
+                    if pass_num == 2:
+                        pass_errors.append({
+                            "line": line,
+                            "flag": "E",
+                            "message": f"{mnem} requires even register pair, got {reg_tok}",
+                        })
+                    emit_word(REG_SRC_OP[mnem] | (reg << 6) | src_m, line)
+                    for w in ext:
+                        emit_word(w)
+                    continue
                 emit_word(REG_SRC_OP[mnem] | (reg << 6) | src_m, line)
                 for w in ext:
                     emit_word(w)
@@ -1520,6 +1603,11 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             elif mnem == "MARK":
                 try:
                     n = eval_expr(ops[0], symbols, cur_sec().pc, radix) & 0o77
+                except KeyError as exc:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "U", "message": _fmt_undef_msg(exc)})
+                    emit_word(0o006400, line)
+                    continue
                 except ValueError as exc:
                     if pass_num == 2:
                         pass_errors.append({"line": line, "flag": "E", "message": str(exc)})
@@ -1542,8 +1630,17 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
                         pass_errors.append({"line": line, "flag": "U", "message": _fmt_undef_msg(exc)})
                         emit_word(0o077000 | (reg << 6), line)
                         continue
-                    disp = ((pc_now + 2) - target) // 2
-                    emit_word(0o077000 | (reg << 6) | (disp & 0o77), line)
+                    raw_disp = (pc_now + 2) - target
+                    if raw_disp < 0 or (raw_disp % 2) != 0:
+                        pass_errors.append({"line": line, "flag": "A", "message": f"SOB invalid backward target at {pc_now:o}: {ops[1]}"})
+                        emit_word(0o077000 | (reg << 6), line)
+                        continue
+                    disp = raw_disp // 2
+                    if not (1 <= disp <= 0o77):
+                        pass_errors.append({"line": line, "flag": "A", "message": f"SOB offset out of range at {pc_now:o}: {ops[1]}"})
+                        emit_word(0o077000 | (reg << 6), line)
+                        continue
+                    emit_word(0o077000 | (reg << 6) | disp, line)
                 else:
                     emit_word(0o077000 | (reg << 6))
             elif mnem in ("ORG", ".ORG"):
@@ -1614,13 +1711,24 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
     run_pass(1)
     run_pass(2)
 
+    section_spans: list[tuple[int, int, str]] = []
     merged = bytearray()
     listing: list[tuple[int, bytes, str]] = []
     for name in order:
         sec = sections[name]
         if not sec.is_dsect and (not sec.is_abs or name == ".ASORG"):
+            sec_base = len(merged)
             merged.extend(sec.data)
-            listing.extend(sec.listing)
+            for _l_off, _l_bytes, _l_txt in sec.listing:
+                listing.append((sec_base + _l_off, _l_bytes, _l_txt))
+            for _st, _en, _kd in _all_section_spans.get(id(sec), []):
+                ast = sec_base + _st
+                aen = sec_base + _en
+                if section_spans and section_spans[-1][2] == _kd and section_spans[-1][1] == ast:
+                    _ps, _, _ = section_spans[-1]
+                    section_spans[-1] = (_ps, aen, _kd)
+                else:
+                    section_spans.append((ast, aen, _kd))
 
     errors: list[dict] = list(pass_errors)
     cond_depth = 0
@@ -1775,26 +1883,18 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             dedup_errors.append(err)
     errors = dedup_errors
 
-    result = {
-        "code": bytes(merged),
-        "symbols": symbols,
-        "entry": start_addr if start_addr is not None else 0,
-        "listing": listing,
-        "errors": errors,
-    }
     if '_mdelete_errors' in locals() and _mdelete_errors:
         errors.extend(_mdelete_errors)
         _mdelete_errors.clear()
-    _mdelete_buf = globals().get('_PREPROC_MDELETE_ERRORS') or []
-    if _mdelete_buf:
-        errors.extend(_mdelete_buf)
-        _mdelete_buf.clear()
     if '_validate_macro_concat_lines' in globals():
         errors.extend(_validate_macro_concat_lines(source))
     post_dedup: list[dict] = []
     post_seen: set[tuple[str, str, str]] = set()
     for _err in errors:
         _norm = _normalize_diag_message(str(_err.get('message', '')))
+        if _norm.startswith('Unsupported radix literal:'):
+            _err = dict(_err)
+            _err['flag'] = 'R'
         _item = dict(_err)
         _item['message'] = _norm
         _key = (str(_item.get('flag', '')), str(_item.get('line', '')), _norm)
@@ -1802,6 +1902,20 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             post_seen.add(_key)
             post_dedup.append(_item)
     errors = post_dedup
+    strict_flags = {f.upper() for f in fail_on_flags}
+    if warnings_as_errors:
+        strict_flags.update({"W", "Z", "Q"})
+    blocking_errors = [e for e in errors if str(e.get("flag", "")).upper() in strict_flags or str(e.get("flag", "")).upper() in {"E", "U", "A", "P", "R", "Z"}]
+    result = {
+        "code": bytes(merged),
+        "symbols": symbols,
+        "entry": start_addr if start_addr is not None else 0,
+        "listing": listing,
+        "section_spans": section_spans,
+        "errors": errors,
+        "error_count": len(blocking_errors),
+        "ok": len(blocking_errors) == 0,
+    }
     _src_lines_norm = [ln.strip() for ln in source.splitlines()]
     _by_lfm: dict[tuple[str, str, str], dict] = {}
     _order_lfm: list[tuple[str, str, str]] = []
@@ -1827,8 +1941,60 @@ def assemble_program(source: str, base_dir: Path | None = None) -> dict:
             if isinstance(_prev.get("line"), int) and not isinstance(_e.get("line"), int):
                 _by_lfm[_k] = _e
     errors = [_by_lfm[_k] for _k in _order_lfm]
-    result['errors'] = errors
 
+    # Build a lookup from normalized source text to 1-based listing indices
+    # so string-keyed diagnostics from pass 2 or preprocessor align with listing lines.
+    _listing_line_map: dict[str, list[int]] = {}
+    for _idx, (_addr, _raw, _src_line) in enumerate(listing, 1):
+        _key_src = _src_line.strip()
+        if _key_src:
+            _listing_line_map.setdefault(_key_src, []).append(_idx)
+
+    _listing_used_ptr: dict[str, int] = {}
+    _severity_map = {"W": "warning", "P": "info"}
+    _line_flags: dict[int, set[str]] = {}
+    normalized_errors: list[dict] = []
+
+    for _err in errors:
+        _item = dict(_err)
+        _flag = str(_item.get("flag", "E") or "E").upper()
+        _raw_line = _item.get("line", 0)
+        _file = str(_item.get("file") or ("<preprocess>" if _raw_line == "<preprocess>" else "<source>"))
+        _col = int(_item.get("col") or 0)
+
+        if isinstance(_raw_line, int):
+            _line_no = _raw_line
+        else:
+            _src_key = str(_raw_line or "").strip()
+            _candidates = _listing_line_map.get(_src_key)
+            if _candidates:
+                _ptr = _listing_used_ptr.get(_src_key, 0)
+                _line_no = _candidates[_ptr if _ptr < len(_candidates) else -1]
+                _listing_used_ptr[_src_key] = _ptr + 1
+            else:
+                _line_no = 0
+
+        _item["file"] = _file
+        _item["line_no"] = _line_no
+        _item["col"] = _col
+        _item["flag"] = _flag
+        _item["severity"] = _severity_map.get(_flag, "error")
+        normalized_errors.append(_item)
+
+        if _line_no > 0:
+            _line_flags.setdefault(_line_no, set()).add(_flag)
+
+    # Cascade suppression: if a line already carries R or E on an operand,
+    # drop secondary U diagnostics on that same line.
+    cascaded_errors: list[dict] = []
+    for _item in normalized_errors:
+        _lno = _item["line_no"]
+        if _item["flag"] == "U" and _lno > 0 and (_line_flags.get(_lno, set()) & {"R", "E"}):
+            continue
+        cascaded_errors.append(_item)
+
+    errors = cascaded_errors
+    result["errors"] = errors
     result["listing_text"] = format_macro11_listing(result)
     return result
 
@@ -1839,6 +2005,10 @@ CYRILLIC_MNEMONIC_ALLOWLIST = frozenset(('\u041f\u0423\u0421\u041a', '\u0428\u04
 
 
 def _normalize_diag_message(msg: str) -> str:
+    if 'RADIX_UNSUPPORTED:' in msg:
+        return 'Unsupported radix literal: ' + msg.split('RADIX_UNSUPPORTED:', 1)[1].strip()
+    if 'RADIX_INVALID:' in msg:
+        return 'Invalid radix literal: ' + msg.split('RADIX_INVALID:', 1)[1].strip()
     s = (msg or '').strip()
     if len(s) >= 2 and s[0] == s[-1] and s[0] in ("'", '"'):
         s = s[1:-1].strip()
@@ -1849,7 +2019,15 @@ def _normalize_diag_message(msg: str) -> str:
 
 
 CYRILLIC_MNEMONIC_OPCODES = {
-    mnem: 0o000240 for mnem in CYRILLIC_MNEMONIC_ALLOWLIST
+    "ПУСК": 0o000010,
+    "ШАГ": 0o000014,
+    "ЧПТ": 0o000020,
+    "ЧЧП": 0o000021,
+    "ЧКСК": 0o000022,
+    "ЧКСП": 0o000024,
+    "ЗЧП": 0o000031,
+    "ЗКСК": 0o000032,
+    "ЗКСП": 0o000034,
 }
 
 def _is_allowed_cyrillic_mnemonic(mnem: str) -> bool:
@@ -1874,14 +2052,34 @@ def classify_asm_error(exc: Exception) -> tuple[str, str]:
 
 def format_macro11_listing(res: dict, title: str = "ASM1806") -> str:
     lines: list[str] = [f"{title}  MACRO-11 LISTING", ""]
+    listing_rows = res.get("listing", [])
+    src_to_indices: dict[str, list[int]] = {}
+    for _idx, (_addr, _raw, _src_line) in enumerate(listing_rows, 1):
+        _k = _src_line.strip()
+        if _k:
+            src_to_indices.setdefault(_k, []).append(_idx)
+
+    listing_rows = res.get("listing", [])
+    src_to_indices: dict[str, list[int]] = {}
+    for _idx, (_addr, _raw, _src_line) in enumerate(listing_rows, 1):
+        _k = _src_line.strip()
+        if _k:
+            src_to_indices.setdefault(_k, []).append(_idx)
+
     err_by_line: dict[int, str] = {}
     for err in res.get("errors", []):
-        ln = err.get("line", 0)
-        flag = err.get("flag", "E")
-        if ln not in err_by_line:
-            err_by_line[ln] = flag
-        elif flag not in err_by_line[ln]:
-            err_by_line[ln] += flag
+        flag = str(err.get("flag", "E") or "E").upper()
+        raw_ln = err.get("line_no", err.get("line", 0))
+        target_lines: list[int] = []
+        if isinstance(raw_ln, int) and raw_ln > 0:
+            target_lines = [raw_ln]
+        elif isinstance(raw_ln, str):
+            target_lines = src_to_indices.get(raw_ln.strip(), [])
+        for ln in target_lines:
+            if ln not in err_by_line:
+                err_by_line[ln] = flag
+            elif flag not in err_by_line[ln]:
+                err_by_line[ln] += flag
 
     for idx, (addr, raw, src_line) in enumerate(res.get("listing", []), 1):
         flag = err_by_line.get(idx, " ")
@@ -1903,7 +2101,13 @@ def format_macro11_listing(res: dict, title: str = "ASM1806") -> str:
     errs = res.get("errors", [])
     lines.extend(["", f"Errors detected: {len(errs)}"])
     for err in errs:
-        lines.append(f"  [{err.get('flag', 'E')}] line {err.get('line', 0)}: {err.get('message', '')}")
+        _ln = err.get("line_no") if isinstance(err.get("line_no"), int) and err.get("line_no") > 0 else err.get("line", 0)
+        _col = err.get("col", 0)
+        _loc = f"{_ln}:{_col}" if _col else f"{_ln}"
+        _ln = err.get("line_no") if isinstance(err.get("line_no"), int) and err.get("line_no") > 0 else err.get("line", 0)
+        _col = err.get("col", 0)
+        _loc = f"{_ln}:{_col}" if _col else f"{_ln}"
+        lines.append(f"  [{err.get('flag', 'E')}] line {_loc}: {err.get('message', '')}")
     return "\n".join(lines) + "\n"
 
 
@@ -2125,3 +2329,93 @@ class Macro11ExtensionState:
             if key not in self.list_flags:
                 raise ValueError(f"Unknown .LIST/.NLIST field: {a}")
             self.list_flags[key] = is_list
+
+
+# --- section-aware disassembler (stateless) ---
+_NON_CODE_KINDS = frozenset({"DATA", "RAD50", "BSS", "DSECT", "RODATA", "BYTE", "WORD", "STRING", "ASCIZ"})
+_RESERVE_KINDS = frozenset({"BSS", "DSECT", "GAP"})
+
+_VM2_FIXED_OPCODES: dict[int, str] = {
+    0o000000: "HALT",
+    0o000001: "WAIT",
+    0o000002: "RTI",
+    0o000003: "BPT",
+    0o000004: "IOT",
+    0o000005: "RESET",
+    0o000006: "RTT",
+    0o000240: "NOP",
+}
+
+
+def _normalize_spans(spans: list[tuple[int, int, str]] | None) -> list[tuple[int, int, str]]:
+    if not spans:
+        return []
+    cleaned = [
+        (int(st), int(en), (kind or "CODE").upper())
+        for st, en, kind in spans
+        if int(en) > int(st)
+    ]
+    cleaned.sort(key=lambda item: (item[0], item[1]))
+    return cleaned
+
+
+def _lookup_span_kind(offset: int, spans: list[tuple[int, int, str]]) -> str:
+    if not spans:
+        return "CODE"
+    matched: list[str] = []
+    for start, end, kind in spans:
+        if start <= offset < end:
+            matched.append(kind)
+    if not matched:
+        return "GAP"
+    for kind in matched:
+        if kind in _NON_CODE_KINDS:
+            return kind
+    return matched[-1]
+
+
+def _decode_vm2_word(word: int) -> str:
+    if word in _VM2_FIXED_OPCODES:
+        return _VM2_FIXED_OPCODES[word]
+    branch_ops = globals().get("BRANCH_OPCODES") or {}
+    for mnem, base in branch_ops.items():
+        if (word & ~0xFF) == (base & ~0xFF):
+            disp = word & 0xFF
+            if disp & 0x80:
+                disp -= 0x100
+            return f"{mnem} {disp:+d}"
+    return f".WORD {word:06o}"
+
+
+def disassemble_with_spans(
+    code: bytes,
+    section_spans: list[tuple[int, int, str]] | None = None,
+    base_addr: int = 0,
+) -> list[tuple[int, str, str]]:
+    spans = _normalize_spans(section_spans)
+    out: list[tuple[int, str, str]] = []
+    n = len(code)
+    off = 0
+    while off < n:
+        kind = _lookup_span_kind(off, spans)
+        addr = base_addr + off
+        if kind in _RESERVE_KINDS:
+            step = 2 if off + 1 < n else 1
+            out.append((addr, kind, f".BLKW 0 ; {kind.lower()} at +{off:#x}"))
+            off += step
+            continue
+        if kind in _NON_CODE_KINDS:
+            if off + 1 >= n:
+                out.append((addr, kind, f".BYTE {code[off]:#04x}"))
+                break
+            word = code[off] | (code[off + 1] << 8)
+            out.append((addr, kind, f".WORD {word:06o}"))
+            off += 2
+            continue
+        if off + 1 >= n:
+            out.append((addr, "DATA", f".BYTE {code[off]:#04x}"))
+            break
+        word = code[off] | (code[off + 1] << 8)
+        out.append((addr, "CODE", _decode_vm2_word(word)))
+        off += 2
+    return out

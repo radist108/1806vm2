@@ -1,4 +1,4 @@
-﻿import asyncio
+import asyncio
 import re
 from pathlib import Path
 import asm1806_core

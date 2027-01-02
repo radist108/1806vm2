@@ -683,4 +683,40 @@ def step(cpu: CpuState, mem: MemoryBus, sel: SelRegister) -> StepResult:
         _set_v(cpu, carry != bool(res & sign))
         return _finish(cpu, inst, base_cycles or 5)
 
+    if mnem in ("ADC", "ADCB"):
+        assert inst.dst is not None
+        val, dst_addr = _resolve_read(cpu, mem, inst.dst, inst.byte_op, is_write_target=True)
+        mask = 0xFF if inst.byte_op else 0xFFFF
+        sign = 0x80 if inst.byte_op else 0x8000
+        carry_in = 1 if _get_flag(cpu, 0) else 0
+        total = val + carry_in
+        res = total & mask
+        _write_dst(cpu, mem, inst.dst, dst_addr, res, inst.byte_op)
+        _set_nz(cpu, res, inst.byte_op)
+        _set_c(cpu, total > mask)
+        _set_v(cpu, val == (sign - 1) and carry_in == 1)
+        return _finish(cpu, inst, base_cycles or 5)
+
+    if mnem in ("SBC", "SBCB"):
+        assert inst.dst is not None
+        val, dst_addr = _resolve_read(cpu, mem, inst.dst, inst.byte_op, is_write_target=True)
+        mask = 0xFF if inst.byte_op else 0xFFFF
+        sign = 0x80 if inst.byte_op else 0x8000
+        borrow_in = 1 if _get_flag(cpu, 0) else 0
+        res = (val - borrow_in) & mask
+        _write_dst(cpu, mem, inst.dst, dst_addr, res, inst.byte_op)
+        _set_nz(cpu, res, inst.byte_op)
+        _set_c(cpu, val < borrow_in)
+        _set_v(cpu, val == sign and borrow_in == 1)
+        return _finish(cpu, inst, base_cycles or 5)
+
+    if mnem == "MARK":
+        nn = inst.imm8 if inst.imm8 is not None else (inst.opcode & 0o77)
+        sp_addr = (cpu.pc + 2 * nn) & 0xFFFF
+        cpu.r[6] = sp_addr
+        cpu.pc = cpu.r[5] & 0xFFFF
+        cpu.r[5] = mem.read_word(sp_addr)
+        cpu.r[6] = (sp_addr + 2) & 0xFFFF
+        return _finish(cpu, inst, base_cycles or 34)
+
     raise NotImplementedError(f"Execution not implemented for {mnem} (0o{inst.opcode:o})")

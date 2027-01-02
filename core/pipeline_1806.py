@@ -720,31 +720,9 @@ def _assemble_v2_core(
     source = _rm_src
     # _OCTAL_89_GUARD
     def _scan_octal_89(raw_src: str):
-        _errs = []
-        _radix = 8
-        _tok_re = re.compile(r'(?<![A-Za-z0-9_.$])(\^[DdXxOo][A-Za-z0-9]+|0[Xx][0-9A-Fa-f]+|[0-9A-Fa-f]+\.?)(?![A-Za-z0-9_.$])')
-        for _ln, _line in enumerate(raw_src.splitlines(), 1):
-            _code = _line.split(';', 1)[0].strip()
-            if not _code:
-                continue
-            _up = _code.upper()
-            if _up.startswith('.RADIX'):
-                _arg = _code[6:].strip().rstrip('.').upper()
-                if _arg in ('2', '8', '10', '16'):
-                    _radix = int(_arg)
-                continue
-            _code_body = re.sub(r'^[A-Za-z0-9_.$]+:\s*', '', _code).lstrip()
-            if _radix == 8 and not _up.startswith('.') and not _code_body.upper().startswith('.BYTE'):
-                _code_no_eq = _code.split('=', 1)[0] if ('=' in _code and '==' not in _code) else _code
-                for _m in _tok_re.finditer(_code_no_eq):
-                    _tok = _m.group(1)
-                    _after = _code_no_eq[_m.end():_m.end()+1]
-                    if _tok.endswith('.') or _after == '.' or _tok.startswith('^') or _tok.lower().startswith('0x'):
-                        continue
-                    if any(ch in _tok for ch in ('8', '9')) and re.fullmatch(r'[0-9]+', _tok):
-                        _errs.append(f'line {_ln}: [N] invalid octal digit in {_tok!r}')
-        return _errs
-    _oct_errs = _scan_octal_89(source)
+        _, _errs = _apply_radix_and_mexit(raw_src)
+        return [e for e in _errs if '[N]' in e or 'invalid octal digit' in e]
+    _oct_errs = [e for e in _rm_errs if '[N]' in e or 'invalid octal digit' in e]
     _word_oct_errs = _scan_word_octal_89(source)
     if _word_oct_errs:
         _word_diags = []

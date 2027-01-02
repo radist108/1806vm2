@@ -468,10 +468,15 @@ def _collect_globals_and_relocs(source_text: str, known_syms: set[str]):
         m_globl = re.match(r"^\.(GLOBL|WEAK)\b(.*)$", up)
         if m_globl:
             binding = m_globl.group(1).upper()
-            for sym in m_globl.group(2).split(","):
-                s = sym.strip()
-                if s:
-                    tracker.declare_binding(s, binding, line=idx)
+            syms, _diags = validate_symbol_binding_directive(
+                binding,
+                m_globl.group(2),
+                line=idx,
+                declared_bindings=declared_bindings,
+                stage="pipeline",
+            )
+            for s in syms:
+                tracker.declare_binding(s, binding, line=idx)
             continue
         m_lbl = re.match(r"^([A-Z_.$][A-Z0-9_.$]*)::", up)
         if m_lbl:

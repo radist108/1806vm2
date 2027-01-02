@@ -76,7 +76,7 @@ def format_fail_report(diags: Sequence[Diagnostic], extra_lines: Iterable[str] =
 
 
 def check_macro_internal_rept_balance(source: str, stage: str = "macro-def") -> list[Diagnostic]:
-    """????????? ?????? .REPT/.ENDR ?????? ??????? ??????????? .MACRO, ???? ??? ???????."""
+    """Проверяет баланс .REPT/.ENDR внутри тела определения .MACRO, если оно встречено."""
     diags: list[Diagnostic] = []
     in_macro = False
     macro_name = ""
@@ -139,3 +139,78 @@ def check_macro_internal_rept_balance(source: str, stage: str = "macro-def") -> 
                 )
             )
     return diags
+
+
+_SYMBOL_RE = re.compile(r"^[A-Za-z_.$][A-Za-z0-9_.$]*$")
+
+
+def validate_symbol_binding_directive(
+    directive: str,
+    operand_text: str,
+    line: int,
+    declared_bindings: dict[str, str],
+    stage: str = "frontend",
+) -> tuple[list[str], list[Diagnostic]]:
+    """
+    Валидирует операнды .GLOBL / .GLOBAL / .WEAK и детектирует симметричный
+    конфликт объявления одного символа как GLOBAL и WEAK.
+    """
+    dir_u = directive.strip().lstrip(".").upper()
+    target_binding = "WEAK" if dir_u == "WEAK" else "GLOBAL"
+    diags: list[Diagnostic] = []
+    symbols: list[str] = []
+
+    raw = (operand_text or "").split(";", 1)[0].strip()
+    if not raw:
+        diags.append(
+            Diagnostic(
+                "E",
+                line,
+                "E_EMPTY_SYMBOL_LIST",
+                f".{dir_u} requires at least one symbol",
+                stage,
+            )
+        )
+        return symbols, diags
+
+    tokens = [tok.strip() for tok in raw.split(",")]
+    for tok in tokens:
+        if not tok:
+            diags.append(
+                Diagnostic(
+                    "E",
+                    line,
+                    "E_INVALID_SYMBOL",
+                    f"invalid empty symbol in .{dir_u}",
+                    stage,
+                )
+            )
+            continue
+        if not _SYMBOL_RE.match(tok):
+            diags.append(
+                Diagnostic(
+                    "E",
+                    line,
+                    "E_INVALID_SYMBOL",
+                    f"invalid symbol {tok!r} in .{dir_u}",
+                    stage,
+                )
+            )
+            continue
+
+        norm = tok.upper()
+        prev = declared_bindings.get(norm)
+        if prev is not None and prev != target_binding:
+            diags.append(
+                Diagnostic(
+                    "W",
+                    line,
+                    "W_GLOBL_WEAK_CONFLICT",
+                    f"symbol {norm} declared as both GLOBAL and WEAK",
+                    stage,
+                )
+            )
+        declared_bindings[norm] = target_binding if prev != "GLOBAL" else "GLOBAL"
+        symbols.append(norm)
+
+    return symbols, diags

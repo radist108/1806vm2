@@ -1,4 +1,4 @@
-﻿import importlib.util
+import importlib.util
 from pathlib import Path
 import sys
 import unittest
@@ -68,6 +68,57 @@ class TestSpec80ChaptersComplete(unittest.TestCase):
                     self.assertNotIn(forbidden_flag, flags)
         sob_res = tools_asm.assemble_program(".PSECT CODE, RW, I\nSOB R9, 100\nHALT\n")
         self.assertNotIn("U", [e.get("flag") for e in sob_res["errors"]])
+
+
+    def test_ch06_13_symbol_binding_validation_and_conflicts(self):
+        from core.diagnostics import validate_symbol_binding_directive
+        from core.sections_1806 import AssemblyTracker
+
+        declared = {}
+        syms, diags = validate_symbol_binding_directive("GLOBL", "start, sym_1", 10, declared)
+        self.assertEqual(syms, ["START", "SYM_1"])
+        self.assertEqual(diags, [])
+
+        _, empty_diags = validate_symbol_binding_directive("GLOBL", "   ", 11, declared)
+        self.assertTrue(any(d.severity == "E" for d in empty_diags))
+
+        _, bad_diags = validate_symbol_binding_directive("WEAK", "123BAD", 12, declared)
+        self.assertTrue(any(d.severity == "E" for d in bad_diags))
+
+        _, conflict_diags = validate_symbol_binding_directive("WEAK", "START", 13, declared)
+        self.assertTrue(any(d.severity == "W" and d.code == "W_GLOBL_WEAK_CONFLICT" for d in conflict_diags))
+
+        tracker = AssemblyTracker()
+        rec_g = tracker.declare_binding("SYM", "GLOBAL", line=1)
+        rec_w = tracker.declare_binding("SYM", "WEAK", line=2)
+        self.assertIs(rec_g, rec_w)
+        self.assertTrue(rec_w.conflict)
+        self.assertEqual(rec_w.binding, "GLOBAL")
+
+    def test_ch14_55_decoder_special_1806vm2_and_eis_parity(self):
+        from src.decoder.decode import decode_at
+
+        class _Mem:
+            def __init__(self, words):
+                self.words = words
+            def read_word(self, addr):
+                return self.words.get(addr, 0)
+
+        mem = _Mem({
+            0o1000: 0o000010,  # ПУСК
+            0o1002: 0o000021,  # ЧЧП
+            0o1004: 0o000037,  # ЗКСП
+            0o1006: 0o070000,  # MUL R0, R0
+            0o1010: 0o077002,  # SOB R0, -2
+            0o1012: 0o177777,  # UNKNOWN
+        })
+        self.assertEqual(decode_at(mem, 0o1000).mnemonic, "ПУСК")
+        self.assertEqual(decode_at(mem, 0o1002).mnemonic, "ЧЧП")
+        self.assertEqual(decode_at(mem, 0o1004).mnemonic, "ЗКСП")
+        self.assertEqual(decode_at(mem, 0o1006).mnemonic, "MUL")
+        self.assertEqual(decode_at(mem, 0o1010).mnemonic, "SOB")
+        self.assertEqual(decode_at(mem, 0o1010).branch_offset, -2)
+        self.assertEqual(decode_at(mem, 0o1012).mnemonic, "UNKNOWN")
 
 
 if __name__ == "__main__":

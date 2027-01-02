@@ -37,6 +37,7 @@ class SymbolRecord:
     section: str
     line: int
     binding: str = "GLOBAL"  # GLOBAL | WEAK | LOCAL
+    conflict: bool = False
     value: Optional[int] = None
     defined: bool = False
     double_colon: bool = False
@@ -85,6 +86,8 @@ class AssemblyTracker:
             )
             self.symbols[sym] = rec
         else:
+            if rec.binding in {"GLOBAL", "WEAK"} and binding_u in {"GLOBAL", "WEAK"} and rec.binding != binding_u:
+                rec.conflict = True
             if binding_u == "GLOBAL":
                 rec.binding = "GLOBAL"
             elif rec.binding == "LOCAL":

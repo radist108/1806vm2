@@ -891,7 +891,6 @@ def assemble_program(source: str, base_dir: Path | None = None, warnings_as_erro
         order.append(cur_name)
         radix = 8
         cond_stack: list[tuple[bool, bool]] = []  # (active, seen_true)
-        sec_stack: list[tuple[str, int]] = []
         core_sec_stack = SectionStack()
         section_attrs_cache: dict[str, list[str]] = {}
         rem_delim: str = ""

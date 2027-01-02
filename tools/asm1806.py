@@ -838,6 +838,8 @@ def assemble_program(source: str, base_dir: Path | None = None, warnings_as_erro
     sections: dict[str, SectionBuffer] = {}
     order: list[str] = []
     pass_errors: list[dict] = []
+    globals_set: set[str] = set()
+    weaks_set: set[str] = set()
     if preprocess_error:
         pass_errors.append({'line': '<preprocess>', 'flag': 'E', 'message': preprocess_error})
 
@@ -1220,8 +1222,11 @@ def assemble_program(source: str, base_dir: Path | None = None, warnings_as_erro
                             pass_errors.append({"line": line, "flag": "E", "message": f"Invalid symbol for .WEAK: {_tok}"})
                         continue
                     _sym = _tok.upper()
+                    weaks_set.add(_sym)
                     if _sym not in symbols:
                         symbols.setdefault(_sym, 0)
+                    if pass_num == 2 and _sym in globals_set:
+                        pass_errors.append({"line": line, "flag": "W", "message": f"Symbol declared both .GLOBL and .WEAK: {_sym}"})
                 continue
             elif mnem == ".MDELETE":
                 if not ops and pass_num == 2:
@@ -1661,7 +1666,19 @@ def assemble_program(source: str, base_dir: Path | None = None, warnings_as_erro
                     code = 0
                 emit_word(base | code, line)
             elif mnem in (".GLOBL", ".GLOBAL"):
-                symbols.setdefault("__globals__", 0)
+                _g_ops = [x.strip() for x in ops if x.strip()]
+                if not _g_ops and pass_num == 2:
+                    pass_errors.append({"line": line, "flag": "E", "message": f"Missing symbol for {mnem}"})
+                for _tok in _g_ops:
+                    if not re.fullmatch(r"[A-Za-z_$.][A-Za-z0-9_$.]*", _tok):
+                        if pass_num == 2:
+                            pass_errors.append({"line": line, "flag": "E", "message": f"Invalid symbol for {mnem}: {_tok}"})
+                        continue
+                    _sym = _tok.upper()
+                    globals_set.add(_sym)
+                    symbols.setdefault(_sym, 0)
+                    if pass_num == 2 and _sym in weaks_set:
+                        pass_errors.append({"line": line, "flag": "W", "message": f"Symbol declared both .GLOBL and .WEAK: {_sym}"})
             elif mnem == ".HALT":
                 emit_word(0o000000, line)
             elif mnem == ".ERROR":

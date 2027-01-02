@@ -28,10 +28,10 @@
       "sha256": "473d0452d2a11535b587baab12df6defeea73c0dd1e11fc281a9c30c6ac3c4c9"
     },
     "tools/asm1806.py": {
-      "sha256": "4e755689d257972dd02d3b3d2f5c7d61fb6803cdb90a2743472698fe65f0c879"
+      "sha256": "6092fef99c866f7bb68af5709eef835e114ab3461e2cb2869fbcef89b8de4bf3"
     },
     "tools/asm1806_universal.py": {
-      "sha256": "20b469b71deb864225da46de3ac9bbf8034479fa543a64d69e2baa574808aef4"
+      "sha256": "98ced252bd6c663b5b1009ff0a1157a8f1c436f3d700c9f148b3a20940d863c1"
     },
     "tools/corpus_metrics.py": {
       "sha256": "c331b317150c1abfc4347f755e9d87a49228857e9dabf95aacb53a253d50fc6f"
@@ -52,7 +52,7 @@
       "sha256": "067e35ae2b34734bbdfcc91d4d96e3d9834116ed9d3515a4b5f51aaff8b857a3"
     },
     "tools/gen_mass_corpus.py": {
-      "sha256": "6fa621dfe5eab0a0afd28f340b96aee1d072ad7c1343986102b464b41167ed93"
+      "sha256": "e29412da0a38eeb5c8fa64400e12643c95ea16a7ce421d8b99f1a34d900c5c06"
     },
     "tools/gen_stand_159_distinct.py": {
       "sha256": "2914ba50ca1d99a547a19eb1f3705e7886ed4dfbb84c32f5f43324da72cdbbef"

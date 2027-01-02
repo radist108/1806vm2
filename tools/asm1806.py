@@ -6,6 +6,12 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from core.sections_1806 import (
+    SectionStack,
+    parse_section_tokens,
+    validate_psect_attributes,
+)
+
 
 @dataclass
 class MacroDef:
@@ -886,6 +892,8 @@ def assemble_program(source: str, base_dir: Path | None = None, warnings_as_erro
         radix = 8
         cond_stack: list[tuple[bool, bool]] = []  # (active, seen_true)
         sec_stack: list[tuple[str, int]] = []
+        core_sec_stack = SectionStack()
+        section_attrs_cache: dict[str, list[str]] = {}
         rem_delim: str = ""
         local_gen = 0
 
@@ -1170,22 +1178,17 @@ def assemble_program(source: str, base_dir: Path | None = None, warnings_as_erro
                     sections[cur_name].pc = 0
             elif mnem in (".CSECT", ".PSECT", ".DSECT"):
                 is_dsect = (mnem == ".DSECT")
-                flat_parts = []
-                for op in (ops or []):
-                    for part in str(op).split(","):
-                        tok = part.strip().upper()
-                        if tok:
-                            flat_parts.append(tok)
-                sec_name = flat_parts[0] if flat_parts else mnem
-                attrs = set(flat_parts[1:])
+                sec_name, sec_attrs = parse_section_tokens(ops or ())
+                if not sec_name:
+                    sec_name = mnem
+                prev_attrs = section_attrs_cache.get(sec_name)
                 if pass_num == 2:
-                    for a_flag, b_flag in (("RO", "RW"), ("REL", "ABS"), ("OVR", "CON"), ("GBL", "LCL")):
-                        if a_flag in attrs and b_flag in attrs:
-                            pass_errors.append({
-                                "line": line,
-                                "flag": "E",
-                                "message": f"Conflicting {mnem} attributes: {a_flag} and {b_flag}",
-                            })
+                    for diag in validate_psect_attributes(mnem, sec_attrs, existing_attrs=prev_attrs):
+                        pass_errors.append({"line": line, "flag": diag.flag, "message": diag.message})
+                if sec_attrs:
+                    merged_attrs = set(prev_attrs or ())
+                    merged_attrs.update(sec_attrs)
+                    section_attrs_cache[sec_name] = sorted(merged_attrs)
                 if sec_name not in sections:
                     base_pc = sections[cur_name].pc if cur_name in sections else 0
                     sections[sec_name] = SectionBuffer(name=sec_name, is_abs=False, is_dsect=is_dsect, base=base_pc, pc=0)
@@ -1194,25 +1197,24 @@ def assemble_program(source: str, base_dir: Path | None = None, warnings_as_erro
                     sections[sec_name].is_dsect = is_dsect
                 cur_name = sec_name
             elif mnem == ".SAVE":
-                if any(x.strip() for x in ops) and pass_num == 2:
-                    pass_errors.append({"line": line, "flag": "E", "message": "Unexpected operand for .SAVE"})
-                if len(sec_stack) >= 64:
-                    if pass_num == 2:
-                        pass_errors.append({"line": line, "flag": "Q", "message": "Section stack overflow (.SAVE depth > 64)"})
-                else:
-                    sec_stack.append((cur_name, cur_sec().pc))
+                has_op = bool(ops and any(x.strip() for x in ops))
+                diags = core_sec_stack.push(cur_name, cur_sec().pc, has_operand=has_op)
+                if pass_num == 2:
+                    for diag in diags:
+                        pass_errors.append({"line": line, "flag": diag.flag, "message": diag.message})
             elif mnem == ".RESTORE":
-                if any(x.strip() for x in ops) and pass_num == 2:
-                    pass_errors.append({"line": line, "flag": "E", "message": "Unexpected operand for .RESTORE"})
-                if sec_stack:
-                    cur_name, restored_pc = sec_stack.pop()
+                has_op = bool(ops and any(x.strip() for x in ops))
+                popped, diags = core_sec_stack.pop(has_operand=has_op)
+                if pass_num == 2:
+                    for diag in diags:
+                        pass_errors.append({"line": line, "flag": diag.flag, "message": diag.message})
+                if popped is not None:
+                    cur_name, restored_pc = popped
                     if cur_name not in sections:
                         sections[cur_name] = SectionBuffer(name=cur_name, is_abs=False, base=0, pc=restored_pc)
                         order.append(cur_name)
                     else:
                         sections[cur_name].pc = restored_pc
-                elif pass_num == 2:
-                    pass_errors.append({"line": line, "flag": "E", "message": "Unmatched .RESTORE"})
             elif mnem in (".CROSS", ".NOCROSS"):
                 if ops and any(tok.strip() for tok in ops) and pass_num == 2:
                     pass_errors.append({"line": line, "flag": "E", "message": f"Unexpected operand for {mnem}"})

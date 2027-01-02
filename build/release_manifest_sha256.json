@@ -1,0 +1,74 @@
+{
+  "files": {
+    "emu/__init__.py": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "emu/dbg_1806.py": {
+      "sha256": "e634abf5d201776cd1ded0b3e3ab827eaa2ce091cd67d9887a5f5bf5df82b753"
+    },
+    "emu/e2e_1806_emu.py": {
+      "sha256": "5155fc7f0394844dbe33bb5458c56bb79cd88339082027b8668b3c099ad9ef49"
+    },
+    "emu/emu_1806.py": {
+      "sha256": "1364b269f716f33d2dc571e6de2d02a484a497df93921f0d8cd8ee778bdeb425"
+    },
+    "tests/programs/01_macro_rept_bom.txt": {
+      "sha256": "9084818d4c8f762e2188b267f783afc37e9187654a6d7a6ab7499e147a9850b4"
+    },
+    "tests/programs/02_irp_basic.txt": {
+      "sha256": "38100868a75d0d879b40a42c2b713cb7cf2c5c05eae6f55721656ff0befd4311"
+    },
+    "tests/programs/03_radix_expr.txt": {
+      "sha256": "aac0ca669822763e9c452eab843f0cff77b3b94afc38533799b5b6227947a182"
+    },
+    "tests/programs/04_smoke_1806vm2.txt": {
+      "sha256": "13570bed5108e5eb42773d6dc5780e92f0dca96aacb700b3f0a4878fdfeb2ff8"
+    },
+    "tests/test_section_spans.py": {
+      "sha256": "473d0452d2a11535b587baab12df6defeea73c0dd1e11fc281a9c30c6ac3c4c9"
+    },
+    "tools/asm1806.py": {
+      "sha256": "4e755689d257972dd02d3b3d2f5c7d61fb6803cdb90a2743472698fe65f0c879"
+    },
+    "tools/asm1806_universal.py": {
+      "sha256": "20b469b71deb864225da46de3ac9bbf8034479fa543a64d69e2baa574808aef4"
+    },
+    "tools/corpus_metrics.py": {
+      "sha256": "c331b317150c1abfc4347f755e9d87a49228857e9dabf95aacb53a253d50fc6f"
+    },
+    "tools/export_ihex.py": {
+      "sha256": "5b57b6577547226bb4e8f9e49cab69baa7499562f600bdcc3c1bff35bc6b0fb8"
+    },
+    "tools/export_ml_st.py": {
+      "sha256": "de0c808eb024fa712673bbfc151a25595c0d876a0d51a3ab455bd66f6986cfa5"
+    },
+    "tools/export_octal.py": {
+      "sha256": "3e07e82364b2a59b0598f7871dc299a40d095c06a180b5800e484bd16ca63e1e"
+    },
+    "tools/fix_if_cond.py": {
+      "sha256": "5e55917482256b0305ef2ac7b14ed53180ec5741ea842862bf952946ba782cb0"
+    },
+    "tools/gen_macro_corpus.py": {
+      "sha256": "067e35ae2b34734bbdfcc91d4d96e3d9834116ed9d3515a4b5f51aaff8b857a3"
+    },
+    "tools/gen_mass_corpus.py": {
+      "sha256": "6fa621dfe5eab0a0afd28f340b96aee1d072ad7c1343986102b464b41167ed93"
+    },
+    "tools/gen_stand_159_distinct.py": {
+      "sha256": "2914ba50ca1d99a547a19eb1f3705e7886ed4dfbb84c32f5f43324da72cdbbef"
+    },
+    "tools/gen_todo_matrix.py": {
+      "sha256": "8abbd2196f31fc258be61dc3c889314f2ce00537b8c5275b1c82d6bb26f27b83"
+    },
+    "tools/reorganize_repo.py": {
+      "sha256": "9b14159e5b3e1d427dd70f9b129b99b0b3db229234866780a8cc3bbe7ba584fa"
+    },
+    "tools/run_tests_live.py": {
+      "sha256": "da67a7fb11aa52a2472d7c5137070c43efa6165cf2199a2dfd99c6f6bd558685"
+    },
+    "tools/run_tz_checks.py": {
+      "sha256": "cf9ad51d7751ba7c9e4b34166cbc07e1a9e0e096284c06ea5c38abd511ccced9"
+    }
+  },
+  "version": 1
+}

@@ -1170,7 +1170,22 @@ def assemble_program(source: str, base_dir: Path | None = None, warnings_as_erro
                     sections[cur_name].pc = 0
             elif mnem in (".CSECT", ".PSECT", ".DSECT"):
                 is_dsect = (mnem == ".DSECT")
-                sec_name = ops[0].strip().split(",", 1)[0] if ops else mnem
+                flat_parts = []
+                for op in (ops or []):
+                    for part in str(op).split(","):
+                        tok = part.strip().upper()
+                        if tok:
+                            flat_parts.append(tok)
+                sec_name = flat_parts[0] if flat_parts else mnem
+                attrs = set(flat_parts[1:])
+                if pass_num == 2:
+                    for a_flag, b_flag in (("RO", "RW"), ("REL", "ABS"), ("OVR", "CON"), ("GBL", "LCL")):
+                        if a_flag in attrs and b_flag in attrs:
+                            pass_errors.append({
+                                "line": line,
+                                "flag": "E",
+                                "message": f"Conflicting {mnem} attributes: {a_flag} and {b_flag}",
+                            })
                 if sec_name not in sections:
                     base_pc = sections[cur_name].pc if cur_name in sections else 0
                     sections[sec_name] = SectionBuffer(name=sec_name, is_abs=False, is_dsect=is_dsect, base=base_pc, pc=0)
@@ -1181,8 +1196,14 @@ def assemble_program(source: str, base_dir: Path | None = None, warnings_as_erro
             elif mnem == ".SAVE":
                 if any(x.strip() for x in ops) and pass_num == 2:
                     pass_errors.append({"line": line, "flag": "E", "message": "Unexpected operand for .SAVE"})
-                sec_stack.append((cur_name, cur_sec().pc))
+                if len(sec_stack) >= 64:
+                    if pass_num == 2:
+                        pass_errors.append({"line": line, "flag": "Q", "message": "Section stack overflow (.SAVE depth > 64)"})
+                else:
+                    sec_stack.append((cur_name, cur_sec().pc))
             elif mnem == ".RESTORE":
+                if any(x.strip() for x in ops) and pass_num == 2:
+                    pass_errors.append({"line": line, "flag": "E", "message": "Unexpected operand for .RESTORE"})
                 if sec_stack:
                     cur_name, restored_pc = sec_stack.pop()
                     if cur_name not in sections:
